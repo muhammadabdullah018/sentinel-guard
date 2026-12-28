@@ -22,7 +22,7 @@ FYP Project/
     reports/             logs, metrics JSON
   models/                manifest.json, model files, model cards
   api/                   app.py, scoring.py, db.py, security.py, tests/
-  supabase/              001_schema.sql, 002_rls.sql, 003_retention.sql
+  supabase/migrations/   database tables and rules, applied in order
   web/                   Next.js dashboard
   extension/             Chrome MV3
   tools/                 live_stream.py, start_demo.ps1
