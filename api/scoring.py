@@ -18,7 +18,12 @@ MAX_ABANDONED = 8
 
 
 class AnalysisUnavailable(Exception):
-    """A branch is missing, failed or was too slow. The caller must not give a verdict (BR-18)."""
+    """A branch is missing, failed or was too slow. The caller must not give a verdict (BR-18).
+    running holds the threads that were too slow and still use the processor."""
+
+    def __init__(self, reason, running=()):
+        super().__init__(reason)
+        self.running = running
 
 
 def composite_score(nlp, url, w_nlp, w_url):
@@ -45,7 +50,9 @@ class Scorer:
         self.language = LanguageDetector(folder, manifest["langid"])
         self.report = read_json(folder / "report.json")
         self.abandoned = []
-        self.score("warm up http://example.com/a", [])
+        # Warm up without the 5 second limit: on a very small processor the first score can take longer.
+        self._text_branch("warm up")
+        self.url.score(["http://example.com/a"])
 
     def _text_branch(self, message):
         return self.text.score(message), self.language.score(message)
@@ -77,18 +84,19 @@ class Scorer:
         checked, truncated = collect_urls(message, urls)
         jobs = {"text": self._start(self._text_branch, message), "url": self._start(self.url.score, checked)}
         deadline = time.monotonic() + BRANCH_SECONDS
-        results, timing, problem = {}, {}, None
+        results, timing, problem, slow = {}, {}, None, []
         for name, (future, thread) in jobs.items():
             try:
                 results[name], ended = future.result(timeout=max(0.0, deadline - time.monotonic()))
                 timing[name] = (future.started, ended)
             except BranchTimeout:
                 self.abandoned.append(thread)
+                slow.append(thread)
                 problem = problem or f"{name} branch timed out"
             except Exception as error:
                 problem = problem or f"{name} branch failed: {type(error).__name__}"
         if problem:
-            raise AnalysisUnavailable(problem)
+            raise AnalysisUnavailable(problem, slow)
         (nlp, language), url = results["text"], results["url"]
         if not all(math.isfinite(s) for s in (nlp["score"], url["score"]) if s is not None) or nlp["score"] is None:
             raise AnalysisUnavailable("a score is not a number")

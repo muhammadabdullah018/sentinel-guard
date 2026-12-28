@@ -23,14 +23,16 @@ Browser ─> Vercel (website and dashboard) ─> Render (scoring service) ─> S
 4. **Addresses:** Authentication > URL Configuration. Set the Site URL to the Vercel address once you have it. Add these redirect addresses:
    - `https://<your-site>.vercel.app/auth/callback` and `https://<your-site>.vercel.app/auth/confirm`
    - `http://localhost:3000/auth/callback` and `http://localhost:3000/auth/confirm`
+
+   GitHub sign-in works only on addresses in this list, so not on Vercel's preview addresses.
 5. **Sign-up:** new accounts have no access until you link them, so sign-up can stay open. To close it, switch off new users under Authentication. Supabase's own mail service sends only a few mails an hour, so add your own mail server before you invite many people.
 6. **Database changes from GitHub:** Project Settings > Integrations > GitHub. Choose the repository, set the working directory to `.` and the production branch to `master`, and switch on "Deploy to production". From then on, a new file in `supabase/migrations/` is applied when it reaches `master`. Never change tables by hand after this.
 
 ## 2. Render
 
 1. On render.com choose New > Blueprint and connect the GitHub repository. Render reads `render.yaml`.
-2. Fill in the five values it asks for. They are in the settings file of your laptop: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL_API` (secret), `KEY_ENCRYPTION_SECRET` (secret), `IP_HASH_SECRET` (secret). Copy them exactly: with another `KEY_ENCRYPTION_SECRET` the stored API key cannot be read.
-3. Wait for the build, then open `https://<service>.onrender.com/health`. It must say `ready`.
+2. Fill in the five values it asks for. They are in the settings file of your laptop: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL_API` (secret), `KEY_ENCRYPTION_SECRET` (secret), `IP_HASH_SECRET` (secret). Copy them exactly: with another `KEY_ENCRYPTION_SECRET` the stored API key cannot be read. `DATABASE_URL_API` must contain `pooler.supabase.com`, because Render cannot reach the direct address.
+3. Wait for the build, then open `https://<service>.onrender.com/health`. It must say `ready`. This does not test the database; the first scan in section 4 does.
 
 The free plan sleeps after 15 minutes without visitors. Waking up can take two minutes or more, because the free processor is very small. Open the health address before you show the project. Very long messages can be refused with an error there; a paid plan has more power.
 

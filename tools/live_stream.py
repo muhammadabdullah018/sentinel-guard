@@ -79,6 +79,20 @@ def api_address(value):
     return value
 
 
+def wait_until_ready(client, seconds=300, pause=5):
+    """A hosted service that was asleep can need some minutes to start. Until then it refuses or gives a waiting page."""
+    end = time.time() + seconds
+    while True:
+        try:
+            if client.get("/health", timeout=30).json().get("status") == "ready":
+                return
+        except (httpx.HTTPError, ValueError, AttributeError):  # the host's own waiting page is not JSON
+            pass
+        if time.time() >= end:
+            raise SystemExit(f"The scoring service was not ready within {seconds} seconds.")
+        time.sleep(pause)
+
+
 def main():
     options = argparse.ArgumentParser()
     options.add_argument("--minutes", type=float, default=5)
@@ -113,10 +127,7 @@ def main():
     sent = errors = 0
     tally = {True: [0, 0], False: [0, 0]}
     with httpx.Client(base_url=args.api, headers={"X-API-Key": key}, timeout=15) as client:
-        try:
-            client.get("/health", timeout=90)  # a hosted service that was asleep needs about a minute to start
-        except httpx.HTTPError as error:
-            raise SystemExit(f"The scoring service at {args.api} does not answer ({type(error).__name__}).") from None
+        wait_until_ready(client)
         end = time.time() + args.minutes * 60
         for message, malicious, origin in queue:
             if time.time() >= end:

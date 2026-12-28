@@ -7,7 +7,9 @@ import threading
 import time
 import uuid
 import weakref
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 from cryptography.fernet import Fernet
@@ -591,8 +593,9 @@ def test_a_body_that_trickles_in_is_given_up(monkeypatch):
         return {"type": "http.request", "body": b" ", "more_body": True}
 
     with pytest.raises(module.ApiError) as error:
-        asyncio.run(module.read_body(Request({"type": "http", "headers": []}, receive)))
-    assert error.value.status == 408
+        app = SimpleNamespace(state=SimpleNamespace(bodies=Counter(), config=None))
+        asyncio.run(module.read_body(Request({"type": "http", "headers": [], "app": app}, receive)))
+    assert error.value.status == 408 and not app.state.bodies
 
 
 def test_only_a_few_scans_run_at_once_and_the_rest_wait(client, scorer):
@@ -642,3 +645,41 @@ def test_exports_have_a_limit_and_give_their_place_back(client):
         assert client.get("/events/export", headers=H).status_code == 200
     client.app.state.exports = asyncio.Semaphore(0)
     assert code(client.get("/events/export", headers=H)) == (503, "busy")
+
+
+def test_a_slow_scan_keeps_its_place_until_its_thread_has_ended(client, scorer, monkeypatch):
+    monkeypatch.setattr(scoring, "BRANCH_SECONDS", 0.1)
+    monkeypatch.setattr(module, "SCAN_WAIT_SECONDS", 0.1)
+    go, real = threading.Event(), scorer.url.score
+    monkeypatch.setattr(scorer.url, "score", lambda urls: go.wait(10) and real(urls))
+    for _ in range(module.MAX_SCANS):
+        assert client.post("/scan", json={"message": "hi"}, headers=H).status_code == 503
+    started = len(scorer.abandoned)
+    refused = client.post("/scan", json={"message": "hi"}, headers=H)
+    # The refused scan started no new thread, so slow scans cannot pile up behind each other.
+    assert refused.status_code == 503 and "verdict" not in refused.json() and len(scorer.abandoned) == started
+    go.set()
+    monkeypatch.setattr(scoring, "BRANCH_SECONDS", 5.0)
+    monkeypatch.setattr(module, "SCAN_WAIT_SECONDS", 5)
+    assert client.post("/scan", json={"message": "hi"}, headers=H).status_code == 200
+
+
+def test_one_address_cannot_take_every_place_with_slow_bodies(client):
+    state = client.app.state
+    state.bodies["another caller"] = module.MAX_BODIES
+    assert client.post("/scan", json={"message": "hi"}, headers=H).status_code == 200
+    state.bodies.clear()
+    monkey, state.bodies = state.bodies, defaultdict(lambda: module.MAX_BODIES)
+    answer = client.post("/scan", json={"message": "hi"}, headers=H)
+    state.bodies = monkey
+    assert (answer.status_code, answer.json()["error_code"]) == (503, "busy")
+    assert client.post("/scan", json={"message": "hi"}, headers=H).status_code == 200 and not state.bodies
+
+
+def test_a_page_of_events_gives_its_place_back_also_after_a_failure(client, monkeypatch):
+    monkeypatch.setattr(module, "SCAN_WAIT_SECONDS", 0.2)
+    for _ in range(module.MAX_PAGES + 1):
+        assert client.get("/events", headers=H).status_code == 200
+    monkeypatch.setattr(client.app.state.store, "events", lambda *_: (_ for _ in ()).throw(StorageError("down")))
+    for _ in range(module.MAX_PAGES + 1):
+        assert client.get("/events", headers=H).json()["error_code"] == "storage_unavailable"

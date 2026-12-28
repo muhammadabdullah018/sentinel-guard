@@ -87,3 +87,18 @@ def test_the_key_never_goes_over_plain_http_to_another_computer(address, monkeyp
     with pytest.raises(SystemExit) as stop:  # before the settings are read or the key is opened
         l.main()
     assert stop.value.code == 2 and "https" in capsys.readouterr().err
+
+
+def test_it_waits_until_a_sleeping_service_is_really_ready():
+    answers = [httpx.ConnectError("asleep"), httpx.Response(200, text="<html>waking up"), httpx.Response(503, json={"status": "not_ready"}),
+               httpx.Response(200, json={"status": "ready"})]
+
+    class Waking:
+        def get(self, *_, **__):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+    l.wait_until_ready(Waking(), pause=0)
+    assert not answers

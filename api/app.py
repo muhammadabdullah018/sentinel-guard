@@ -22,8 +22,9 @@ import psycopg
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.concurrency import iterate_in_threadpool, run_in_threadpool
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
@@ -43,6 +44,9 @@ BODY_SECONDS = 15
 # The free host has 512 MB for everything, so the work done at the same time has a limit.
 MAX_OPEN = 100  # requests, each with up to 256 KB of body before its key is checked
 MAX_SCANS, SCAN_WAIT_SECONDS = 2, 10
+SLOW_SECONDS = 60  # a scan thread still running after this counts as stuck, not slow
+MAX_BODIES = 20  # bodies one caller may be sending at the same time
+MAX_PAGES = 4  # pages of events in memory at once: a page of 100 long messages takes about 20 MB
 MAX_EXPORTS = 2
 REQUEST_SECONDS = 180  # nobody can hold a place longer; the dashboard gives an export the same time
 
@@ -100,7 +104,8 @@ async def lifespan(app):
             app.state.store.open()
         except psycopg.ProgrammingError:  # its message repeats the address, password included
             security.log_event("DATABASE_URL_API is not a database address", 503, "startup", "")
-    app.state.scans, app.state.exports = asyncio.Semaphore(MAX_SCANS), asyncio.Semaphore(MAX_EXPORTS)
+    app.state.scans, app.state.exports, app.state.pages = asyncio.Semaphore(MAX_SCANS), asyncio.Semaphore(MAX_EXPORTS), asyncio.Semaphore(MAX_PAGES)
+    app.state.bodies, app.state.slow = Counter(), set()
     app.state.http = httpx.AsyncClient(timeout=5, follow_redirects=False)
     yield
     await app.state.http.aclose()
@@ -206,6 +211,11 @@ async def read_body(request):
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > MAX_BODY:
         raise too_large
+    # Nobody has shown a key yet, so one address must not take every open place with slow bodies.
+    bodies, caller = request.app.state.bodies, ip_hash(request)
+    if bodies[caller] >= MAX_BODIES:
+        raise ApiError(503, "busy", "The service is busy. Try again shortly.", "too many bodies from one address", 5)
+    bodies[caller] += 1
     body = bytearray()
     try:
         async with asyncio.timeout(BODY_SECONDS):
@@ -215,6 +225,10 @@ async def read_body(request):
                     raise too_large
     except TimeoutError:
         raise ApiError(408, "body_too_slow", "The request took too long to arrive.") from None
+    finally:
+        bodies[caller] -= 1
+        if not bodies[caller]:
+            del bodies[caller]
     return bytes(body)
 
 
@@ -359,10 +373,28 @@ async def analyse(request, message, urls):
             await places.acquire()
     except TimeoutError:
         raise ApiError(503, "analysis_unavailable", "The service is busy, so the request was not analysed.", "too many scans waiting", 5) from None
+    running = ()
     try:
         return await run_in_threadpool(scorer.score, message, urls)
     except AnalysisUnavailable as error:
+        running = error.running
         raise ApiError(503, "analysis_unavailable", "The request could not be analysed.", str(error)) from None
+    finally:
+        if running:  # they still use the processor, so the place stays taken until they end
+            waiting = asyncio.create_task(release_after(places, running))
+            request.app.state.slow.add(waiting)
+            waiting.add_done_callback(request.app.state.slow.discard)
+        else:
+            places.release()
+
+
+async def release_after(places, threads):
+    try:
+        async with asyncio.timeout(SLOW_SECONDS):
+            while any(t.is_alive() for t in threads):
+                await asyncio.sleep(0.2)
+    except TimeoutError:
+        pass  # stuck for good: the scorer counts these and /health reports them
     finally:
         places.release()
 
@@ -411,15 +443,37 @@ async def scan(request: Request):
 Verdict = Literal["Safe", "Suspicious", "Malicious"]
 
 
+class HeldAnswer(JSONResponse):
+    """Keeps its place until the last byte is sent, because a slow reader holds the whole page in memory."""
+
+    def __init__(self, places, content, headers):
+        super().__init__(content, headers=headers)
+        self.places = places
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self.places.release()
+
+
 @app.get("/events")
-async def events(request: Request, response: Response, org: KeyOrg, offset: Annotated[int, Query(ge=0, le=10_000_000)] = 0,
+async def events(request: Request, org: KeyOrg, offset: Annotated[int, Query(ge=0, le=10_000_000)] = 0,
                  limit: Annotated[int, Query(ge=1, le=100)] = 25, q: Annotated[str | None, Query(max_length=200)] = None,
                  verdict: Verdict | None = None, start: Annotated[datetime | None, Query(alias="from")] = None,
                  end: Annotated[datetime | None, Query(alias="to")] = None):
-    rows, total = await database(need_store(request).events, org, offset, limit, clean_text(q) if q else None,
-                                          verdict, start, end)
-    response.headers["X-Total-Count"] = str(total)
-    return rows
+    store, places = need_store(request), request.app.state.pages
+    try:
+        async with asyncio.timeout(SCAN_WAIT_SECONDS):
+            await places.acquire()
+    except TimeoutError:
+        raise ApiError(503, "busy", "The service is busy. Try again shortly.", "too many pages of events", 5) from None
+    try:
+        rows, total = await database(store.events, org, offset, limit, clean_text(q) if q else None, verdict, start, end)
+        return HeldAnswer(places, jsonable_encoder(rows), {"X-Total-Count": str(total)})
+    except BaseException:
+        places.release()
+        raise
 
 
 async def one_export(places, lines):
