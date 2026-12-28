@@ -9,19 +9,21 @@ globalThis.document = { getElementById: (id) => (nodes[id] ??= element()), creat
 const session = {};
 let listener;
 let scans = 0;
+let asked;
 globalThis.chrome = {
   windows: { getCurrent: async () => ({ id: 1 }) },
   runtime: { openOptionsPage() {} },
   storage: {
-    local: { get: async () => ({ key: "sg_x" }) },
+    local: { get: async () => ({ service: "https://scan.example.test", key: "sg_x" }) },
     session: {
       get: async () => ({ ...session }), set: async (v) => { Object.assign(session, v); }, remove: async (keys) => { for (const k of [keys].flat()) delete session[k]; },
       onChanged: { addListener: (f) => { listener = f; } },
     },
   },
 };
-globalThis.fetch = async () => {
+globalThis.fetch = async (url) => {
   scans++;
+  asked = url;
   return new Response(JSON.stringify({ verdict: "Suspicious", nlp_score: 0.4, url_score: null, composite_score: 0.4, low_confidence: true, urls_truncated: false, language: "en", indicators: { text: [], url: [] } }));
 };
 const settle = () => new Promise((r) => setTimeout(r, 30));
@@ -31,6 +33,7 @@ test("a selection is scanned once, by its own window, and shown again without a 
   await import("../panel.js");
   await settle();
   assert.equal(scans, 1);
+  assert.equal(asked, "https://scan.example.test/scan");
   assert.equal(nodes.verdict.textContent, "Suspicious");
   assert.equal(session.request, undefined);
 
