@@ -9,7 +9,7 @@ tags:
 
 | # | Item | Who | What it unlocks |
 |---|---|---|---|
-| 1 | Create the Supabase project `sentinel-guard` and one operator user, fill the first three values of `.env`, run `tools/setup_db.py` with the operator's email | Abdullah | Real database, sign-in and live feed. Then run the checks below |
+| 1 | Add the operator user in Supabase and link it (`WORKFLOW.md`, section 4). The project and database are connected | Abdullah | Real database, sign-in and live feed. Then run the checks below |
 | 2 | Load the extension in Chrome and scan one selected text | Abdullah | Phase 8 check |
 | 3 | Show `docs/SRS-v1.4-changes.md` to the supervisor | Abdullah | Approval of the additions |
 | 4 | Read `models/manifest.json` and the model cards, and approve `v1` | Hammas | FR-77: someone other than the trainer approves |
@@ -17,10 +17,10 @@ tags:
 
 ## Checks to run once Supabase exists
 
-- [ ] `tools/setup_db.py` finishes without an error
+- [ ] `tools/setup_db.py` finishes without an error (not used: the same steps were done through the Supabase connection)
 - [ ] Sign in, scan a message, see it on the Live Dashboard without a reload
-- [ ] The Supabase security advisor shows no unexplained warning
-- [ ] `cron.job` lists `wipe-old-payloads`
+- [x] The Supabase security advisor shows no unexplained warning
+- [x] `cron.job` lists `wipe-old-payloads`
 - [ ] `show statement_timeout` inside a transaction of the API gives 5 seconds
 
 ## Known gaps

@@ -2,7 +2,7 @@
 
 For Hammas Javed, and for any Claude chat that continues this project. Written on 2026-12-28. The FYP-II evaluation is expected on 2026-12-29.
 
-This file says where the project stands and what is left. `WORKFLOW.md` says how to run it, connect it and change it.
+This file says where the project stands and what is left. `WORKFLOW.md` says how to run it, connect it and change it. `CHANGES.md` says what was built and why.
 
 ## 1. What it is
 
@@ -18,7 +18,7 @@ Sentinel-Guard reads a message and its links and answers **Safe**, **Suspicious*
 | Public website at `/welcome` and the sign-in page | Builds and opens | Type check and build. Its text has **not** had a full review |
 | Live sender (`tools/live_stream.py`) | Works | 120 messages, 0 errors |
 | Chrome extension (`extension/`) | Written | 9 automated tests. **Never loaded in a real Chrome** |
-| Database rules (`supabase/`) | Work on a local PostgreSQL | **Never run on Supabase** |
+| Online database (Supabase) | Connected. Scans are stored | 12 real scans and an isolation check. **The dashboard has not been signed in through it yet** |
 
 A clean copy of this repository was installed, tested, built and started on 2026-12-28 with the steps in `WORKFLOW.md`, on the laptop it was built on.
 
@@ -53,7 +53,8 @@ Speed and feed were measured on the local database, not on Supabase. All results
 | 2 | Practise `vault/Demo script.md` twice. Record the screen once as a backup | Both | Two clean runs in a row |
 | 3 | Read `vault/Viva prep.md` | Both | Each person can explain every model and number |
 | 4 | Show `docs/SRS-v1.4-changes.md` to the supervisor | Abdullah | Approved, or the objections are written down |
-| 5 | Read `models/manifest.json` and the three `models/card_*.md` files, then approve or refuse `v1` (FR-77: not the person who trained it) | Hammas | Recorded as in `WORKFLOW.md`, section 8 |
+| 5 | Run the training yourself once: `WORKFLOW.md`, section 9. The `--quick` form is enough before the evaluation | Both | You have seen your own scores beside those of `v1` |
+| 6 | Read `models/manifest.json` and the three `models/card_*.md` files, then approve or refuse `v1` (FR-77: not the person who trained it) | Hammas | Recorded as in `WORKFLOW.md`, section 8 |
 
 If there is no time for Supabase, show the project with `-Local` and say that it is a local database.
 
@@ -61,16 +62,15 @@ If there is no time for Supabase, show the project with `-Local` and say that it
 
 | # | Connection | Who | State |
 |---|---|---|---|
-| 6 | Supabase: sign-in, database and live feed | Abdullah | **Not connected.** No project and no `.env` file exist. Steps in `WORKFLOW.md`, section 4 |
-| 7 | Chrome extension to the local API | Either | **Not connected.** Needs a manual load and the API key. Section 5 |
-| 8 | Dataset folder `ml/data` on the second laptop | Abdullah to Hammas | **Not in the repository**, on purpose. Needed for the live sender and for training. Section 2 |
+| 7 | Supabase operator: the user who signs in to the dashboard | Abdullah | **Missing.** The database itself is connected. Steps in `WORKFLOW.md`, section 4 |
+| 8 | Chrome extension to the local API | Either | **Not connected.** Needs a manual load and the API key. Section 5 |
+| 9 | Dataset folder `ml/data` on the second laptop | Abdullah to Hammas | **Not in the repository**, on purpose. Needed for the live sender and for training. Section 2 |
 
-### After Supabase is connected, check these
+### After the operator exists, check these
 
-- [ ] `tools\setup_db.py` finishes without an error
 - [ ] Sign in, scan a message, and see it on the Live Dashboard without a reload
-- [ ] The Supabase security advisor shows no unexplained warning
-- [ ] The `cron.job` table lists `wipe-old-payloads`, which wipes message text after 30 days
+- [x] The Supabase security advisor shows no unexplained warning
+- [x] The `cron.job` table lists `wipe-old-payloads`, which wipes message text after 30 days
 - [ ] The API's database transactions stop after 5 seconds (`statement_timeout`)
 - [ ] Speed, feed and memory are measured again with `tools\measure.py`, and Supabase is named beside the new figures
 
@@ -78,13 +78,13 @@ If there is no time for Supabase, show the project with `-Local` and say that it
 
 | # | Task | Why |
 |---|---|---|
-| 9 | Collect about 100 real Roman Urdu messages, half of them labelled independently by Hammas, then make a new version | The biggest open question about the models |
-| 10 | Reduce the loss from harmless padding below 10 points | The one missed target |
-| 11 | Reduce false alarms on normal mail. CEAS mail causes 466 of the 798 on the test set | Precision |
-| 12 | Move from Next.js 14 to 15.5.29 or later, with the supervisor's agreement | Version 14 has critical security notices. **Required before any public hosting** |
-| 13 | Review the public website text against the measured results | It has not had a full review |
-| 14 | Test with five people, in other browsers, and with reduced motion | NFR-21, NFR-22 and accessibility |
-| 15 | Public hosting with HTTPS, GitHub Actions, load tests | Planned for MS-4 and MS-5 in the SRS |
+| 10 | Collect about 100 real Roman Urdu messages, half of them labelled independently by Hammas, then make a new version | The biggest open question about the models |
+| 11 | Reduce the loss from harmless padding below 10 points | The one missed target |
+| 12 | Reduce false alarms on normal mail. CEAS mail causes 466 of the 798 on the test set | Precision |
+| 13 | Move from Next.js 14 to 15.5.29 or later, with the supervisor's agreement | Version 14 has critical security notices. **Required before any public hosting** |
+| 14 | Review the public website text against the measured results | It has not had a full review |
+| 15 | Test with five people, in other browsers, and with reduced motion | NFR-21, NFR-22 and accessibility |
+| 16 | Public hosting with HTTPS, GitHub Actions, load tests | Planned for MS-4 and MS-5 in the SRS |
 
 ## 5. Things that will surprise you
 
@@ -101,6 +101,7 @@ If there is no time for Supabase, show the project with `-Local` and say that it
 | Question | File |
 |---|---|
 | How do I run, connect or change it? | `WORKFLOW.md` |
+| What was built and changed? | `CHANGES.md` |
 | What is ticked and what is not? | `PHASE.md` |
 | What must each part do exactly? | `SPEC.md` |
 | How should it look? | `DESIGN.md` |
@@ -116,7 +117,7 @@ Open the project folder in Claude Code and paste this:
 You are continuing Sentinel-Guard, our final-year project. It scores message text and links
 for phishing with models we trained ourselves.
 
-Read CLAUDE.md, HANDOFF.md, WORKFLOW.md and PHASE.md in full before you do anything. Read
+Read CLAUDE.md, CHANGES.md, HANDOFF.md, WORKFLOW.md and PHASE.md in full before you do anything. Read
 SPEC.md before you change code and DESIGN.md before you change a screen. The design is
 approved and v1 is released, so do not redesign, retrain or re-ask settled decisions.
 

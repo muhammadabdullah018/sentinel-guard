@@ -89,7 +89,29 @@ $env:SENTINEL_ENV_FILE='.env.local-demo'; .venv\Scripts\python tools\live_stream
 
 ## 4. Connect Supabase
 
-Not done yet. Follow the steps in order.
+**State on 2026-12-28:** the project `sentinel-guard` exists, its tables and rules are in place, and `.env` on Abdullah's laptop is filled in. Only the operator is missing.
+
+### Add the operator
+
+1. Open the `sentinel-guard` project on `supabase.com`.
+2. In **Authentication > Users**, add a user with an email and a password, and confirm the user automatically. Keep the password to yourself.
+3. Turn off public sign-ups in the authentication settings. Only the operator needs an account.
+4. In the **SQL Editor**, run this with that email. It links the user to our organisation, and the answer must show one row:
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') ||
+     jsonb_build_object('org_id', (select org_id from public.organizations limit 1))
+   where lower(email) = lower('your@email')
+   returning email;
+   ```
+
+5. Start with `.\tools\start_demo.ps1`, without `-Local`, and sign in with that user.
+6. Go through "After the operator exists" in `HANDOFF.md`.
+
+### Start again with a new project
+
+Only if the project above is lost.
 
 1. Sign in at `supabase.com` and create a **new, empty** project named `sentinel-guard`. Do not use a project that already has tables.
 2. In **Authentication > Users**, add one user with an email and password. This is the operator.
@@ -122,7 +144,7 @@ Not done yet. Follow the steps in order.
    .\tools\start_demo.ps1
    ```
 
-8. Go through "After Supabase is connected" in `HANDOFF.md`.
+8. Go through "After the operator exists" in `HANDOFF.md`.
 
 Free projects pause when nobody uses them. Open the project in the browser on the morning of a demo.
 
@@ -145,7 +167,7 @@ Run these before every commit that changes code.
 
 | Changed | Command | Expected |
 |---|---|---|
-| Python | `.venv\Scripts\python -m pytest` | 263 passed. Without the data files of section 2, 2 tests fail |
+| Python | `.venv\Scripts\python -m pytest` | 267 passed. Without the data files of section 2, 2 tests fail |
 | Dashboard or website | `cd web`, then `npm run check` and `npm test` | No type errors, 18 passed |
 | Extension | `cd extension`, then `npm test` | 9 passed |
 | Any screen | Look at it in the browser at 768, 1280 and 1920 px | Nothing cut off, no jumps |
@@ -197,7 +219,30 @@ FR-77 wants the approval of someone who did not train the models.
 
 5. Commit `models/manifest.json` and `vault/Models.md` from your own account.
 
-## 9. Make a new model version
+## 9. Train the models yourself
+
+This repeats the whole training from the raw datasets in its own folder, `.local\my-training`. It cannot change the released models, so it is safe before a demo. You need the whole `ml/data` folder.
+
+Close heavy programs, plug in the laptop, and switch off sleep. Then choose one:
+
+```powershell
+.venv\Scripts\python tools\train_myself.py --quick
+```
+
+```powershell
+.venv\Scripts\python tools\train_myself.py
+```
+
+| | `--quick` | Everything |
+|---|---|---|
+| Trains | Language detector, simple text models, link models | The same, and the TextCNN neural network |
+| TextCNN time on our laptop | None | 1 hour 49 minutes for its 4 trials |
+
+Press **Ctrl+C** to pause. Run the same command again to continue at the first unfinished step.
+
+At the end it shows your scores beside those of `v1` and saves them in `.local\my-training\result.txt`. Both are **validation** scores. The test sets stay closed, because `v1` has already used its one try. To start again from nothing, delete the folder `.local\my-training`.
+
+## 10. Make a new model version
 
 Only after the evaluation, and only with the whole `ml/data` folder. The first version took 2.8 hours from the first model to the release.
 
@@ -241,7 +286,7 @@ Only after the evaluation, and only with the whole `ml/data` folder. The first v
 
 6. Run `tools\write_results.py`, restart the API, run all tests, and ask the other person for the approval in section 8.
 
-## 10. When something goes wrong
+## 11. When something goes wrong
 
 | You see | Do |
 |---|---|
@@ -254,6 +299,8 @@ Only after the evaluation, and only with the whole `ml/data` folder. The first v
 | 503 `analysis_unavailable` | A model file is missing or changed. Run `git restore models` if you have no changes of your own there |
 | "This database already has other tables" | The address belongs to another project. Use the new, empty one |
 | "No user has that email" | Create the operator in Supabase, then run the setup again |
+| "That email and password do not match" with `-Local` | Use the details in the `OPERATOR` line of `tools\local_supabase.py`, not your own email |
+| "Supabase is not set up yet" | The dashboard was started with `npm run dev` alone. Close it and use `.\tools\start_demo.ps1 -Local` |
 | "You are signed out" | Sign in again |
 | "Too many scans" | Wait. The limit is 60 a minute for each key |
 | Pages are very slow | Close VS Code and other heavy programs |

@@ -12,7 +12,7 @@ Work from the first unchecked task. Tick a task only after its check has passed.
 | Models trained | `v1` released, tested once. Results in `vault/Models.md` |
 | Commits | On `master`. Published on GitHub from 2026-12-28, at the user's request |
 | Handoff | `HANDOFF.md` (what is left) and `WORKFLOW.md` (how to run, connect and change it) |
-| Blocked on the user | Supabase project (phase 4 live checks), real Roman Urdu messages, loading the extension in Chrome |
+| Blocked on the user | Supabase operator user (phase 4 live checks), real Roman Urdu messages, loading the extension in Chrome |
 
 Already on disk: project folders, `.git`, `.gitignore`, `requirements.txt`, `docs/FYP_SRS_1.3.pdf`, an empty Python 3.11 `.venv` (package install was stopped), and some datasets (see the table in `PLAN.md`).
 
@@ -22,7 +22,7 @@ In this order. Details are in `vault/Open items.md`.
 
 | # | Item | Needed for |
 |---|---|---|
-| 1 | Create the free Supabase project `sentinel-guard` and one operator user (Authentication > Users). Copy `.env.example` to `.env` and fill the first three values. Then run `.venv\Scripts\python tools\setup_db.py your@email` | Phase 4 live checks. Until then the demo runs with `-Local` |
+| 1 | Add the operator user in Supabase and link it (`WORKFLOW.md`, section 4). The project and database are connected | Phase 4 live checks. Until then the demo runs with `-Local` |
 | 2 | Load the `extension` folder in Chrome (steps in `extension/README.md`) and scan one text | Phase 8 check |
 | 3 | Tell the supervisor about `docs/SRS-v1.4-changes.md` | Approval |
 | 4 | Hammas approves the release of `v1` | FR-77 |
@@ -81,10 +81,10 @@ In this order. Details are in `vault/Open items.md`.
 ## Phase 4: Database (needs the user's Supabase project)
 
 - [x] `001_schema.sql`, `002_rls.sql`, `003_retention.sql` (tested on a local PostgreSQL, not on Supabase yet)
-- [ ] Apply to `sentinel-guard` only; create the organisation, first key and default settings
+- [x] Apply to `sentinel-guard` only; create the organisation, first key and default settings
 - [ ] Set `org_id` in the operator user's `app_metadata`
-- [ ] Enable Realtime on `scan_events`
-- [ ] Run the skipped database tests
+- [x] Enable Realtime on `scan_events` (switched on; the live feed needs the operator to be tested)
+- [ ] Run the skipped database tests. Isolation between organisations was checked by hand on Supabase
 
 **Check:** key A cannot read or insert organisation B's rows. One stored event per 200 response. The Supabase security advisor shows no unexplained warning.
 
