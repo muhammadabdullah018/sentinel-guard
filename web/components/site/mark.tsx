@@ -7,9 +7,6 @@
 export const MARK_PATH =
   "M8 0H74A46 46 0 0 1 120 46V92A8 8 0 0 1 112 100H57.5L41.2 43.3A5 5 0 0 0 36.4 39.6H30A5 5 0 0 0 25 44.6V92A8 8 0 0 1 17 100H8A8 8 0 0 1 0 92V8A8 8 0 0 1 8 0Z";
 
-/** The mark as SVG text, for the glass reveal (it reads the shape only). */
-export const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><path fill="#ffffff" d="${MARK_PATH}"/></svg>`;
-
 export function Mark({ className, title }: { className?: string; title?: string }) {
   return (
     <svg viewBox="0 0 120 100" className={className} role={title ? "img" : undefined} aria-hidden={title ? undefined : true}>

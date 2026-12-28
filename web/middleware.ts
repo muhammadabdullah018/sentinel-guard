@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { cookieRules, detour, orgOf, type Visitor } from "./app/auth/rules";
+import { cookieRules, detour, orgInToken, orgOf, type Visitor } from "./app/auth/rules";
 
 const SUPABASE = process.env.SUPABASE_URL ?? "";
 const KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -45,7 +45,13 @@ export async function middleware(request: NextRequest) {
       },
     });
     const { data } = await supabase.auth.getUser();
-    if (data.user) visitor = orgOf(data.user) ? "operator" : "guest";
+    const org = orgOf(data.user);
+    if (data.user) visitor = org ? "operator" : "guest";
+    if (org) {
+      // Access may have been given after sign-in. The live feed goes by the token, so it needs a new one.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session && orgInToken(session.access_token) !== org) await supabase.auth.refreshSession();
+    }
   }
 
   const elsewhere = detour(request.nextUrl.pathname, visitor);
@@ -61,4 +67,5 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"] };
+// Files, not pages: they need no session, so they never wait for Supabase. Fonts are inside _next/static.
+export const config = { matcher: ["/((?!_next/static|_next/image|metal/|intro-gate.js|favicon.ico|icon.svg).*)"] };
