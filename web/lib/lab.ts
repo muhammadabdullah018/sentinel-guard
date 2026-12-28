@@ -43,6 +43,11 @@ export type Report = {
 export type Side = { text: string; composite_score: number; nlp_score: number; url_score: number | null; verdict: "Safe" | "Suspicious" | "Malicious"; low_confidence: boolean };
 export type Evade = { trick: string; name: string; before: Side; after: Side };
 
+/** The recorded exception to FR-77. Recall over all tricks: v1 0.8974 (report.json in commit 0091fb8), v2 0.8769 (models/report.json). */
+export const RELEASE_NOTES: Record<string, string> = {
+  v2: "v2 is released as an exception: with all tricks counted together it catches 2.05 points less than v1, and our rule allows 2.00. It was tested once, on the same messages as v1.",
+};
+
 export const MODEL_NAMES: Record<string, string> = {
   majority: "Always say safe", "majority class": "Always say safe", naive_bayes: "Naive Bayes (baseline)", tfidf_lr: "TF-IDF with logistic regression",
   textcnn: "TextCNN", logistic_regression: "Logistic regression (baseline)", xgboost: "XGBoost",

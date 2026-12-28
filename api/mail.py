@@ -46,6 +46,7 @@ PARSE_SECONDS = 10
 IMAP_SECONDS = 15
 POLL_SECONDS = 2
 BIN_SECONDS = 8  # from Spam to the Bin, so there is time to see it and to put it back
+EARLIER_SECONDS = 3600  # how far the clocks of this computer and of Gmail may differ
 PAUSE_SECONDS = 3  # before the next test mail
 MAX_TRIES, RETRY_SECONDS = 5, 5
 QUEUE = ROOT / "ml" / "data" / "work" / "test_mails.json"
@@ -69,6 +70,7 @@ class Parsed(NamedTuple):
     urls: list
     incomplete: bool  # something was left out, so the mail can never be Safe
     warnings: list
+    unread_parts: bool = False  # pictures or attachments, which nobody looked into
 
 
 def raw_header(msg, name):
@@ -219,25 +221,28 @@ def parse(raw):
         raise ValueError("too many parts")
     msg = message_from_bytes(raw, policy=policy.default)
     subject = decoded(msg, "subject")
-    plain, pages, incomplete = [], [], False
+    plain, pages, unseen, incomplete, unread_parts = [], [], set(), False, False
     for count, part in enumerate(msg.walk()):
         if count >= MAX_PARTS:
             incomplete = True
             break
         kind = part.get_content_type()
-        if part.is_multipart() or kind not in ("text/plain", "text/html"):
-            continue
-        if kind == "text/html":
+        if part.is_multipart():
+            # Gmail shows only the page of such a pair, so harmless words in its plain twin must not decide.
+            if kind == "multipart/alternative" and any(p.get_content_type() == "text/html" for p in part.walk()):
+                unseen |= {id(p) for p in part.get_payload() if p.get_content_type() == "text/plain"}
+        elif kind == "text/html":
             pages.append(text_of(part))
-        elif part.get_content_disposition() != "attachment":
-            plain.append(text_of(part))
+        elif kind == "text/plain" and part.get_content_disposition() != "attachment":
+            plain.append((id(part) in unseen, text_of(part)))
+        else:
+            unread_parts = True
     html = "\n".join(pages)
     incomplete = incomplete or len(html) > MAX_HTML
     html = html[:MAX_HTML]
     page_text = html_to_text(html)
-    text = "\n".join(plain)
-    if not normalise(text):
-        text = page_text
+    twins = "\n".join(t for _, t in plain)
+    text = "\n".join([*(t for twin, t in plain if not twin), page_text]) if normalise(page_text) else twins
 
     odd, others = [], []
     for href, words in links_in(html):
@@ -248,7 +253,7 @@ def parse(raw):
                 incomplete = True
                 continue
             (odd if mismatched(target, words) else others).append(target)
-    visible = [u for u in map(clean_text, extract_urls(page_text) + extract_urls(text)) if len(u) <= 2048 and is_valid(u)]
+    visible = [u for u in map(clean_text, extract_urls(page_text) + extract_urls(twins)) if len(u) <= 2048 and is_valid(u)]
     urls = list(dict.fromkeys(odd + others + visible))
     incomplete = incomplete or len(urls) > MAX_URLS
     urls = urls[:MAX_URLS]
@@ -256,6 +261,8 @@ def parse(raw):
     message, cut = fit(f"{subject}\n\n{tidy(text)}".strip())
     if message is None and urls:
         message = "\n".join(urls)  # only a picture with a link: the link is still scored
+    if unread_parts and not urls and not normalise(text):
+        message = None  # all of it is in a picture or an attachment: a verdict on the subject alone would be a guess
 
     gmail = gmail_results(msg)
     warnings = []
@@ -270,7 +277,7 @@ def parse(raw):
         warnings.append("link_mismatch")
     # It goes into a search command later, so only a plain one is used.
     message_id = re.fullmatch(r'\s*(<[!#-\[\]-~]{1,250}>)\s*', raw_header(msg, "message-id"))
-    return Parsed(decoded(msg, "from"), subject, message_id and message_id[1], message, urls, incomplete or cut, warnings)
+    return Parsed(decoded(msg, "from"), subject, message_id and message_id[1], message, urls, incomplete or cut, warnings, unread_parts)
 
 
 # ---------------------------------------------------------------- the mailbox
@@ -293,7 +300,7 @@ class GmailBox:
     def __init__(self, address, password):
         self.address, self._password = address, password
         self.conn = self.selected = None
-        self.folders = {}
+        self.folders, self.since = {}, 0.0
 
     def connect(self):
         if self.conn:
@@ -381,7 +388,7 @@ class GmailBox:
     # shortcut: UIDVALIDITY is not watched, because Gmail does not renumber a mailbox. Check it if another provider is added.
     def newest(self):
         self.connect()
-        self.selected = None
+        self.selected, self.since = None, time.time() - EARLIER_SECONDS
         self._select("inbox")
         following = self.conn.response("UIDNEXT")[1][-1]
         return int(following) - 1 if following else max(self._search("ALL"), default=0)
@@ -396,11 +403,13 @@ class GmailBox:
         return (content or b"").partition(b":")[2].strip().decode("ascii", "replace")
 
     def read(self, uid):
-        """(mail, True), or only a few headers and False if it is too large, or None if it is gone. PEEK keeps it unread."""
+        """(mail, True), or only a few headers and False if it is too large, or None if it is gone. PEEK keeps it unread.
+        Also None for a mail that arrived before the start: Gmail gives it a new number when it leaves the archive or a snooze."""
         self._select("inbox")
-        line, _ = self._fetch([uid], "(UID RFC822.SIZE)").get(uid, (b"", None))
+        line, _ = self._fetch([uid], "(UID INTERNALDATE RFC822.SIZE)").get(uid, (b"", None))
         size = re.search(rb"RFC822\.SIZE (\d+)", line)
-        if not size:
+        arrived = imaplib.Internaldate2tuple(line)
+        if not size or (arrived and time.mktime(arrived) < self.since):
             return None
         small = int(size[1]) <= MAX_MAIL
         _, content = self._fetch([uid], "(UID BODY.PEEK[])" if small else "(UID BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID)])").get(uid, (b"", None))
@@ -776,7 +785,7 @@ class Guard:
         elif not complete:
             await self.fail(mail, "This mail is larger than 1 MB, so it was not checked. It stays where it is.")
         elif parsed.message is None:
-            await self.fail(mail, "This mail has no text and no link to check. It stays where it is.")
+            await self.fail(mail, "This mail has no text and no link to check. Pictures and attachments are not read. It stays where it is.")
         else:
             await self.judge(mail, parsed)
 
@@ -803,7 +812,7 @@ class Guard:
         findings = " ".join(WARNINGS[w] for w in mail.warnings) or "No sign of a change on the way."
         if mail.warnings and mail.verdict == "Safe":
             mail.verdict, findings = "Suspicious", findings + " So it is not Safe but Suspicious."
-        mail.note("checked", findings)
+        mail.note("checked", findings + " Pictures and attachments were not checked." * parsed.unread_parts)
         if mail.truth:
             with suppress(StorageError):  # it only feeds the running accuracy
                 await database(self.state.store.add_truth, self.org, mail.event_id, *mail.truth)
@@ -847,9 +856,10 @@ class Guard:
         """The mail is not where it was left, so the user moved it in Gmail. False if it is still there after all."""
         for place in PLACES:
             if uid := await self.call(self.box.find, place, mail.message_id):
-                if place == mail.place:
-                    mail.uid = uid
+                if place == mail.place and uid == mail.uid:
                     return False
+                # Another number in the same folder: the user moved it out and in again, or it is another mail with the
+                # same Message-ID, which a stranger can copy. Neither may be moved.
                 mail.place, mail.uid, mail.want = place, uid, None
                 mail.note("restored" if place == "inbox" else place, f"It was moved to {PLACES[place]} in the mailbox.")
                 return True
@@ -992,7 +1002,8 @@ class Guard:
                         await self.log_together(ours.values(), rows, "bin", "bin", "Moved to the Bin to be erased.")
                 if ours := await self.ours("bin", rows, binned):
                     await self.call(self.box.erase, list(ours))
-                await self.log_together(rows, rows, "erased", "erased", "Erased by the clean-up.")
+                    await self.log_together(ours.values(), rows, "erased", "erased", "Erased by the clean-up.")
+                await self.log_together(rows.keys() - set(ours.values()), rows, "erased", "erased", "It is no longer in the inbox, Spam or the Bin.")
             finally:
                 if not self.running:
                     await self.call(self.box.close)

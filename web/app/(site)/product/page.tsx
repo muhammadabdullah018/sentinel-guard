@@ -70,7 +70,7 @@ ${JSON.stringify({ message: defang(withLink.message) }, null, 2)}`;
       </header>
 
       <section id="dashboard" className="pg-dash site-wrap" aria-labelledby="dashboard-title">
-        <Title id="dashboard-title" grey="For the person who has to decide about a message.">The dashboard has five screens.</Title>
+        <Title id="dashboard-title" grey="For the person who has to decide about a message.">The dashboard has six screens.</Title>
 
         <div className="pg-dash-grid">
           {SCREENS.map(({ name, text, alt, picture, phone }) => (
@@ -83,7 +83,7 @@ ${JSON.stringify({ message: defang(withLink.message) }, null, 2)}`;
             </article>
           ))}
         </div>
-        <p className="note pg-dash-note">These are pictures of the real screens, filled with four sample messages for this page. The messages come from public datasets. The Urdu, Roman Urdu and Arabic ones were converted from English. The scores are what release {sampleRelease} gave them.</p>
+        <p className="note pg-dash-note">These are pictures of the real screens, filled with four sample messages for this page. The messages come from public datasets. The Urdu, Roman Urdu and Arabic ones were converted from English. The pictures were taken with release v1, so their limits and results are those of v1. The sixth screen, Mail Guard, has no picture here. It watches one mailbox and runs only on the team’s own computer.</p>
       </section>
 
       <section id="extension" className="pg-ext" aria-labelledby="extension-title">

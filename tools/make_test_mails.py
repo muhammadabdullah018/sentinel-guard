@@ -22,11 +22,13 @@ OUT = ROOT / "ml" / "data" / "work" / "test_mails.json"
 PHISHING, SAFE, LINKS = 60, 40, 40
 SHORTEST, LONGEST = 40, 1500  # characters, so it looks like a mail and can be read on the screen
 
-# Some of the real SMS spam is sexual or abusive. It stays in the training and test data, but is not shown to an
+# Some of the real messages are sexual, abusive or make jokes about religion. They stay in the data, but are not shown to an
 # audience. This looks at words only, never at a score, so it does not favour messages the models get right.
 NOT_SHOWN = re.compile(r"sex|seks|xxx|porn|shag|nude|naked|nanga|horny|fuck|\bdick|\bcum|wank|slut|bitch|erotic|lesbian|\bgay\b|\badult|"
                        r"\bdating|\bdate\b.{0,40}girl|babe|\bkiss|flirt|18\+|\bsingles\b|"
-                       "سیکس|سکس|جنس|دردشة|چیٹ|عورت|السيدات|blond|\\bjins\\b|\\bcheat\\b|\\bchat|auratein|ننگ|عریاں|بالغ|عاري|إباح|مواعدة|ڈیٹنگ|فلرٹ", re.I)
+                       "سیکس|سکس|جنس|دردشة|چیٹ|عورت|السيدات|blond|\\bjins\\b|\\bcheat\\b|\\bchat|auratein|ننگ|عریاں|بالغ|عاري|إباح|مواعدة|ڈیٹنگ|فلرٹ|"
+                       # jokes about God, self-harm and love messages
+                       r"\bgod\b|allah|khuda|خدا|الله|اللَّه|suicid|qatal|خودکش|انتحار|darlin|princess|الأميرة|شیرینی|بہت خوبصورت|مجنون", re.I)
 
 
 def choose(table, seed=SEED):

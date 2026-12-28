@@ -5,6 +5,7 @@ import re
 import time
 import uuid
 from datetime import datetime, timezone
+from email.message import EmailMessage
 from types import SimpleNamespace
 
 import pytest
@@ -98,11 +99,11 @@ def test_every_link_target_is_collected_and_the_odd_one_comes_first():
     assert set(found.urls) == {"http://evil.test/", "http://one.test/", "http://form.test/", "http://seen.test/a"}
 
 
-def test_links_hidden_in_the_html_part_are_found_when_the_text_part_is_shown():
+def test_links_hidden_in_the_html_part_are_found():
     body = ("--b\r\nContent-Type: text/plain\r\n\r\nHarmless text\r\n--b\r\nContent-Type: text/html\r\n\r\n"
             '<p>Harmless <a href="http://evil.test/x">text</a></p>\r\n--b--\r\n')
     found = parse(eml(body, kind='multipart/alternative; boundary="b"'))
-    assert found.message == "Hello\n\nHarmless text" and found.urls == ["http://evil.test/x"]
+    assert found.message == "Hello\n\nHarmless text http://evil.test/x" and found.urls == ["http://evil.test/x"]
 
 
 @pytest.mark.parametrize("href, opened", [("ht\ntp://evil.test/a", "http://evil.test/a"), ("http:\\\\evil.test", "http://evil.test"),
@@ -124,6 +125,41 @@ def test_a_mail_with_only_a_link_is_still_scored_and_an_empty_one_is_not():
     only = parse(eml('<a href="http://evil.test/"><img src="x"></a>', kind="text/html", subject=""))
     assert "http://evil.test/" in only.message
     assert parse(eml("", subject="")).message is None
+
+
+def test_the_page_that_gmail_shows_is_scored_and_not_its_harmless_plain_twin():
+    m = EmailMessage()
+    m.set_content("See you at lunch http://twin.test/x")
+    m.add_alternative("<p>Your account is locked. Reply with your PIN.</p>", subtype="html")
+    found = parse(m.as_bytes())
+    assert "PIN" in found.message and "lunch" not in found.message and found.urls == ["http://twin.test/x"] and not found.unread_parts
+    m.make_mixed()
+    m.attach(EmailMessage())
+    m.get_payload()[-1].set_content("and pay here")  # Gmail shows this part too, below the page
+    assert "PIN" in parse(m.as_bytes()).message and "pay here" in parse(m.as_bytes()).message
+    empty = EmailMessage()
+    empty.set_content("Only the plain part has words")
+    empty.add_alternative("<img src=cid:1>", subtype="html")
+    assert "plain part" in parse(empty.as_bytes()).message
+
+
+def test_what_is_only_in_an_attachment_gets_no_verdict_and_other_attachments_are_named(state):
+    def with_file(text, subject="Invoice"):
+        m = EmailMessage()
+        m["Subject"], m["From"] = subject, "a@a.test"
+        m.set_content(text)
+        m.add_attachment(b"%PDF", maintype="application", subtype="pdf", filename="a.pdf")
+        return m.as_bytes()
+
+    async def story(desk):
+        desk.guard.messages = []
+        desk.box.append(with_file(""))
+        desk.box.append(with_file("fine words"))
+        await desk.step()
+        named, alone = desk.rows
+        assert alone["verdict"] is None and alone["steps"][-1]["step"] == "failed" and alone["place"] == "inbox"
+        assert named["verdict"] == "Safe" and "attachments were not checked" in named["steps"][2]["note"]
+    played(state, story, protect_all=True)
 
 
 def test_urdu_subjects_and_senders_are_decoded():
@@ -549,7 +585,7 @@ def test_test_mails_say_exactly_the_original_words():
 class FakeImap:
     """The parts of imaplib the guard uses, with answers in the form Gmail gives them."""
     down, wrong_password, copyuid, hide_spam = False, False, True, False
-    log, server, opened = [], None, 0
+    log, server, opened, arrived = [], None, 0, {}
 
     def __init__(self, host, port, ssl_context, timeout):
         assert host == "imap.gmail.com" and port == 993 and timeout and ssl_context.check_hostname
@@ -623,7 +659,8 @@ class FakeImap:
         for i, n in enumerate(n for n in numbers if n in mails):
             raw, what = mails[n], args[1]
             if "SIZE" in what:
-                data.append(b"%d (UID %d RFC822.SIZE %d)" % (i, n, len(raw)))
+                arrived = mail.imaplib.Time2Internaldate(FakeImap.arrived.get(n, time.time())).encode()
+                data.append(b"%d (UID %d RFC822.SIZE %d INTERNALDATE %s)" % (i, n, len(raw), arrived))
             elif "FLAGS" in what:
                 data.append(b"%d (UID %d FLAGS (%s))" % (i, n, b"\\Seen" if n in box.opened else b""))
             else:
@@ -636,7 +673,7 @@ class FakeImap:
 
 @pytest.fixture
 def gmail(monkeypatch):
-    for name, value in {"down": False, "wrong_password": False, "copyuid": True, "hide_spam": False, "log": [], "server": PracticeBox(), "opened": 0}.items():
+    for name, value in {"down": False, "wrong_password": False, "copyuid": True, "hide_spam": False, "log": [], "server": PracticeBox(), "opened": 0, "arrived": {}}.items():
         monkeypatch.setattr(FakeImap, name, value)
     monkeypatch.setattr(mail.imaplib, "IMAP4_SSL", FakeImap)
     return GmailBox(ADDRESS, PASSWORD)
@@ -677,6 +714,47 @@ def test_old_mail_and_large_mail_in_gmail(gmail):
     assert gmail.read(9999) is None and gmail.seen(9999) is None and gmail.seen(small) is False
     FakeImap.server.opened.add(small)
     assert gmail.seen(small) is True
+
+
+def test_an_old_mail_that_comes_back_to_the_inbox_is_not_new_mail(state, gmail):
+    async def story(desk):
+        desk.guard.messages = []
+        old = FakeImap.server.append(eml("this is bad, but years old"))  # out of the archive: an old date with a new number
+        FakeImap.arrived[old] = time.time() - 86_400
+        FakeImap.server.append(eml("this is bad"))
+        await desk.step()
+        assert places(FakeImap.server) == {"inbox": 1, "spam": 1, "bin": 0} and len(desk.rows) == 1 and old in FakeImap.server.folders["inbox"]
+    played(state, story, protect_all=True, box=gmail)
+
+
+def test_another_mail_with_the_same_message_id_is_never_moved(state, gmail):
+    async def story(desk):
+        desk.guard.messages = []
+        real = FakeImap.server.append(eml("lunch at noon"))
+        desk.guard.last = real  # it was there before the start
+        FakeImap.server.append(eml("this is bad", "X-Copy: of its Message-ID"))
+        normal = FakeImap.server.move
+
+        def user_was_faster(uids, source, target):
+            FakeImap.server.move = normal
+            FakeImap.server.folders[source].pop(uids[0])
+            return []
+        FakeImap.server.move = user_was_faster
+        await desk.step()
+        for _ in range(4):
+            await desk.step(10)
+        assert places(FakeImap.server) == {"inbox": 1, "spam": 0, "bin": 0} and real in FakeImap.server.folders["inbox"]
+    played(state, story, protect_all=True, box=gmail)
+
+
+def test_clean_up_does_not_claim_what_it_did_not_find(state):
+    async def story(desk):
+        await desk.guard.send("safe")
+        await desk.guard.send("safe")
+        desk.box.folders["inbox"].pop(min(desk.box.folders["inbox"]))  # for example archived in Gmail
+        await desk.guard.cleanup()
+        assert [r["steps"][-1]["note"] for r in desk.rows] == ["Erased by the clean-up.", "It is no longer in the inbox, Spam or the Bin."]
+    played(state, story)
 
 
 @pytest.mark.parametrize("copyuid", [True, False])

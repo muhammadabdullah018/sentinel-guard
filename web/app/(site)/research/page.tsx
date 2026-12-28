@@ -3,6 +3,7 @@ import { Page, Table, Title } from "@/components/site/page-parts";
 import { Bars, Calibration, Losses, Split } from "@/components/site/pages/charts";
 import { Crop } from "@/components/site/pages/crop";
 import { report, share, SOURCE_NAMES } from "@/components/site/pages/data";
+import { RELEASE_NOTES } from "@/lib/lab";
 import { LANGUAGE_NAMES, MODEL_NAMES, num, pct, serviceData, siteData } from "@/lib/site-data";
 
 export const metadata: Metadata = {
@@ -79,8 +80,9 @@ export default function Research() {
         <div className="site-wrap">
           <Title as="h1" grey={`Release ${site.version}, on ${num(all.n)} messages kept apart from training.`}>What we measured.</Title>
           <div>
-            <p className="pg-lede">The test set was opened once, after every choice was made. These are its numbers as they came out.</p>
+            <p className="pg-lede">This release was tested once, after its settings were chosen on other data. These are the numbers as they came out.</p>
             <p>{measured - missed.length} of {measured} targets were met. {missed.length ? `Missed: ${missed.map((m) => m.name.toLowerCase()).join(", ")}.` : "None was missed."}</p>
+            {RELEASE_NOTES[site.version] && <p>{RELEASE_NOTES[site.version]}</p>}
           </div>
         </div>
       </header>
@@ -196,7 +198,7 @@ export default function Research() {
             <li>The mail in the training data is old, and most of it is in English. Current scams can look different.</li>
             <li>The newest links have no safe ones among them, so they show what is caught, not what is wrongly flagged.</li>
             {/* From models/card_url.md: the early look that has to be disclosed. */}
-            {site.version === "v1" && <li>43 of the {num(e.newest_links.all.n)} newest links were scored by a development version before the test. No model or limit was changed because of it.</li>}
+            <li>43 of the {num(e.newest_links.all.n)} newest links were scored by a development version before the test. No model or limit was changed because of it.</li>
             <li>There has been no test with real users yet.</li>
           </ul>
         </div>

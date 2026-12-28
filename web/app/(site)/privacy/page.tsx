@@ -66,6 +66,7 @@ export default function Privacy() {
                   <li>the time, and a keyed hash of the IP address that sent it, never the address itself</li>
                 </ul>
                 <p><strong>After 30 days a daily job wipes the text, its links and the reasons.</strong> The reasons are short pieces of the message, so they go with it. The rest stays, so that the counts in the log remain correct.</p>
+                <p>Mail Guard runs only on the team’s own computer. For each mail it checks it also stores the sender, the subject and what was done with the mail. The sender and the subject are wiped after 30 days too.</p>
                 <p>People with access to the same organisation can read its scans. The project team can reach the database to run and repair it.</p>
               </>
             ),

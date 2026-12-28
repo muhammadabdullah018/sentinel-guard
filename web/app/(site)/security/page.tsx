@@ -103,7 +103,7 @@ export default function Security() {
           head={["Gap", "What it means"]}
           rows={[
             ["The page behind a link", "We never open it, so we cannot tell you what it shows. A harmless looking link can still lead to a bad page."],
-            ["The sender", "Only the text and the links are read. The address and the headers of a mail are not checked."],
+            ["The sender", "A scan reads only the text and the links, not the address or the headers of a mail. Only Mail Guard, which runs on our own computer, looks at them."],
             ["Pictures and files", "Text inside a picture, a QR code or an attachment is not read."],
             ["Clever wording", <>The models are wrong sometimes, and some tricks still work. <Link className="link" href="/research">The research page</Link> says how often.</>],
             ["Limits after a restart", "The counts for rate limits live in the memory of one server. A restart sets them to zero."],

@@ -9,6 +9,7 @@ import { Story } from "@/components/site/story";
 import { Thread } from "@/components/site/thread";
 import { LINK_REASONS } from "@/lib/format";
 import { defang, defangLink, glow, linksIn, readable, split } from "@/lib/marks";
+import { RELEASE_NOTES } from "@/lib/lab";
 import exhibits from "@/lib/exhibits.json";
 import { num, pct, serviceData, siteData } from "@/lib/site-data";
 
@@ -215,6 +216,7 @@ export default function Home() {
                 <i className="point" data-dot="missed" aria-hidden="true" /> <strong>One target missed.</strong> Disguising a scam may cost at most 10 points of what we catch. {worst.name} costs {(worst.messages_drop * 100).toFixed(1)}: we then catch {pct(worst.messages.malicious)}.
               </p>
             )}
+            {RELEASE_NOTES[site.version] && <p className="note" data-reveal>{RELEASE_NOTES[site.version]}</p>}
             <Link href="/research" className="link link-line" data-reveal>All results and their limits</Link>
           </div>
         </section>
