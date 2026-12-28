@@ -1,3 +1,6 @@
+import json
+
+import pytest
 import torch
 
 import textcnn as t
@@ -23,13 +26,25 @@ def test_padding_does_not_change_a_score():
     assert torch.allclose(net(short)[0], net(padded)[0], atol=1e-6)
 
 
-def test_late_phishing_text_gives_the_highest_window_score():
-    torch.manual_seed(0)
-    net = t.TextCNN(50, 8, 4, 0.5).eval()
-    index = {f"w{i}": i for i in range(2, 50)}
-    text = " ".join(["w2"] * 1400 + ["w9", "w30", "w41", "w17", "w23"] * 20)
-    scores = t.window_scores(net, index, text)
-    assert len(scores) == 4 and max(scores) != scores[0] or max(scores) == max(scores[1:])
+def test_late_phishing_text_decides_the_score(tmp_path):
+    from inference import TextCNNText
+
+    net, index = t.TextCNN(4, 1, 1, 0.0), {"calm": 2, "danger": 3}
+    with torch.no_grad():  # a network that only reacts to the word "danger"
+        for p in net.parameters():
+            p.zero_()
+        net.embedding.weight[3] = 1
+        for conv in net.convs:
+            conv.weight.fill_(1)
+        net.output.weight.fill_(1)
+    torch.save(net.state_dict(), tmp_path / "textcnn.pt")
+    (tmp_path / "textcnn.json").write_text(json.dumps({"vocabulary_size": 4, "embedding": 1, "filters": 1, "dropout": 0.0, "index": index}))
+    late, calm = "calm " * 1400 + "danger " * 9, "calm " * 1409
+    windows = t.window_scores(net.eval(), index, late.strip())
+    assert windows[-1] > windows[0] == 0.5
+    model = TextCNNText(tmp_path)
+    assert model.probabilities([late])[0] == pytest.approx(max(windows)) and model.probabilities([calm])[0] == 0.5
+    assert model.probabilities([""])[0] == 0.5
 
 
 def test_reasons_are_pieces_of_the_text():

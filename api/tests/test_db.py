@@ -152,3 +152,13 @@ def test_csv_quotes_line_breaks(store):
     import csv, io
     rows = list(csv.reader(io.StringIO(to_csv(store.events(ORG_A, 0, 5)[0]).lstrip("\ufeff"))))
     assert rows[1][-1] == '\'=cmd|"x"\nsecond, line'
+
+
+def test_export_reads_every_matching_row_in_batches(store):
+    for i in range(1200):
+        store.add_event(ORG_A, event(payload_text=f"row {i}"))
+    store.add_event(ORG_B, event())
+    rows = store.export_rows(ORG_A)
+    assert iter(rows) is rows  # a generator, so the rows are never all in memory
+    assert len(list(rows)) == 1200
+    assert len(list(store.export_rows(ORG_A, verdict="Malicious"))) == 0

@@ -118,8 +118,11 @@
   "port": 0.0003,
   "at_sign": 0.0002
  },
- "val_recall_by_source_at_0.5": {
-  "phiusiil": 0.5717,
+ "val_recall_at_0.5": {
+  "phiusiil": 0.8526
+ },
+ "val_false_positive_rate_at_0.5": {
+  "phiusiil": 0.0119,
   "commoncrawl": 0.0499,
   "safe mail": 0.2759
  }

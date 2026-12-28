@@ -110,3 +110,10 @@ def test_words_that_name_the_corpus_are_removed_but_links_stay():
     assert s.remove_markers("URL: http://a.test/1 Date: 2002-09-28 Rain today", "spamassassin") == "http://a.test/1 2002-09-28 Rain today"
     assert s.remove_markers("Hi jose@monkey.org, verify", "nazario") == "Hi @, verify"
     assert s.remove_markers("Vince sent a url: x", "sms") == "Vince sent a url: x"
+
+
+def test_a_shared_opening_is_kept_only_in_the_most_protected_split():
+    opening = " ".join(f"word{i}" for i in range(30))
+    d = pd.DataFrame({"opening": [s.opening_key(opening + " a", 0), s.opening_key(opening + " b", 1), s.opening_key("x", 2)],
+                      "split": ["train", "test", "train"]})
+    assert s.copies_outside_first_split(d, "opening").tolist() == [True, False, False]

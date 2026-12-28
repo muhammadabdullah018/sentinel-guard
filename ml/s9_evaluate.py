@@ -1,6 +1,8 @@
 """Open the test sets once for a version and report every metric (FR-74).
 
-Usage: python ml/s9_evaluate.py v1
+Usage: python ml/s9_evaluate.py rehearsal     the same steps on validation rows; the test stays closed
+       python ml/s9_evaluate.py v1            the real evaluation, allowed once per version
+Everything is loaded and checked before the test sets are unlocked, so a mistake cannot use up the one try.
 """
 import json
 import sys
@@ -9,121 +11,144 @@ import numpy as np
 import pandas as pd
 
 import evaluation as e
-from common import prepare
-from inference import TEXT_MODELS, LanguageDetector, TextBranch, UrlBranch, collect_urls, composite, read_json
+from common import letters_only, prepare
+from inference import TEXT_MODELS, LanguageDetector, TextBranch, UrlBranch, read_json, verdicts
 from s1_manifest import ROOT, raw
 from s4_langid import LANGUAGES, papluca, roman, snippets
-from s8_select import WORK
+from s8_select import WORK, fingerprint
 from urlfeat import NAMES, features
 
-OUT = ROOT / "data" / "work" / "test_scores"
+OUT = WORK / "test_scores"
+REHEARSAL = "rehearsal"
 
 
-def threshold_on_validation(y, p):
-    """Baselines get the same rule as the released model, so the comparison is fair."""
-    return e.malicious_threshold(y, np.asarray(p))
+def real_messages():
+    """Messages collected by the team. Run s1_manifest.py again after filling the file."""
+    d = pd.read_csv(raw("real_roman_urdu.csv"))
+    if list(d.columns) != ["text", "label", "source_type"]:
+        raise SystemExit("real_roman_urdu.csv needs the columns text,label,source_type")
+    if len(d) and (d.text.isna().any() or (d.text.astype(str).str.strip() == "").any() or not d.label.isin([0, 1]).all()):
+        raise SystemExit("real_roman_urdu.csv has an empty text, or a label that is not 0 or 1")
+    return d
+
+
+def language_rows(split, messages, seen):
+    """Full texts and 3 to 12 word pieces, without anything the detector was trained on."""
+    d = pd.concat([papluca(split), roman(split), messages[["text", "lang"]].assign(origin="messages")], ignore_index=True)
+    d = pd.concat([d, snippets(d, np.random.default_rng(1))], ignore_index=True)
+    ready = d.text.map(letters_only)
+    return d[(ready != "") & ~ready.isin(seen)].reset_index(drop=True)
 
 
 def error_groups(rows, wrong):
-    d = rows[wrong].copy()
-    d["length"] = pd.cut(d.text.str.split().str.len(), [0, 5, 20, 100, 1e9], labels=["1-5 words", "6-20", "21-100", "over 100"])
+    d = rows[wrong]
+    length = pd.cut(d.message.str.split().str.len(), [0, 5, 20, 100, 1e9], labels=["1-5 words", "6-20", "21-100", "over 100"])
     return {"count": int(wrong.sum()), "by_source": d.source.value_counts().to_dict(),
             "by_language": d.lang.value_counts().to_dict(),
-            "by_length": {str(k): int(v) for k, v in d.length.value_counts().items()},
+            "by_length": {str(k): int(v) for k, v in length.value_counts().items()},
             # Only the public SMS corpus is quoted, already masked, so no private mail is shown.
-            "examples": [{"language": r.lang, "text": " ".join(prepare(r.text).split()[:30]), "score": round(float(r.score), 4)}
+            "examples": [{"language": r.lang, "text": " ".join(prepare(r.message).split()[:30]), "score": float(r.composite)}
                          for r in d[d.source == "sms"].head(12).itertuples()]}
 
 
 def main(version):
+    rehearsal = version == REHEARSAL
     config = read_json(WORK / "selection.json")
-    threshold = config["thresholds"]["malicious"]
-    text = TextBranch(WORK / config["text"]["kind"], config["text"])
+    limits, kind = config["thresholds"], config["text"]["kind"]
+    text = TextBranch(WORK / kind, config["text"])
     url = UrlBranch(WORK / "xgboost", config["url"])
-    OUT.mkdir(parents=True, exist_ok=True)
+    detector = LanguageDetector(WORK, config["langid"])
+    base = read_json(WORK / "xgboost" / "baseline.json")
+    base_columns = [NAMES.index(n) for n in base["features"]]
+
+    def url_baseline(urls):
+        x = np.array([features(u, frozenset()) for u in urls], dtype=float)[:, base_columns]
+        return 1 / (1 + np.exp(-((x - base["mean"]) / base["scale"] @ np.array(base["coef"]) + base["intercept"])))
 
     messages = pd.read_parquet(ROOT / "data" / "clean" / "text.parquet")
     links = pd.read_parquet(ROOT / "data" / "clean" / "urls.parquet")
     val, link_val = messages[messages.split == "val"], links[links.split == "val"]
-    e.unlock_test(version)
-    test = messages[messages.split == "test"].reset_index(drop=True)
-    link_test = links[links.split == "test"].reset_index(drop=True)
-    newest = links[links.split == "temporal"].reset_index(drop=True)
+    yv, yuv = val.label.to_numpy(), link_val.label.to_numpy()
+    others = {k: (TEXT_MODELS[k](WORK / k), np.load(WORK / k / "val.npy")) for k in ("naive_bayes", "tfidf_lr", "textcnn")
+              if k != kind and (WORK / k / "val.npy").exists()}
+    base_val = np.load(WORK / "xgboost" / "val_baseline.npy")
+    if any(len(p) != len(val) for _, p in others.values()) or len(base_val) != len(link_val):
+        raise SystemExit("saved validation scores do not match the validation rows")
+    real = real_messages()
+    learned = pd.concat([papluca("train"), roman("train"), messages[messages.split == "train"][["text"]]]).text
+    seen = set(learned.map(letters_only))
+    # Every model gets the same rule: the lowest threshold with at most 10% false alarms on validation.
+    text_threshold = e.malicious_threshold(yv, text.scores(val.text))
+    other_thresholds = {k: e.malicious_threshold(yv, p) for k, (_, p) in others.items()}
+    url_threshold = e.malicious_threshold(yuv, url.scores(link_val.url))
+    base_threshold = e.malicious_threshold(yuv, base_val)
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    split = "val" if rehearsal else "test"
+    if not rehearsal:
+        e.unlock_test(version)
+    test = messages[messages.split == split].reset_index(drop=True)
+    link_test = links[links.split == split].reset_index(drop=True)
+    newest = link_test[link_test.label == 1].head(200) if rehearsal else links[links.split == "temporal"].reset_index(drop=True)
     y, yu = test.label.to_numpy(), link_test.label.to_numpy()
-    report = {"version": version, "threshold": threshold}
+    report = {"version": version, "rows": split, "fingerprint": fingerprint(config), "threshold": limits["malicious"]}
 
-    # Text branch, with every other trained text model for comparison.
-    text_scores = np.round(text.scores(test.text), 4)
-    text_threshold = threshold_on_validation(val.label.to_numpy(), text.scores(val.text))
-    report["text"] = {"selected": config["text"]["kind"], "models": {
+    answers = verdicts(test.text, text, url, detector, limits)
+    text_scores = answers.text.to_numpy()
+    measure = lambda p, t: e.metrics(y, p, t, groups=test.group)  # noqa: E731
+    report["text"] = {"selected": kind, "calibration": e.reliability(y, text_scores), "models": {
         "majority class": e.metrics(y, np.zeros(len(y)), 0.5, resamples=0),
-        config["text"]["kind"]: e.metrics(y, text_scores, text_threshold)}}
-    for kind in ("naive_bayes", "tfidf_lr", "textcnn"):
-        folder = WORK / kind
-        if kind != config["text"]["kind"] and (folder / "val.npy").exists():
-            p = TEXT_MODELS[kind](folder).probabilities(test.text)
-            report["text"]["models"][kind] = e.metrics(
-                y, p, threshold_on_validation(val.label.to_numpy(), np.load(folder / "val.npy")))
-    report["text"]["calibration"] = e.reliability(y, text_scores)
-
-    # URL branch.
-    base = read_json(WORK / "xgboost" / "baseline.json")
-
-    def baseline(urls):
-        x = np.array([features(u, frozenset()) for u in urls], dtype=float)[:, [NAMES.index(n) for n in base["features"]]]
-        return 1 / (1 + np.exp(-((x - base["mean"]) / base["scale"] @ np.array(base["coef"]) + base["intercept"])))
+        **{k: measure(model.probabilities(test.text), other_thresholds[k]) for k, (model, _) in others.items()},
+        kind: measure(text_scores, text_threshold)}}
 
     url_scores = np.round(url.scores(link_test.url), 4)
-    url_threshold = threshold_on_validation(link_val.label.to_numpy(), url.scores(link_val.url))
-    base_threshold = threshold_on_validation(link_val.label.to_numpy(), np.load(WORK / "xgboost" / "val_baseline.npy"))
-    report["url"] = {"selected": "xgboost", "models": {
+    measure_link = lambda p, t: e.metrics(yu, p, t, groups=link_test.group)  # noqa: E731
+    report["url"] = {"selected": "xgboost", "calibration": e.reliability(yu, url_scores), "models": {
         "majority class": e.metrics(yu, np.zeros(len(yu)), 0.5, resamples=0),
-        "logistic_regression": e.metrics(yu, baseline(link_test.url), base_threshold),
-        "xgboost": e.metrics(yu, url_scores, url_threshold)},
-        "calibration": e.reliability(yu, url_scores),
+        "logistic_regression": measure_link(url_baseline(link_test.url), base_threshold),
+        "xgboost": measure_link(url_scores, url_threshold)},
         "false_positive_rate_by_safe_source": {
             s: round(float((url_scores > url_threshold)[(link_test.source == s) & (yu == 0)].mean()), 4)
             for s in link_test[yu == 0].source.unique()}}
+
     newest_scores = np.round(url.scores(newest.url), 4)
     known = newest.group.isin(set(links[links.split.isin(["train", "val"])].group)).to_numpy()
-    ones = np.ones(len(newest), dtype=int)
-    report["newest_links"] = {
-        "note": "OpenPhish has no safe links, so only recall is reported.",
-        "all": e.metrics(ones, newest_scores, url_threshold),
-        "domains_never_seen": e.metrics(ones[~known], newest_scores[~known], url_threshold)}
 
-    # The verdict the user sees: both branches together, links taken from the message.
-    per_message = [url.score(collect_urls(t)[0])["score"] for t in test.text]
-    final = np.round(composite(text_scores, per_message), 4)
-    report["composite"] = e.metrics(y, final, threshold)
-    report["composite"]["suspicious_or_worse_recall"] = round(float((final >= config["thresholds"]["suspicious"])[y == 1].mean()), 4)
-    report["composite"]["safe_messages_marked_suspicious_or_worse"] = round(
-        float((final >= config["thresholds"]["suspicious"])[y == 0].mean()), 4)
-    report["by_language"] = {g: e.metrics(y[i], final[i], threshold)
+    def recall_only(chosen):
+        """OpenPhish has no safe links, so recall is the only metric that means something."""
+        if not chosen.any():
+            return {"n": 0, "recall": None}
+        m = e.metrics(np.ones(chosen.sum(), dtype=int), newest_scores[chosen], url_threshold, groups=newest.group[chosen])
+        return {"n": m["n"], "recall": m["recall"], "ci95": {"recall": m["ci95"]["recall"]}}
+
+    report["newest_links"] = {"note": recall_only.__doc__, "all": recall_only(np.ones(len(newest), dtype=bool)),
+                              "domains_never_seen": recall_only(~known)}
+
+    # The verdict the user sees: both branches, the low-confidence rule and the link limit together.
+    final, not_safe = answers.composite.to_numpy(), (answers.verdict != "Safe").to_numpy()
+    report["composite"] = measure(final, limits["malicious"]) | {
+        "suspicious_or_worse_recall": round(float(not_safe[y == 1].mean()), 4),
+        "safe_messages_marked_suspicious_or_worse": round(float(not_safe[y == 0].mean()), 4),
+        "low_confidence_share": round(float(answers.low_confidence.mean()), 4)}
+    report["by_language"] = {g: e.metrics(y[i], final[i], limits["malicious"], groups=test.group[i])
                              for g, i in ((g, (test.lang == g).to_numpy()) for g in LANGUAGES)}
     report["by_source"] = {s: {"n": int(i.sum()), "label": int(y[i][0]) if len(set(y[i])) == 1 else "both",
-                               "flagged": round(float((final > threshold)[i].mean()), 4)}
+                               "flagged": round(float((final > limits["malicious"])[i].mean()), 4)}
                            for s, i in ((s, (test.source == s).to_numpy()) for s in test.source.unique())}
-    scored = test.assign(score=final)
-    report["errors"] = {"false_positives": error_groups(scored, (final > threshold) & (y == 0)),
-                        "false_negatives": error_groups(scored, (final <= threshold) & (y == 1))}
+    scored = test.rename(columns={"text": "message"}).assign(composite=final)
+    report["errors"] = {"false_positives": error_groups(scored, (final > limits["malicious"]) & (y == 0)),
+                        "false_negatives": error_groups(scored, (final <= limits["malicious"]) & (y == 1))}
 
-    # Real messages collected by the team, never used for training.
-    real = pd.read_csv(raw("real_roman_urdu.csv"))
-    if len(real):
-        real_final = np.round(composite(text.scores(real.text), [url.score(collect_urls(t)[0])["score"] for t in real.text]), 4)
-        report["real_roman_urdu"] = e.metrics(real.label.to_numpy(), real_final, threshold)
+    if len(real) and not rehearsal:
+        real_answers = verdicts(real.text, text, url, detector, limits)
+        report["real_roman_urdu"] = e.metrics(real.label.to_numpy(), real_answers.composite, limits["malicious"])
     else:
         report["real_roman_urdu"] = {"n": 0, "note": "No real Roman Urdu messages were available for this version."}
 
-    # Language detector.
-    detector = LanguageDetector(WORK, config["langid"])
-    d = pd.concat([papluca("test"), roman("test"), test[["text", "lang"]].assign(origin="messages")], ignore_index=True)
-    d = pd.concat([d, snippets(d, np.random.default_rng(1))], ignore_index=True)
+    d = language_rows(split, test, seen)
     p = detector.probabilities(d.text)
     guess, top = detector.model.classes_[p.argmax(1)], p.max(1)
-    unsure = (guess == "other") | (top < detector.limit)
-    short = d.origin.str.contains("short").to_numpy()
+    unsure, short = (guess == "other") | (top < detector.limit), d.origin.str.contains("short").to_numpy()
     report["language_detector"] = {
         "n": len(d), "accuracy_full_text": round(float((guess == d.lang)[~short].mean()), 4),
         "accuracy_3_to_12_words": round(float((guess == d.lang)[short].mean()), 4),
@@ -131,13 +156,13 @@ def main(version):
         "supported_flagged_unsure": round(float(unsure[d.lang != "other"].mean()), 4),
         "other_languages_flagged_unsure": round(float(unsure[d.lang == "other"].mean()), 4)}
 
-    pd.DataFrame({"hash": test.hash, "lang": test.lang, "label": y, "text": text_scores,
-                  "url": pd.Series(per_message, dtype=float), "composite": final}).to_parquet(OUT / f"{version}_messages.parquet")
+    answers.assign(hash=test.hash, lang=test.lang, label=y).to_parquet(OUT / f"{version}_messages.parquet")
     pd.DataFrame({"hash": link_test.hash, "label": yu, "score": url_scores}).to_parquet(OUT / f"{version}_links.parquet")
     pd.DataFrame({"hash": newest.hash, "score": newest_scores, "known_domain": known}).to_parquet(OUT / f"{version}_newest.parquet")
-    (ROOT / "reports" / f"evaluation_{version}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    folder = OUT if rehearsal else ROOT / "reports"
+    (folder / f"evaluation_{version}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
     c = report["composite"]
-    print({k: c[k] for k in ("accuracy", "balanced_accuracy", "precision", "recall", "fpr", "pr_auc", "ece")})
+    print(split, {k: c[k] for k in ("accuracy", "balanced_accuracy", "precision", "recall", "fpr", "pr_auc", "ece")})
     print({g: (m["recall"], m["fpr"], m["pr_auc"]) for g, m in report["by_language"].items()})
 
 

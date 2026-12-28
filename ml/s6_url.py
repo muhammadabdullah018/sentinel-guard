@@ -40,6 +40,14 @@ def _rows(urls, keywords):
     return np.array([features(u, keywords) for u in urls], dtype=float)
 
 
+def by_source(val, p):
+    """Share flagged at 0.5: recall for phishing links, false alarms for each safe source."""
+    rate = {(label, s): round(float((p > 0.5)[(val.source == s) & (val.label == label)].mean()), 4)
+            for label, s in val[["label", "source"]].drop_duplicates().itertuples(index=False)}
+    return {"val_recall_at_0.5": {s: v for (label, s), v in rate.items() if label == 1},
+            "val_false_positive_rate_at_0.5": {s: v for (label, s), v in rate.items() if label == 0}}
+
+
 def main():
     start = time.time()
     WORK.mkdir(parents=True, exist_ok=True)
@@ -124,9 +132,7 @@ def main():
     push = np.abs(model.predict(xgb.DMatrix(xv[:, [NAMES.index(c) for c in kept]], feature_names=kept),
                                 pred_contribs=True)[:, :-1]).mean(0)
     report |= {"params": params, "val_pr_auc": round(score, 4), "seconds": round(time.time() - start),
-               "importance": {kept[i]: round(float(push[i]), 4) for i in np.argsort(-push)},
-               "val_recall_by_source_at_0.5": {s: round(float((p > 0.5)[val.source == s].mean()), 4)
-                                               for s in val.source.unique()}}
+               "importance": {kept[i]: round(float(push[i]), 4) for i in np.argsort(-push)}} | by_source(val, p)
     (ROOT / "reports" / "url.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps(report, indent=1))
 

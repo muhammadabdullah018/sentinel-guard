@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ml"))  # the same code that prepared the training data
 
-from inference import MAX_URLS, LanguageDetector, TextBranch, UrlBranch, collect_urls, read_json  # noqa: E402,F401
+from inference import MAX_URLS, LanguageDetector, TextBranch, UrlBranch, collect_urls, composite, decide, read_json  # noqa: E402,F401
 
 BRANCH_SECONDS = 5.0
 MAX_ABANDONED = 8
@@ -21,16 +21,7 @@ class AnalysisUnavailable(Exception):
 
 
 def composite_score(nlp, url, w_nlp, w_url):
-    return round(nlp if url is None else w_nlp * nlp + w_url * url, 4)
-
-
-def decide(composite, malicious, suspicious, low_confidence, urls_truncated):
-    """BR-02, BR-03 and BR-19. A score equal to the Malicious threshold is not Malicious."""
-    if composite > malicious:
-        return "Malicious"
-    if composite >= suspicious or low_confidence or urls_truncated:
-        return "Suspicious"
-    return "Safe"
+    return float(composite([nlp], [url], w_nlp, w_url)[0])
 
 
 class Scorer:

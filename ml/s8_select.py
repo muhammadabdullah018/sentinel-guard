@@ -1,4 +1,5 @@
 """Select, calibrate and set thresholds, on validation data only (FR-71 to FR-73)."""
+import hashlib
 import json
 import time
 
@@ -10,7 +11,7 @@ from sklearn.model_selection import KFold
 import evaluation as e
 from common import SEED, extract_urls
 from inference import TEXT_MODELS, TextBranch, UrlBranch, collect_urls, composite, read_json
-from s1_manifest import ROOT
+from s1_manifest import ROOT, sha256
 
 WORK = ROOT / "data" / "work"
 TEXT_BASELINE = "naive_bayes"
@@ -44,6 +45,19 @@ def fit_calibrator(y, p):
     return calibrator, {"chosen": winner, "before": before} | scores
 
 
+MODEL_FILES = {"tfidf_lr": ["text.joblib"], "naive_bayes": ["text.joblib"], "textcnn": ["textcnn.pt", "textcnn.json"]}
+
+
+def model_files(kind):
+    return [WORK / kind / f for f in MODEL_FILES[kind]] + [WORK / "xgboost" / "url.json", WORK / "langid.joblib"]
+
+
+def fingerprint(selection):
+    """Changes when any released file, calibrator, limit or threshold changes."""
+    text = json.dumps(selection, sort_keys=True) + "".join(sha256(f) for f in model_files(selection["text"]["kind"]))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def p95_ms(call, items):
     times = []
     for item in items:
@@ -60,7 +74,10 @@ def main():
     sample = val.text.sample(200, random_state=SEED).tolist()
     candidates = {}
     for kind, loader in TEXT_MODELS.items():
-        if (WORK / kind / "val.npy").exists():
+        scores = WORK / kind / "val.npy"
+        if scores.exists():
+            if scores.stat().st_mtime < (ROOT / "data" / "clean" / "text.parquet").stat().st_mtime:
+                raise SystemExit(f"{kind} was trained before the data was last rebuilt. Train it again.")
             model = loader(WORK / kind)
             candidates[kind] = {
                 "val_pr_auc": round(float(average_precision_score(y, np.load(WORK / kind / "val.npy"))), 4),
@@ -87,8 +104,8 @@ def main():
         raise SystemExit("XGBoost did not beat its baseline. FR-72 says the baseline must be used instead.")
 
     text_scores = np.round(text.scores(val.text), 4)
-    url_scores = [url.score(collect_urls(t)[0])["score"] for t in val.text]
-    final = np.round(composite(text_scores, url_scores), 4)
+    url_scores = url.highest([collect_urls(t)[0] for t in val.text])
+    final = composite(text_scores, url_scores)
     malicious = e.malicious_threshold(y, final)
     suspicious = e.suspicious_threshold(y, final)
     adjusted = suspicious >= malicious

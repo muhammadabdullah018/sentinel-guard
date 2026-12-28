@@ -26,7 +26,7 @@ Select some text, right-click it and choose **Scan with Sentinel-Guard**. The si
 
 ```
 cd extension
-node --test tests/
+npm test
 ```
 
 The tests cover the scan logic. The menu, the side panel and the options page need a real Chrome and were not tested automatically.

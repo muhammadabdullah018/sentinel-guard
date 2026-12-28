@@ -2,18 +2,22 @@
  "text_candidates": {
   "tfidf_lr": {
    "val_pr_auc": 0.9759,
-   "p95_ms": 10.35
+   "p95_ms": 22.14
   },
   "naive_bayes": {
    "val_pr_auc": 0.946,
-   "p95_ms": 3.34
+   "p95_ms": 7.84
+  },
+  "textcnn": {
+   "val_pr_auc": 0.9682,
+   "p95_ms": 27.84
   }
  },
  "text_selected": "tfidf_lr",
  "url_candidates": {
   "xgboost": {
    "val_pr_auc": 0.9573,
-   "p95_ms": 83.57
+   "p95_ms": 84.74
   },
   "logistic_regression": {
    "val_pr_auc": 0.8545,

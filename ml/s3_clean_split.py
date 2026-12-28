@@ -74,6 +74,12 @@ def opening_key(prepared, row):
     return " ".join(words[:30]) if len(words) >= 30 else f"row {row}"
 
 
+def copies_outside_first_split(d, column):
+    """Rows whose value also appears in a more protected split (test, then val, stream, train)."""
+    order = d.split.map({"test": 0, "val": 1, "stream": 2, "train": 3})
+    return order != order.groupby(d[column]).transform("min")
+
+
 def link_groups(groups, *keys):
     """Merge groups that share any key, so near-identical messages end up in one split."""
     parent = {}
@@ -227,13 +233,13 @@ def build_text(counts):
     # After the split, so that the splits do not depend on the marker list.
     d["text"] = [remove_markers(t, s) for t, s in zip(d.text, d.source)]
     d["hash"], d["masked"] = d.text.map(digest), d.text.map(prepare)
-    order = d.split.map({"test": 0, "val": 1, "stream": 2, "train": 3})
+    d["opening"] = [opening_key(t, i) for i, t in enumerate(d.masked)]
     # A few messages are copies of each other now. They stay only in the most protected split.
-    again = (d.text == "") | (order != order.groupby(d.masked).transform("min"))
+    again = (d.text == "") | copies_outside_first_split(d, "masked") | copies_outside_first_split(d, "opening")
     for source, n in d[again].source.value_counts().items():
         counts.drop(source, "empty or a copy once corpus names are removed", n)
     d = d[~again].reset_index(drop=True)
-    check_no_leak(d, ["hash", "group", "masked"])
+    check_no_leak(d, ["hash", "group", "masked", "opening"])
     return d.drop(columns=["masked", "opening", "stratum"])
 
 

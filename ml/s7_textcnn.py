@@ -18,6 +18,7 @@ from s5_text import by_language, cell_weights
 from textcnn import LENGTH, TextCNN, batch, build_vocabulary, encode, windows
 
 WORK = ROOT / "data" / "work" / "textcnn"
+TEXT = ROOT / "data" / "clean" / "text.parquet"
 TRIALS = [  # from SRS Table 4.17. The SRS plans 30 random trials; 4 fit the time limit.
     {"embedding": 128, "filters": 100, "dropout": 0.5, "lr": 1e-3},
     {"embedding": 128, "filters": 128, "dropout": 0.3, "lr": 5e-4},
@@ -53,13 +54,15 @@ def main():
     torch.set_num_threads(4)
     WORK.mkdir(parents=True, exist_ok=True)
     progress_file = WORK / "progress.json"
-    progress = json.loads(progress_file.read_text()) if progress_file.exists() else {"best": 0, "done": []}
-    d = development(pd.read_parquet(ROOT / "data" / "clean" / "text.parquet"))
+    # Progress from before the data was last rebuilt belongs to other splits, so it is not used.
+    fresh = progress_file.exists() and progress_file.stat().st_mtime > TEXT.stat().st_mtime
+    progress = json.loads(progress_file.read_text()) if fresh else {"best": 0, "done": []}
+    d = development(pd.read_parquet(TEXT))
     train, val = d[d.split == "train"], d[d.split == "val"].reset_index(drop=True)
     ready = [prepare(t) for t in train.text]
     index = build_vocabulary(ready)
-    rows = [encode(index, t)[:LENGTH] or [1] for t in ready]
-    val_rows = [encode(index, prepare(t)) or [1] for t in val.text]
+    rows = [encode(index, t)[:LENGTH] for t in ready]
+    val_rows = [encode(index, prepare(t)) for t in val.text]
     y = torch.tensor(train.label.to_numpy(), dtype=torch.float32)
     # The weights cover both the rare positive class and the smaller languages.
     weight = torch.tensor(cell_weights(train), dtype=torch.float32)

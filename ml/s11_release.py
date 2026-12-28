@@ -1,6 +1,6 @@
 """Write the released model files, their hashes and the model cards (FR-76).
 
-Usage: python ml/s11_release.py v1
+Usage: python ml/s11_release.py v1 [--accept-missed]
 """
 import json
 import shutil
@@ -10,11 +10,10 @@ from common import SEED
 from evaluation import log
 from inference import read_json
 from s1_manifest import ROOT, read, sha256
-from s8_select import WORK
+from s8_select import WORK, fingerprint, model_files
 
 MODELS = ROOT.parent / "models"
 MAX_BYTES = 200 * 1024 * 1024
-TEXT_FILES = {"tfidf_lr": ["text.joblib"], "naive_bayes": ["text.joblib"], "textcnn": ["textcnn.pt", "textcnn.json"]}
 TEXT_NAMES = {"tfidf_lr": "TF-IDF with logistic regression", "naive_bayes": "Multinomial Naive Bayes", "textcnn": "TextCNN"}
 
 
@@ -99,14 +98,34 @@ def cards(version, selection, evaluation, robustness):
 """
 
 
-def main(version):
+def gates(evaluation, robustness, deployed):
+    """FR-77: what a new version must meet before it replaces the one in use."""
+    c = evaluation["composite"]
+    checks = {"accuracy at least 0.80 (NFR-05)": c["accuracy"] >= 0.80, "false positives at most 0.10 (NFR-07)": c["fpr"] <= 0.10,
+              "recall at least 0.75 (NFR-28)": c["recall"] >= 0.75}
+    before = (deployed or {}).get("robustness")
+    if before:
+        checks["robust recall not more than 2 points lower"] = robustness["overall_recall"] >= before["overall_recall"] - 0.02
+    return checks
+
+
+def main(version, accept_missed=False):
     selection = read_json(WORK / "selection.json")
     evaluation, robustness = optional(f"evaluation_{version}.json"), optional(f"robustness_{version}.json")
-    if evaluation and evaluation["threshold"] != selection["thresholds"]["malicious"]:
-        raise SystemExit("The selection changed after the evaluation. Evaluate a new version first.")
-    MODELS.mkdir(exist_ok=True)
+    for report in (evaluation, robustness):
+        if report and report["fingerprint"] != fingerprint(selection):
+            raise SystemExit("The models or settings changed after the evaluation. Evaluate a new version first.")
     kind = selection["text"]["kind"]
-    sources = [WORK / kind / f for f in TEXT_FILES[kind]] + [WORK / "xgboost" / "url.json", WORK / "langid.joblib"]
+    sources = model_files(kind)
+    if missing := [str(s) for s in sources if not s.exists()]:
+        raise SystemExit(f"Missing model files: {missing}")
+    deployed = read_json(MODELS / "report.json") if (MODELS / "report.json").exists() else None
+    checks = gates(evaluation, robustness, deployed) if evaluation and robustness else {}
+    if not all(checks.values()) and not accept_missed:
+        raise SystemExit(f"Release gate missed: {[k for k, met in checks.items() if not met]}. Use --accept-missed to release anyway; it is recorded.")
+    reports = {n: optional(f"{n}.json") for n in ("text", "url", "langid", "selection", "data", "translit")}
+
+    MODELS.mkdir(exist_ok=True)
     for old in MODELS.glob("*"):
         if old.suffix in {".joblib", ".json", ".pt", ".md"}:
             old.unlink()
@@ -114,28 +133,30 @@ def main(version):
         shutil.copyfile(source, MODELS / source.name)
     for name, card in cards(version, selection, evaluation, robustness):
         (MODELS / f"card_{name}.md").write_text(card, encoding="utf-8", newline="\n")
-    reports = {n: optional(f"{n}.json") for n in ("text", "url", "langid", "selection", "data", "translit")}
     lab = {"version": version, "evaluation": evaluation, "robustness": robustness, "reports": reports,
            "datasets": [{k: v for k, v in s.items() if k != "files"} for s in read()["sources"].values()]}
     (MODELS / "report.json").write_text(json.dumps(lab, ensure_ascii=False), encoding="utf-8")
-    files = {p.name: {"sha256": sha256(p), "bytes": p.stat().st_size} for p in sorted(MODELS.glob("*")) if p.name != "manifest.json" and p.suffix != ".gitkeep"}
+    files = {p.name: {"sha256": sha256(p), "bytes": p.stat().st_size} for p in sorted(MODELS.glob("*"))
+             if p.suffix in {".joblib", ".json", ".pt", ".md"} and p.name != "manifest.json"}
     if sum(f["bytes"] for f in files.values()) > MAX_BYTES:
         raise SystemExit("release is over 200 MB")
+    if kind == "textcnn":
+        cnn = read_json(WORK / "textcnn" / "textcnn.json")
+        settings = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "epoch")}
+    else:
+        settings = reports["text"]["params" if kind == "tfidf_lr" else "naive_bayes_params"]
     manifest = {
         "version": version, "text_model_version": f"text-{version}", "url_model_version": f"url-{version}",
         "language_model_version": f"language-{version}", "seed": SEED, "initialisation": "random or default values; nothing pretrained",
-        "datasets": list(read()["sources"]), "hyperparameters": {"text": (reports["text"] or {}).get("params"), "url": reports["url"]["params"]},
+        "datasets": list(read()["sources"]), "hyperparameters": {"text": settings, "url": reports["url"]["params"]},
         "text": selection["text"], "url": selection["url"], "langid": selection["langid"], "thresholds": selection["thresholds"],
         "metrics": {k: evaluation["composite"][k] for k in ("accuracy", "precision", "recall", "fpr", "f1", "pr_auc", "ece")} if evaluation else None,
-        "files": files,
+        "release_checks": checks, "second_member_approval": "pending (FR-77 c)", "files": files,
     }
-    if kind == "textcnn":
-        cnn = read_json(WORK / "textcnn" / "textcnn.json")
-        manifest["hyperparameters"]["text"] = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "epoch")}
     (MODELS / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
-    log(released=version, files={k: v["sha256"][:12] for k, v in files.items()})
+    log(released=version, checks=checks, files={k: v["sha256"][:12] for k, v in files.items()})
     print(version, "released:", ", ".join(f"{k} ({v['bytes'] / 1e6:.1f} MB)" for k, v in files.items()))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], "--accept-missed" in sys.argv)

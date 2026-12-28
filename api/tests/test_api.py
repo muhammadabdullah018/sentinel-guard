@@ -42,6 +42,9 @@ class FakeStore:
         self._check()
         self.stored.append(event)
 
+    def export_rows(self, org, *filters):
+        return (r for r in self.stored)
+
     def events(self, org, offset, limit, *filters):
         return self.stored[offset: offset + limit], len(self.stored)
 
@@ -399,3 +402,32 @@ def test_evasion_lab_scores_before_and_after_without_storing(operator):
     r = operator.post("/lab/evade", json={"message": "Verify your account", "trick": "zero_width"}).json()
     assert r["before"]["text"] != r["after"]["text"] and operator.app.state.store.stored == []
     assert code(operator.post("/lab/evade", json={"message": "a", "trick": "nope"})) == (422, "unknown_trick")
+
+
+def test_21st_failed_sign_in_gets_429_without_asking_supabase(operator):
+    auth, calls = operator.app.state.http, []
+    real = auth.get
+
+    async def counting(url, headers):
+        calls.append(url)
+        return await real(url, headers)
+
+    auth.status, auth.get = 401, counting
+    assert {operator.get("/usage").status_code for _ in range(20)} == {401}
+    r = operator.get("/usage")
+    assert code(r) == (429, "too_many_failed_sign_ins") and int(r.headers["Retry-After"]) > 0 and len(calls) == 20
+
+
+def test_unreadable_answer_from_sign_in_is_503(operator):
+    import httpx
+
+    async def odd(url, headers):
+        return httpx.Response(200, text="<html>")
+
+    operator.app.state.http.get = odd
+    assert code(operator.get("/usage")) == (503, "sign_in_unavailable")
+
+
+def test_unreadable_key_secret_is_503_not_500(operator):
+    operator.app.state.config.key_secret = "not-a-fernet-key"
+    assert code(operator.post("/keys/regenerate")) == (503, "storage_unavailable")

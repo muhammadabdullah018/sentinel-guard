@@ -1,3 +1,7 @@
+from pathlib import Path
+
+import pytest
+
 import inference as i
 
 
@@ -17,3 +21,13 @@ def test_exactly_twenty_links_are_not_truncated():
 
 def test_composite_uses_the_text_score_alone_without_links():
     assert i.composite([0.8, 0.8], [None, 0.2]).tolist() == [0.8, 0.5]
+
+
+def test_many_messages_at_once_score_like_one_at_a_time():
+    folder = Path(__file__).parents[2] / "models"
+    if not (folder / "manifest.json").exists():
+        pytest.skip("no released models")
+    config = i.read_json(folder / "manifest.json")
+    url = i.UrlBranch(folder, config["url"])
+    groups = [["http://a.test/login", "https://www.example.com"], [], ["http://10.0.0.1/x"]]
+    assert url.highest(groups) == [url.score(g)["score"] for g in groups]

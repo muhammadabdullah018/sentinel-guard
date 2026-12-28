@@ -34,5 +34,14 @@ def test_url_tricks_change_only_the_link():
         assert re.sub(r"http\S+", "", v.apply(trick, PHISH)) == re.sub(r"http\S+", "", PHISH)
 
 
+def test_percent_encoding_leaves_a_bare_site_alone():
+    assert v.apply("percent_encoding", "http://bad.example") == "http://bad.example"
+
+
+def test_look_alike_site_name_becomes_punycode():
+    url = common.extract_urls(v.apply("look_alike_host", "see http://paypal.test/x"))[0]
+    assert split_url(url).host.startswith("xn--") and split_url(url).rest == "/x"
+
+
 def test_url_trick_without_a_link_returns_the_same_text():
     assert v.apply("at_sign", "no link here") == "no link here"

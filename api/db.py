@@ -97,6 +97,15 @@ class Store:
                              values | {"limit": limit, "offset": offset}).fetchall()
         return rows, total
 
+    def export_rows(self, org, q=None, verdict=None, start=None, end=None):
+        """Every matching event, read 500 at a time with a server-side cursor."""
+        where, values = self._filters(q, verdict, start, end)
+        with self._transaction(org) as c, c.cursor(name="export") as cursor:
+            cursor.itersize = 500
+            cursor.execute(f"select {EVENT_COLUMNS} from public.scan_events where {where} "
+                           "order by created_at desc, event_id", values)
+            yield from cursor
+
     def active_key(self, org):
         with self._transaction(org) as c:
             return c.execute("select key_encrypted, created_at from public.api_keys where status = 'active'").fetchone()
@@ -145,9 +154,18 @@ def safe_cell(value):
     return "'" + text if text.lstrip(" ")[:1] in ("=", "+", "-", "@", "\t", "\r", "\n") else text
 
 
-def to_csv(rows):
+def csv_lines(rows):
+    """CSV text one row at a time. The first piece starts with the mark that tells Excel it is UTF-8."""
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(CSV_COLUMNS)
-    writer.writerows([[safe_cell(r[c]) for c in CSV_COLUMNS] for r in rows])
-    return "\ufeff" + out.getvalue()  # the mark tells Excel the file is UTF-8
+    yield "\ufeff" + out.getvalue()
+    for row in rows:
+        out.seek(0)
+        out.truncate()
+        writer.writerow([safe_cell(row[c]) for c in CSV_COLUMNS])
+        yield out.getvalue()
+
+
+def to_csv(rows):
+    return "".join(csv_lines(rows))

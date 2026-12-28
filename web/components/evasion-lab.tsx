@@ -8,7 +8,7 @@ import { Notice, VerdictWord } from "./parts";
 
 const TRICKS: { group: string; items: [string, string][] }[] = [
   { group: "Hide the words", items: [["look_alike", "Look-alike letters"], ["zero_width", "Invisible characters"], ["number_letters", "Numbers as letters"], ["padding", "Harmless padding"]] },
-  { group: "Hide the link", items: [["at_sign", "@ before the real site"], ["ip_host", "Number instead of a name"], ["subdomains", "Extra subdomains"], ["shortener", "Link shortener"], ["percent_encoding", "Percent codes"]] },
+  { group: "Hide the link", items: [["look_alike_host", "Look-alike site name"], ["at_sign", "@ before the real site"], ["ip_host", "Number instead of a name"], ["subdomains", "Extra subdomains"], ["shortener", "Link shortener"], ["percent_encoding", "Percent codes"]] },
 ];
 const SHOWN = 1200;
 

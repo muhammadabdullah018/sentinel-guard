@@ -35,6 +35,25 @@ def test_bootstrap_interval_contains_the_estimate():
     assert low <= m["recall"] <= high and low < high
 
 
+def test_weighted_metrics_equal_scikit_learn_on_the_repeated_rows():
+    from sklearn.metrics import average_precision_score, roc_auc_score
+    rng = np.random.default_rng(3)
+    y, p = rng.integers(0, 2, 300), np.round(rng.random(300), 2)  # two decimals, so there are many ties
+    times = rng.integers(0, 4, 300)
+    rows = np.repeat(np.arange(300), times)
+    fast, slow = e.Curve(y, p, 0.4).values(times), e._point(y[rows], p[rows], 0.4)[1]
+    assert fast["pr_auc"] == pytest.approx(average_precision_score(y[rows], p[rows]))
+    assert fast["roc_auc"] == pytest.approx(roc_auc_score(y[rows], p[rows]))
+    assert fast == pytest.approx(slow)
+
+
+def test_rows_of_one_group_are_drawn_together():
+    y, p = np.tile([0, 1], 50), np.tile([0.1, 0.9, 0.2, 0.3], 25)
+    alone = e.metrics(y, p, 0.5, resamples=300)["ci95"]["recall"]
+    grouped = e.metrics(y, p, 0.5, resamples=300, groups=np.arange(100) // 20)["ci95"]["recall"]
+    assert grouped[1] - grouped[0] < alone[1] - alone[0]  # here every group has the same mix
+
+
 def test_both_calibrators_improve_a_distorted_score_and_survive_json():
     rng = np.random.default_rng(2)
     truth = rng.random(4000)

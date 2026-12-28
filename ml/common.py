@@ -15,7 +15,8 @@ _HIDDEN = dict.fromkeys(
 ) | dict.fromkeys(_BLANK)
 
 # Accents, including characters that only turn into accents when they are normalised.
-_MARKS = "".join(chr(c) for c in range(sys.maxunicode + 1)
+# Above U+2FFFF there are no accents of this kind; stopping there keeps the import fast.
+_MARKS = "".join(chr(c) for c in range(0x30000)
                  if all(unicodedata.combining(d) for d in unicodedata.normalize("NFKD", chr(c))))
 # Unicode reordering is slow on long runs of accents, and no real word has 30 on one letter.
 _ACCENT_RUN = re.compile(f"([{_MARKS}]{{30}})[{_MARKS}]+")
@@ -78,8 +79,9 @@ def prepare(text):
 
 
 def letters_only(text):
-    """Input of the language detector: words without links, addresses and numbers."""
-    return " ".join(t for t in prepare(text).split() if t[0] != "<" and not t.isdigit())
+    """Input of the language detector: words without links, addresses and numbers.
+    The start of a long message is enough to tell its language, and keeps this quick."""
+    return " ".join(t for t in prepare(text[:2000]).split() if t[0] != "<" and not t.isdigit())
 
 
 class _Text(HTMLParser):

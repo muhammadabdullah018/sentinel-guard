@@ -9,11 +9,11 @@ Every file is listed with its hash in the dataset manifest. Training refuses a f
 
 ## Text, after cleaning
 
-Rows per split. 1 is malicious, 0 is legitimate.
+Rows per split, from `ml/reports/data.json`. 1 is malicious, 0 is legitimate.
 
 | Language | Label | Train | Validation | Test | Live sender |
 |---|---|---|---|---|---|
-| English | 0 | 29,713 | 6,346 | 6,361 | 867 |
+| English | 0 | 29,679 | 6,331 | 6,361 | 867 |
 | English | 1 | 3,686 | 796 | 791 | 108 |
 | Urdu | 0 | 2,649 | 574 | 571 | 78 |
 | Urdu | 1 | 359 | 75 | 78 | 11 |

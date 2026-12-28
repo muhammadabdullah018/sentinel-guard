@@ -51,7 +51,17 @@ def _rebuild(host_change):
 
 def _encode(url):
     p = split_url(url)
-    return f"{p.scheme}://{p.host}" + re.sub("[a-z]", lambda m: f"%{ord(m.group()):02X}", p.rest or "/index")
+    # A link without a path has nothing to encode and stays as it is.
+    return f"{p.scheme}://{p.host}" + re.sub("[a-z]", lambda m: f"%{ord(m.group()):02X}", p.rest)
+
+
+def _look_alike_host(host):
+    """Swap the first letter that has a double, outside the ending of the site name."""
+    name, dot, ending = host.rpartition(".")
+    for i, letter in enumerate(name):
+        if letter in "aeopcxyis":
+            return name[:i] + letter.translate(_LOOK_ALIKE) + name[i + 1:] + dot + ending
+    return host
 
 
 def _shorten(url):
@@ -65,6 +75,7 @@ TEXT_TRICKS = {
     "padding": ("Harmless padding", _padding),
 }
 URL_TRICKS = {
+    "look_alike_host": ("Look-alike site name", lambda t: _links(_rebuild(_look_alike_host), t)),
     "at_sign": ("@ before the real site", lambda t: _links(_rebuild(lambda h: "account.example@" + h), t)),
     "ip_host": ("Number instead of a name", lambda t: _links(_rebuild(lambda h: "3232235777"), t)),
     "subdomains": ("Extra subdomains", lambda t: _links(_rebuild(lambda h: "login.secure.account." + h), t)),

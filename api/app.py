@@ -16,12 +16,12 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
 from api import security
-from api.db import SETTINGS, StorageError, Store, to_csv
+from api.db import SETTINGS, StorageError, Store, csv_lines
 from api.scoring import MAX_URLS, ROOT, AnalysisUnavailable, Scorer, composite_score, decide
 
 from common import normalise  # noqa: E402  (ml/ is on the path after api.scoring is imported)
@@ -253,8 +253,14 @@ async def operator_org(request: Request):
     """The signed-in operator's organisation. Supabase Auth checks the token."""
     state = request.app.state
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    caller = ip_hash(request)
+    # Bad tokens are counted like bad keys, so nobody can make this API flood Supabase Auth.
+    if wait := state.failure_limit.wait(caller):
+        raise ApiError(429, "too_many_failed_sign_ins", "Too many failed attempts. Wait and try again.", retry_after=wait)
+    refused = ApiError(401, "not_signed_in", "Sign in again.")
     if scheme.lower() != "bearer" or not token or len(token) > 8192 or not state.config.supabase_url:
-        raise ApiError(401, "not_signed_in", "Sign in again.")
+        state.failure_limit.add(caller)
+        raise refused
     digest, now = hashlib.sha256(token.encode("utf-8", "replace")).hexdigest(), time.monotonic()
     state.operators = {k: v for k, v in state.operators.items() if v[1] > now}
     if digest in state.operators:
@@ -266,11 +272,15 @@ async def operator_org(request: Request):
         raise ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.") from None
     if answer.status_code >= 500:
         raise ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.")
-    org = (answer.json().get("app_metadata") or {}).get("org_id") if answer.status_code == 200 else None
     try:
-        org = str(uuid.UUID(org))
+        user = answer.json() if answer.status_code == 200 else {}
+    except ValueError:
+        raise ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.") from None
+    try:
+        org = str(uuid.UUID((user.get("app_metadata") or {}).get("org_id")))
     except (ValueError, TypeError, AttributeError):
-        raise ApiError(401, "not_signed_in", "Sign in again.") from None
+        state.failure_limit.add(caller)
+        raise refused from None
     state.operators[digest] = (org, now + 30)  # shortcut: a sign-out takes up to 30 s to count here
     return org
 
@@ -343,12 +353,14 @@ async def events(request: Request, response: Response, org: KeyOrg, offset: Anno
 async def export(request: Request, org: KeyOrg, q: Annotated[str | None, Query(max_length=200)] = None,
                  verdict: Verdict | None = None, start: Annotated[datetime | None, Query(alias="from")] = None,
                  end: Annotated[datetime | None, Query(alias="to")] = None):
-    rows, total = await run_in_threadpool(need_store(request).events, org, 0, MAX_EXPORT, clean_text(q) if q else None,
-                                          verdict, start, end)
+    store, filters = need_store(request), (clean_text(q) if q else None, verdict, start, end)
+    _, total = await run_in_threadpool(store.events, org, 0, 1, *filters)
     if total > MAX_EXPORT:
         raise ApiError(422, "export_too_large", "More than 50,000 events match. Choose a shorter period.")
-    return Response(to_csv(rows), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": 'attachment; filename="sentinel-guard-events.csv"', "X-Total-Count": str(total)})
+    # Streamed in batches, so a large export never sits in memory at once (NFR-33).
+    return StreamingResponse(csv_lines(store.export_rows(org, *filters)), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": 'attachment; filename="sentinel-guard-events.csv"',
+                                      "X-Total-Count": str(total)})
 
 
 class Settings(BaseModel):
@@ -380,9 +392,12 @@ async def put_settings(request: Request, org: OperatorOrg, values: Settings):
 
 
 def need_key_secret(request):
-    if not request.app.state.config.key_secret:
-        raise StorageError("KEY_ENCRYPTION_SECRET is not set")
-    return request.app.state.config.key_secret
+    secret = request.app.state.config.key_secret
+    try:
+        security.Fernet(secret)
+    except (ValueError, TypeError):
+        raise StorageError("KEY_ENCRYPTION_SECRET is missing or not a valid key") from None
+    return secret
 
 
 @app.get("/keys/active")

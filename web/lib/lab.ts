@@ -8,10 +8,10 @@ export type Metrics = {
 type Errors = { count: number; by_source: Record<string, number>; by_language: Record<string, number>; by_length: Record<string, number>; examples: { language: string; text: string; score: number }[] };
 
 export type Evaluation = {
-  version: string; threshold: number;
+  version: string; rows: string; threshold: number;
   text: { selected: string; models: Record<string, Metrics>; calibration: Bin[] };
   url: { selected: string; models: Record<string, Metrics>; calibration: Bin[]; false_positive_rate_by_safe_source: Record<string, number> };
-  newest_links: { note: string; all: Metrics; domains_never_seen: Metrics };
+  newest_links: { note: string; all: { n: number; recall: number }; domains_never_seen: { n: number; recall: number } };
   composite: Metrics & { suspicious_or_worse_recall: number; safe_messages_marked_suspicious_or_worse: number };
   by_language: Record<string, Metrics>;
   errors: { false_positives: Errors; false_negatives: Errors };

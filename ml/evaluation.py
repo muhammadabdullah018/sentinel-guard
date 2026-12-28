@@ -64,17 +64,48 @@ def _point(y, p, threshold):
     return {"tp": tp, "fp": fp, "fn": fn, "tn": tn}, values
 
 
-def metrics(y, p, threshold, resamples=1000):
-    """Every NFR-06 metric, with 95% bootstrap intervals. Sets without both classes get fewer metrics."""
-    y, p = np.asarray(y), np.asarray(p, dtype=float)
+class Curve:
+    """The values of _point for rows that count several times. Sorts once, so 1,000 resamples are quick."""
+
+    def __init__(self, y, p, threshold):
+        self.order = np.argsort(-p, kind="stable")
+        self.y, ranked = y[self.order], p[self.order]
+        self.last = np.append(np.flatnonzero(np.diff(ranked)), len(p) - 1)  # last row of each distinct score
+        self.flagged = int((ranked > threshold).sum())
+
+    def values(self, times):
+        w = times[self.order]
+        tps, fps = np.cumsum(w * self.y), np.cumsum(w * (1 - self.y))
+        positives, negatives = tps[-1], fps[-1]
+        tp, fp = (tps[self.flagged - 1], fps[self.flagged - 1]) if self.flagged else (0, 0)
+        precision, recall = tp / max(tp + fp, 1), tp / max(positives, 1)
+        out = {"precision": precision, "recall": recall, "f1": 2 * precision * recall / max(precision + recall, 1e-12),
+               "fnr": 1 - recall, "accuracy": (tp + negatives - fp) / max(positives + negatives, 1)}
+        if positives and negatives:
+            t, f = tps[self.last], fps[self.last]
+            r, x = np.append(0, t) / positives, np.append(0, f) / negatives
+            out |= {"fpr": fp / negatives, "balanced_accuracy": (recall + 1 - fp / negatives) / 2,
+                    "roc_auc": float(np.sum(np.diff(x) * (r[1:] + r[:-1]) / 2)),
+                    "pr_auc": float(np.sum(np.diff(r) * t / np.maximum(t + f, 1)))}
+        return out
+
+
+def metrics(y, p, threshold, resamples=1000, groups=None):
+    """Every NFR-06 metric, with 95% bootstrap intervals. Sets without both classes get fewer metrics.
+
+    Scores are rounded to 4 decimals first, as in the app, because thresholds have 4 decimals.
+    Rows of one group (translations of one message) are drawn together, or intervals look too narrow.
+    """
+    y, p = np.asarray(y), np.round(np.asarray(p, dtype=float), 4)
     confusion, values = _point(y, p, threshold)
     out = {"n": len(y), "positives": int(y.sum()), "threshold": threshold, "confusion": confusion,
            "ece": round(ece(y, p), 4), "brier": round(brier(y, p), 4)} | {k: round(float(v), 4) for k, v in values.items()}
     if resamples:
         rng, samples = np.random.default_rng(SEED), []
+        codes = np.arange(len(y)) if groups is None else np.unique(np.asarray(groups), return_inverse=True)[1]
+        count, curve = codes.max() + 1, Curve(y, p, threshold)
         for _ in range(resamples):
-            i = rng.integers(0, len(y), len(y))
-            samples.append(_point(y[i], p[i], threshold)[1])
+            samples.append(curve.values(np.bincount(rng.integers(0, count, count), minlength=count)[codes]))
         out["ci95"] = {k: [round(float(q), 4) for q in np.percentile([s[k] for s in samples if k in s], [2.5, 97.5])]
                        for k in values}
     return out

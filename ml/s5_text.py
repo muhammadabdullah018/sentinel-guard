@@ -83,7 +83,7 @@ def main():
     options = [word_vectorizer(1, sublinear_tf=True, dtype=np.float32), word_vectorizer(2, sublinear_tf=True, dtype=np.float32),
                char_vectorizer(50_000), char_vectorizer(100_000)]
     cache = WORK / "text_features.joblib"  # lets a stopped run continue; removed at the end
-    if not cache.exists():
+    if not cache.exists() or cache.stat().st_mtime < (ROOT / "data" / "clean" / "text.parquet").stat().st_mtime:
         joblib.dump(Parallel(2)(delayed(fit)(v, x, xv) for v in options), cache)
         get_reusable_executor().shutdown()  # the workers hold several GB
     w1, w2, c50, c100 = joblib.load(cache)
@@ -110,7 +110,7 @@ def main():
     save("tfidf_lr", vectorizers, model.coef_[0], model.intercept_[0], vocabulary, p)
     names = np.concatenate([v.get_feature_names_out() for v in vectorizers])
     order = np.argsort(model.coef_[0])
-    report = {"params": params, "val_pr_auc": round(score, 4), "by_language": by_language(val, p),
+    report = {"params": params, "naive_bayes_params": {"alpha": nb.alpha}, "val_pr_auc": round(score, 4), "by_language": by_language(val, p),
               "vocabulary": len(vocabulary), "seconds": round(time.time() - start),
               "strongest_malicious": [str(names[i]) for i in order[::-1][:80]],
               "strongest_legitimate": [str(names[i]) for i in order[:80]]}

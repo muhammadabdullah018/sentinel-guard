@@ -4,6 +4,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+import pandas as pd
 import scipy.sparse as sp
 import xgboost as xgb
 
@@ -82,10 +83,13 @@ class TextBranch:
     def scores(self, texts):
         return calibrate(self.config["calibrator"], self.model.probabilities(texts))
 
-    def score(self, text):
+    def unsure(self, text):
         unknown, known = self.known(text)
+        return unknown > self.config["oov_limit"] or known < self.config["min_known_words"]
+
+    def score(self, text):
         return {"score": round(float(self.scores([text])[0]), 4), "reasons": self.model.reasons(text),
-                "low_confidence": unknown > self.config["oov_limit"] or known < self.config["min_known_words"]}
+                "low_confidence": self.unsure(text)}
 
 
 class UrlBranch:
@@ -105,6 +109,15 @@ class UrlBranch:
         if not len(urls):
             return np.array([])
         return calibrate(self.config["calibrator"], self.booster.predict(self.matrix(urls)))
+
+    def highest(self, groups):
+        """score()["score"] for many messages at once; None where a message has no link."""
+        flat = np.round(self.scores([u for group in groups for u in group]), 4).tolist()
+        out, start = [], 0
+        for group in groups:
+            out.append(max(flat[start: start + len(group)]) if group else None)
+            start += len(group)
+        return out
 
     def score(self, urls):
         """Highest single-link score and the features behind it (FR-38, FR-56)."""
@@ -148,8 +161,29 @@ def collect_urls(message, urls=()):
     return list(found)[:MAX_URLS], len(found) > MAX_URLS
 
 
+def decide(composite, malicious, suspicious, low_confidence, urls_truncated):
+    """BR-02, BR-03 and BR-19. A score equal to the Malicious threshold is not Malicious."""
+    if composite > malicious:
+        return "Malicious"
+    if composite >= suspicious or low_confidence or urls_truncated:
+        return "Suspicious"
+    return "Safe"
+
+
+def verdicts(texts, text, url, detector, limits):
+    """What the app would answer for each message, from the same parts and rules as the API."""
+    nlp, links = np.round(text.scores(texts), 4), [collect_urls(t) for t in texts]
+    url_scores = url.highest([found for found, _ in links])
+    final = composite(nlp, url_scores, limits["w_nlp"], limits["w_url"])
+    p = detector.probabilities(texts)
+    unsure = (detector.model.classes_[p.argmax(1)] == "other") | (p.max(1) < detector.limit)
+    low = [bool(u) or text.unsure(t) or not letters_only(t) for t, u in zip(texts, unsure)]
+    words = [decide(c, limits["malicious"], limits["suspicious"], lo, more) for c, lo, (_, more) in zip(final, low, links)]
+    return pd.DataFrame({"text": nlp, "url": pd.Series(url_scores, dtype=float), "composite": final, "low_confidence": low, "verdict": words})
+
+
 def composite(text_scores, url_scores, w_nlp=0.5, w_url=0.5):
-    """BR-01. url_scores holds None or NaN where a message has no link."""
+    """BR-01, to 4 decimals. url_scores holds None or NaN where a message has no link."""
     t = np.asarray(text_scores, dtype=float)
     u = np.array([np.nan if s is None else s for s in url_scores], dtype=float)
-    return np.where(np.isnan(u), t, w_nlp * t + w_url * np.nan_to_num(u))
+    return np.round(np.where(np.isnan(u), t, w_nlp * t + w_url * np.nan_to_num(u)), 4)

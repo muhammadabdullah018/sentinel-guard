@@ -37,7 +37,7 @@ class TextCNN(nn.Module):
 
 
 def encode(index, prepared):
-    return [index.get(t, UNKNOWN) for t in prepared.split()]
+    return [index.get(t, UNKNOWN) for t in prepared.split()] or [UNKNOWN]
 
 
 def build_vocabulary(prepared_texts, size=30_000):
