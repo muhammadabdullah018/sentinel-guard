@@ -94,8 +94,8 @@ export type Bin = { score: number; actual: number; count: number };
 export function Reliability({ bins, title, ece }: { bins: Bin[]; title: string; ece: number }) {
   const S = 260;
   const P = 34;
-  const x = (v: number) => P + v * (S - P - 8);
-  const y = (v: number) => S - P - v * (S - P - 8);
+  const x = (v: number) => P + v * (S - P - 20);
+  const y = (v: number) => S - P - v * (S - P - 20);
   return (
     <figure>
       <figcaption className="mb-2 text-small"><strong>{title}</strong><br /><span className="text-ink-2">Average gap <span className="number">{ece.toFixed(4)}</span></span></figcaption>

@@ -48,7 +48,7 @@ export function EvasionLab({ start }: { start: string }) {
 
   const drop = result ? result.before.composite_score - result.after.composite_score : 0;
   return (
-    <section id="evasion" aria-labelledby="evasion-title" data-lamp={lamp ? "on" : "off"} className="relative overflow-hidden rounded-sheet bg-sheet shadow-contact">
+    <section id="evasion" aria-labelledby="evasion-title" data-lamp={lamp ? "on" : "off"} className="relative scroll-mt-20 overflow-hidden rounded-sheet bg-sheet shadow-contact">
       <span aria-hidden="true" className="lamp-night" style={{ left: origin.left, top: origin.top, "--reach": origin.reach } as React.CSSProperties} />
       <div data-world={lamp ? "night" : "lit"} className="lamp-content relative p-6 text-ink lg:p-10">
         <h2 id="evasion-title" className="text-title">Evasion Lab</h2>

@@ -41,6 +41,8 @@
 
 ## Known limits
 
+- Scams written in everyday Roman Urdu can be missed, because the training text was converted from translated Urdu and not collected from people.
+- One word or a bare number is too little to judge. Such messages are marked low confidence.
 - SMS spam stands in for phishing, because no phishing SMS set exists in these languages.
 - Translated text is cleaner than real messages, so real accuracy may be lower.
 - The legitimate English mail is from 2008 or earlier, so newer styles of mail may be misjudged.

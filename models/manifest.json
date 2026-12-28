@@ -505,7 +505,8 @@
  "release_checks": {
   "accuracy at least 0.80 (NFR-05)": true,
   "false positives at most 0.10 (NFR-07)": true,
-  "recall at least 0.75 (NFR-28)": true
+  "recall at least 0.75 (NFR-28)": true,
+  "robust recall not more than 2 points lower": true
  },
  "second_member_approval": "pending (FR-77 c)",
  "files": {
@@ -514,12 +515,12 @@
    "bytes": 654
   },
   "card_text.md": {
-   "sha256": "4aff5a0e0146592f250e2fa0bb682e640d7767872e55005f790476e502be8cfd",
-   "bytes": 2185
+   "sha256": "f9fcf540957e658dfcb61ca2a0f27a777c6216df4b57d88d44e1885d36c97203",
+   "bytes": 2424
   },
   "card_url.md": {
-   "sha256": "a5abf3d329f8b8dbcefafbd5de5ff1e18ea734c1b4541622573b29ee7a8c03dd",
-   "bytes": 919
+   "sha256": "093df6030e130da7ec2b34d28832f310947d39078fd380a0361245445bb3141e",
+   "bytes": 1186
   },
   "langid.joblib": {
    "sha256": "4706fc09fd00c3fdb5ea4ac97495493f7015172106585f59333095c6825526b0",

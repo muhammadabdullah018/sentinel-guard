@@ -77,3 +77,4 @@ These were marked TBD in Appendix B. The full list is in `GOAL.md`.
 | Temporal text test set (newest Nazario year) | Not built. Only links have a temporal test | Left out of the build plan. The mail dates are there (2015 to 2022), so the newest year can be held back in the next version |
 | URL length and symbols counted on the full link | Counted after removing `www.` and a lone final `/` | Every safe link in PhiUSIIL starts with `www.`, which would be a shortcut |
 | Deployment on Netlify and GitHub Actions | Not built yet | Planned for MS-4 |
+| CON-1: Next.js 14.x | Next.js 14.2.35, reachable from this laptop only | Version 14 has critical security notices that are fixed only from 15.5. **Proposed: allow Next.js 15.5 or later before any public deployment** |

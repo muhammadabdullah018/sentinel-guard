@@ -13,15 +13,16 @@ Plain answers to likely questions. Learn the ideas, not the sentences. The measu
 > Every number inside our models started from a random or default value and was learned from our own registered data. scikit-learn, XGBoost and PyTorch give us the *method* (the code), not *knowledge*. A pretrained model such as BERT brings knowledge learned by others. We use none, and no hosted AI.
 
 > [!question] What are the three models?
-> 1. **Text model:** TF-IDF turns a message into numbers. A word counts more when it is common in this message and rare elsewhere. Logistic regression adds up the evidence.
+> 1. **Text model: TextCNN**, a small neural network. It turns each word into 64 numbers that start random, slides over the message looking for phrases of 3, 4 and 5 words, keeps the strongest match of each of its 300 detectors, and adds them up. About 2 million weights, all learned here.
 > 2. **Link model:** XGBoost, many small decision trees. It reads 20 facts about the link, such as length, dots and https. It never opens the link.
 > 3. **Language detector:** looks at groups of 1 to 4 letters. If it is unsure, the message cannot be called Safe.
 
-> [!question] Why pieces of words as well as words?
-> Attackers misspell on purpose ("ver1fy"). Pieces of 3 to 5 letters still match. They also help with Urdu and Roman Urdu, where one word has many spellings.
+> [!question] What did you compare the text model with?
+> With "always say safe", Naive Bayes, and TF-IDF with logistic regression, all on the same data. TF-IDF counts how special a word is to a message, then logistic regression adds up the evidence.
 
 > [!question] Why was this text model selected?
-> We wrote the rule before seeing results (SRS FR-72): the best validation PR-AUC wins, a tie within 0.01 goes to the faster model, and the winner must beat Naive Bayes.
+> We wrote the rule before seeing results (SRS FR-72): the best validation PR-AUC wins, a tie within 0.01 goes to the faster model, and the winner must beat Naive Bayes. TextCNN had 0.9719 and TF-IDF 0.9698, which is a tie, and TextCNN was faster (11.6 ms against 14.4 ms).
+> **Be honest:** on the test set TF-IDF scored slightly higher (0.968 against 0.965). The difference is inside the error range. We did not switch, because choosing after seeing the test would be cheating.
 
 > [!question] Why PR-AUC and not only accuracy?
 > Only about 11 in 100 of our messages are malicious. A model that always says "safe" would be 89% accurate and useless. PR-AUC looks at how well the malicious ones are found.
@@ -67,10 +68,17 @@ Plain answers to likely questions. Learn the ideas, not the sentences. The measu
 
 ## Weak points to admit first
 
-- A message that is only a number, such as `123`, can score very high. It is marked low confidence.
-- Adding the link score sometimes makes results worse on old mail, because old normal links used `http` like phishing links do.
-- The Malicious line is low because we set it by the 10% false-alarm limit. An operator can move it.
-- A phishing page on a well-known site (for example a free website builder) can look safe.
+- **Padding:** 2,000 harmless words after a scam cut recall by 13.1 points. The target was at most 10. This target was missed.
+- **Everyday Roman Urdu:** made-up phrases such as "Aap ka account block ho gaya hai, foran apna PIN bhejen" were missed in our own trials. The training text was converted, not collected. Real messages are the next step.
+- **Urdu, Roman Urdu and Arabic recall** is 78% to 82%, against 96% in English, and each test has fewer than 80 scams, so the true value could be about 9 points higher or lower.
+- **New phishing sites:** the link model catches 75% of the newest links, but only 55% on sites it has never seen.
+- **Precision is 54%:** of the messages called Malicious, about half are. The line is set by the 10% false-alarm limit and most messages are safe. An operator can move it.
+- **Old normal mail:** 34% of links from old legitimate mail look suspicious, because they use `http`, as phishing links do.
+- **Early look:** 43 of the 229 newest links were scored in a trial run before the official evaluation. We changed nothing because of it, and we say so.
+- One word, such as "hello", or a bare number is too little to judge. It is marked low confidence.
+
+> [!question] Why is the text model better alone than the complete verdict?
+> Alone it has 6.5% false alarms, together 9.9%. The link score raises some normal old mail. But a scam with innocent words and a bad link is only caught by the link model, so both are needed. Learning the weights is a good next step.
 
 > [!question] Did you use AI tools to write the code?
 > Follow the department's rule and answer truthfully. What matters is that you can explain every part. This page and [[Decisions]] are for that.

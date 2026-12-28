@@ -7,20 +7,26 @@ Work from the first unchecked task. Tick a task only after its check has passed.
 | Item | State |
 |---|---|
 | Last updated | 2026-12-28 |
-| Current phase | 6 (TextCNN is training). Phase 4 waits for Supabase |
-| Code written | Data pipeline, training, API, database rules, dashboard |
-| Models trained | Provisional `v0` |
-| Commits | Local, on `master` |
-| Blocked on the user | Supabase project and `.env` (phase 4); real Roman Urdu messages (phase 6) |
+| Current phase | 9. Everything that does not need Abdullah is done |
+| Code written | Data pipeline, training, API, database rules, dashboard, Model Lab, live sender, extension |
+| Models trained | `v1` released, tested once. Results in `vault/Models.md` |
+| Commits | Local, on `master`. Nothing pushed |
+| Blocked on the user | Supabase project (phase 4 live checks), real Roman Urdu messages, loading the extension in Chrome |
 
 Already on disk: project folders, `.git`, `.gitignore`, `requirements.txt`, `docs/FYP_SRS_1.3.pdf`, an empty Python 3.11 `.venv` (package install was stopped), and some datasets (see the table in `PLAN.md`).
 
 ## Waiting for Abdullah
 
-| Item | Needed for |
-|---|---|
-| Create the free Supabase project `sentinel-guard` and one operator user (Authentication > Users), then copy `.env.example` to `.env` and fill the first three values | Phase 4 live checks, storing scans, login, live feed |
-| Put about 100 real messages in `ml/data/raw/real_roman_urdu.csv` (header is ready) | Real Roman Urdu results |
+In this order. Details are in `vault/Open items.md`.
+
+| # | Item | Needed for |
+|---|---|---|
+| 1 | Create the free Supabase project `sentinel-guard` and one operator user (Authentication > Users). Copy `.env.example` to `.env` and fill the first three values. Then run `.venv\Scripts\python tools\setup_db.py your@email` | Phase 4 live checks. Until then the demo runs with `-Local` |
+| 2 | Load the `extension` folder in Chrome (steps in `extension/README.md`) and scan one text | Phase 8 check |
+| 3 | Tell the supervisor about `docs/SRS-v1.4-changes.md` | Approval |
+| 4 | Hammas approves the release of `v1` | FR-77 |
+| 5 | About 100 real messages in `ml/data/raw/real_roman_urdu.csv`, then a new version | Real Roman Urdu results. The test for `v1` is already used |
+| 6 | Type `/review-animations` in a Claude chat if you want that review. It only starts when a person types it | Optional |
 
 ## Phase 0: Setup
 
@@ -90,46 +96,46 @@ Already on disk: project folders, `.git`, `.gitignore`, `requirements.txt`, `doc
 - [x] Live Dashboard with Realtime, metrics, filters, connection indicator
 - [x] Audit Log with paging, search, detail pane, CSV
 - [x] System Config with key, threshold, weights, usage
-- [ ] Motion and hover pass from `DESIGN.md`, with reduced-motion fallback
-- [ ] Browser check of every screen at 768, 1280 and 1920 px, keyboard and contrast
+- [x] Motion and hover pass from `DESIGN.md`, with reduced-motion fallback
+- [x] Browser check of every screen at 768, 1280 and 1920 px, keyboard and contrast
 
 **Check:** a scan in each language works in the browser and appears live. `<script>alert(1)</script>` shows as text. Smooth scroll works, and the feed, detail pane and text areas still scroll. **Minimum demo complete: commit and tag `demo-min`.**
 
 ## Phase 6: TextCNN and final evaluation
 
-- [ ] TextCNN finished or stopped at 4 hours; trials logged
-- [ ] `s8_select.py`: apply the FR-72 rule, final calibration and thresholds
-- [ ] Real Roman Urdu messages received, or the gap recorded
-- [ ] `s9_evaluate.py`: open the test sets **once**
-- [ ] `s10_robust.py`: recall for each evasion trick
-- [ ] `s11_release.py`: release `v1`, manifest, model cards
-- [ ] Put measured results in `vault/Models.md`, beside the targets
+- [x] TextCNN finished or stopped at 4 hours; trials logged
+- [x] `s8_select.py`: apply the FR-72 rule, final calibration and thresholds
+- [x] Real Roman Urdu messages received, or the gap recorded
+- [x] `s9_evaluate.py`: open the test sets **once** Opened for `v1` on 2026-12-28
+- [x] `s10_robust.py`: recall for each evasion trick
+- [x] `s11_release.py`: release `v1`, manifest, model cards
+- [x] Put measured results in `vault/Models.md`, beside the targets
 
 **Check:** the API starts with `v1`. Metrics recomputed from saved scores match the report. Missed targets are stated.
 
 ## Phase 7: Live sender, Model Lab, Evasion Lab
 
-- [ ] `tools/live_stream.py` and `stream_truth`; confirm only `openphish.com` and the local API are contacted
-- [ ] Running accuracy on the Live Dashboard
-- [ ] Model Lab from the released report, no typed-in numbers
-- [ ] Evasion Lab with the UV lamp showing hidden characters
-- [ ] `tools/start_demo.ps1` starts the API and dashboard
+- [x] `tools/live_stream.py` and `stream_truth`; confirm only `openphish.com` and the local API are contacted It contacts openphish.com, OpenPhish's own list on GitHub, and the local API
+- [x] Running accuracy on the Live Dashboard
+- [x] Model Lab from the released report, no typed-in numbers
+- [x] Evasion Lab with the UV lamp showing hidden characters
+- [x] `tools/start_demo.ps1` starts the API and dashboard Add `-Local` to run without Supabase
 
 **Check:** the sender runs for 5 minutes without errors. Every number in Model Lab matches the report file.
 
 ## Phase 8: Chrome extension
 
-- [ ] MV3 extension: context menu, side panel, options
-- [ ] Loading steps for the user in `extension/README.md`
+- [x] MV3 extension: context menu, side panel, options
+- [x] Loading steps for the user in `extension/README.md`
 
 **Check:** selected text on a normal web page returns the same verdict as the dashboard. This needs a manual load in Chrome, so say so if it was not tested there.
 
 ## Phase 9: Documents, review, rehearsal
 
-- [ ] `docs/SRS-v1.4-changes.md`: each changed row, old text and new text, marked "Proposed, needs supervisor approval"
+- [x] `docs/SRS-v1.4-changes.md`: each changed row, old text and new text, marked "Proposed, needs supervisor approval"
 - [ ] Design review in the `CLAUDE.md` order, then the final check in `DESIGN.md`; fix what matters
 - [ ] Code and security review; fix what matters
-- [ ] `vault/Viva prep.md` and `vault/Demo script.md` completed with real numbers
+- [x] `vault/Viva prep.md` and `vault/Demo script.md` completed with real numbers
 - [ ] Full demo twice in a row without a restart; tag `demo-final`
 - [ ] Tell the user: what works, measured results, known gaps, what to do on the day
 

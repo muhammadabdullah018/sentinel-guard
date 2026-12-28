@@ -96,6 +96,7 @@ How the model was chosen, on validation data. Best PR-AUC wins, a tie within 0.0
 {scores(e['url']['models'], 'xgboost')}
 
 - Newest phishing links (OpenPhish, 2026-12-28): caught {pct(newest['all']['recall'])} of {newest['all']['n']}. On sites never seen before: {pct(newest['domains_never_seen']['recall'])} of {newest['domains_never_seen']['n']}.
+- To disclose: a trial run had scored 43 of these links with an earlier version before the evaluation. Nothing was changed because of it. See [[Decisions]].
 - False alarms by kind of safe link: {', '.join(f"{k} {pct(v)}" for k, v in e['url']['false_positive_rate_by_safe_source'].items())}.
 
 ## Language detector

@@ -15,5 +15,7 @@
 ## Known limits
 
 - Common Crawl pages are assumed safe. They were not checked one by one.
+- On new phishing sites never seen before, recall is much lower than on the test links. See `newest_links` in the report.
+- 43 of the 229 newest links were scored by a development version before the official evaluation. No model or setting was changed because of it.
 - A phishing page on a well-known website looks safe, because only the address is read.
 - The target of a shortened link is unknown, because links are never opened.

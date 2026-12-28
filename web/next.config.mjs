@@ -15,6 +15,8 @@ const env = {
 export default {
   env,
   poweredByHeader: false,
+  // The image optimiser of Next 14 has open security notices, and nothing here needs it.
+  images: { unoptimized: true },
   reactStrictMode: true,
   distDir: process.env.SENTINEL_DIST ?? ".next",
   async headers() {

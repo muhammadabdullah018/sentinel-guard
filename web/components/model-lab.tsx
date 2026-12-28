@@ -26,6 +26,11 @@ export function ModelLab({ start }: { start: string }) {
   const refresh = useCallback(() => { setProblem(null); load<Report>("lab/report").then(setReport, (e) => setProblem(problemOf(e))); }, []);
   useEffect(refresh, [refresh]);
   useEffect(() => {
+    // The chapters appear after the page has loaded, so a #chapter in the address is followed here.
+    const target = report && location.hash && document.getElementById(location.hash.slice(1));
+    if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: "instant" }));
+  }, [report]);
+  useEffect(() => {
     if (!report) return;
     const watch = new IntersectionObserver((all) => all.forEach((e) => e.isIntersecting && setHere(e.target.id)), { rootMargin: "-20% 0px -70% 0px" });
     CHAPTERS.forEach(([id]) => { const el = document.getElementById(id); if (el) watch.observe(el); });
@@ -41,7 +46,7 @@ export function ModelLab({ start }: { start: string }) {
           {CHAPTERS.map(([id, name]) => (
             <li key={id}>
               <a href={`#${id}`} aria-current={here === id ? "true" : undefined}
-                onClick={(e) => { if (lenis) { e.preventDefault(); lenis.scrollTo(`#${id}`, { offset: -76 }); history.replaceState(null, "", `#${id}`); } }}
+                onClick={(e) => { if (lenis) { e.preventDefault(); lenis.scrollTo(`#${id}`); history.replaceState(null, "", `#${id}`); } }}
                 className={`flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-small transition-colors duration-hover ${here === id ? "bg-sheet font-bold text-accent" : "text-ink-2 hover:text-ink"}`}>{name}</a>
             </li>
           ))}
@@ -199,7 +204,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
           <Sheet className="mt-6">
             <h3 className="mb-2 text-lead">Harder tests</h3>
             <ul className="flex list-disc flex-col gap-2 ps-5">
-              <li>Newest phishing links from OpenPhish: caught <strong className="number">{percent(test.newest_links.all.recall, 1)}</strong> of {test.newest_links.all.n}. On sites never seen in training: <strong className="number">{percent(test.newest_links.domains_never_seen.recall, 1)}</strong> of {test.newest_links.domains_never_seen.n}.</li>
+              <li>Newest phishing links from OpenPhish: caught <strong className="number">{percent(test.newest_links.all.recall, 1)}</strong> of {test.newest_links.all.n}. On sites never seen in training: <strong className="number">{percent(test.newest_links.domains_never_seen.recall, 1)}</strong> of {test.newest_links.domains_never_seen.n}. A trial run had already scored 43 of them with an earlier version. Nothing was changed because of it.</li>
               <li>Language detector: right on <strong className="number">{percent(test.language_detector.accuracy_full_text, 1)}</strong> of full texts and <strong className="number">{percent(test.language_detector.accuracy_3_to_12_words, 1)}</strong> of pieces with 3 to 12 words.</li>
               <li>Real Roman Urdu messages collected by the team: {test.real_roman_urdu.n ? <>caught <strong className="number">{percent(test.real_roman_urdu.recall ?? 0, 1)}</strong> of the scams among {test.real_roman_urdu.n} messages.</> : "none were available for this version, so this is not measured."}</li>
             </ul>
@@ -230,7 +235,8 @@ function Chapters({ report, start }: { report: Report; start: string }) {
           <Sheet className="xl:col-span-2">
             <h3 className="mb-2 text-lead">Limits</h3>
             <ul className="flex max-w-[75ch] list-disc flex-col gap-1.5 ps-5 text-small">
-              <li>A message with only a number, such as a code, can score very high. It is marked low confidence.</li>
+              <li>Scams in everyday Roman Urdu can be missed. The training text was converted from translated Urdu, not collected from people.</li>
+              <li>One word or a bare number is too little to judge. The score can be high or low, and it is marked low confidence.</li>
               <li>The normal English mail is from 2008 or earlier, so newer styles of mail may be misjudged.</li>
               <li>A phishing page on a well-known website looks safe, because only its address is read.</li>
               <li>A shortened link hides its target, and we never open links to find out.</li>

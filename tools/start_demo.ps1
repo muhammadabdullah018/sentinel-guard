@@ -40,12 +40,24 @@ try {
   Set-Location (Join-Path $root 'web')
   if (-not (Test-Path 'node_modules')) { cmd /c 'npm ci' ; if ($LASTEXITCODE) { throw 'npm ci failed.' } }
   # The Supabase address is written into the build, so build again when settings or code are newer.
-  $stamp = Join-Path $env:SENTINEL_DIST 'BUILD_ID'
-  $sources = @(Get-ChildItem app, components, lib -Recurse -File) + @(Get-Item middleware.ts, next.config.mjs, tailwind.config.ts, (Join-Path $root $env:SENTINEL_ENV_FILE))
-  $newest = ($sources | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime
-  if (-not (Test-Path $stamp) -or ((-not $Local) -and (Get-Item $stamp).LastWriteTime -lt $newest) -or ($Local -and (Get-Item $stamp).LastWriteTime -lt ($sources | Where-Object Name -ne '.env.local-demo' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime)) {
+  # The new build is made beside the old one, so a failed build never takes away a working dashboard.
+  $dist = $env:SENTINEL_DIST
+  $files = @(Get-ChildItem app, components, lib -Recurse -File) + @(Get-Item middleware.ts, next.config.mjs, tailwind.config.ts, package.json)
+  if (-not $Local) { $files += Get-Item (Join-Path $root '.env') }  # the local address never changes
+  $newest = ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime
+  $built = Join-Path $dist 'BUILD_ID'
+  if (-not (Test-Path $built) -or (Get-Item $built).LastWriteTime -lt $newest) {
     Write-Host 'Building the dashboard. This takes a minute or two.'
-    cmd /c 'npm run build'; if ($LASTEXITCODE) { throw 'The dashboard build failed.' }
+    $env:SENTINEL_DIST = "$dist-new"
+    cmd /c 'npm run build'
+    $failed = $LASTEXITCODE -ne 0
+    $env:SENTINEL_DIST = $dist
+    if (-not $failed) {
+      if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
+      Rename-Item "$dist-new" $dist
+    } elseif (Test-Path $built) {
+      Write-Warning 'The new build failed (see above). The last working dashboard is used instead.'
+    } else { throw 'The dashboard build failed.' }
   }
   $p = Start-Process cmd '/c npm run start' -NoNewWindow -PassThru; $started += $p
   Wait-Url 'http://localhost:3000/login' 'Dashboard' 60 $p
@@ -60,4 +72,8 @@ try {
   # Stop only what this script started, with the children of each process.
   foreach ($p in $started) { if (-not $p.HasExited) { taskkill /PID $p.Id /T /F 2>$null | Out-Null } }
   Set-Location $root
+  if ($Local) {
+    # The local database runs on its own, so it is closed properly here.
+    & '.venv\Lib\site-packages\pgserver\pginstall\bin\pg_ctl.exe' stop -D '.local\pg' -m fast 2>$null | Out-Null
+  }
 }

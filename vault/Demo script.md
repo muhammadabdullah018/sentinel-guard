@@ -40,7 +40,7 @@ The sign-in for `-Local` is written at the top of `tools\local_supabase.py`.
 | 1:45 | Samples *Roman Urdu*, *Urdu*, *Arabic* | The detected language changes. Urdu reads right to left |
 | 2:30 | Type a normal message, for example about a meeting | Safe |
 | 3:00 | **Live Dashboard**, then start the sender in a second window (below) | Fresh phishing links from today arrive on their own. The line above the feed counts right and wrong answers |
-| 4:00 | **Model Lab**, Evasion Lab | Pick *Look-alike letters*, press *Try the trick*, switch on the lamp. Hidden letters glow |
+| 4:00 | **Model Lab**, Evasion Lab | Replace the message with `Verify your account now at http://login.test/verify or lose access`. Pick *Look-alike letters*, press *Try the trick*, switch on the lamp. Hidden letters glow |
 | 5:00 | Comment C-3, in a third window (below) | A file gets 415. An internal address is scored as text and never opened |
 | 5:45 | **Audit Log** | Search a word, open an event, download the CSV |
 | 6:15 | **Model Lab**, Results and Where it fails | Read the real numbers, met and missed. End with the weak points |
@@ -74,6 +74,9 @@ For the internal address, press a sample button in Threat Scan, then paste `http
 | "Too many scans" | Wait for the seconds shown. The limit is 60 a minute |
 | "You are signed out" | Sign in again |
 | Port already in use | Another copy is running. Close its window |
+
+> [!warning] Use the sample buttons for the four languages
+> Typed Roman Urdu scams can be missed, and one word such as "hello" can score high. If a committee member types something and it is wrong, open **Where it fails** in Model Lab and explain why.
 
 > [!tip] Good to say out loud
 > When a model fails, the app gives **no verdict**. It never shows "Safe" because something broke.
