@@ -7,10 +7,10 @@ Work from the first unchecked task. Tick a task only after its check has passed.
 | Item | State |
 |---|---|
 | Last updated | 2026-12-28 |
-| Current phase | 0, partly done |
-| Code written | None |
+| Current phase | 2 |
+| Code written | Data pipeline |
 | Models trained | None |
-| Commits | None |
+| Commits | Local, on `master` |
 | Blocked on the user | Supabase project and `.env` (phase 4); real Roman Urdu messages (phase 6) |
 
 Already on disk: project folders, `.git`, `.gitignore`, `requirements.txt`, `docs/FYP_SRS_1.3.pdf`, an empty Python 3.11 `.venv` (package install was stopped), and some datasets (see the table in `PLAN.md`).
@@ -27,23 +27,23 @@ Already on disk: project folders, `.git`, `.gitignore`, `requirements.txt`, `doc
 - [x] Folders, git repository, `.gitignore`, SRS copied to `docs/`
 - [x] Python 3.11 virtual environment
 - [x] Add `cryptography` to `requirements.txt`, then install: `uv pip install --python .venv -r requirements.txt`
-- [ ] Install CPU PyTorch: `uv pip install --python .venv torch --index-url https://download.pytorch.org/whl/cpu`
+- [x] Install CPU PyTorch: `uv pip install --python .venv torch --index-url https://download.pytorch.org/whl/cpu`
 - [x] Write `.env.example` (names in SPEC section 6) and tell the user to create the Supabase project now
 - [x] Write the CSV template `ml/data/raw/real_roman_urdu.csv` (header only) and tell the user where it is
 - [x] Create the vault pages: Home, Goal, Scope, Architecture, Pipeline, Datasets, Models, Decisions, Timeline, Open items, Risks, Glossary, Demo script, Viva prep. Leave `My notes/` alone
-- [ ] First commit
+- [x] First commit
 
 **Check:** torch, sklearn, xgboost, fastapi and psycopg import. `Home.md` links to every page.
 
 ## Phase 1: Data
 
-- [ ] Download the missing and incomplete files; verify size and type
-- [ ] `common.py` with tests (normalise, mask, tokens, URL extraction)
-- [ ] `s1_manifest.py`: hashes, sources, licences
-- [ ] `s2_translit.py`: learn the transliterator, report word accuracy, read 30 samples by eye
-- [ ] `s3_clean_split.py`: labels, deduplication, `stream` split, grouped splits, removal counts
-- [ ] Shortcut check on the URL data; add safe URLs with paths if needed
-- [ ] Update `vault/Datasets.md` with real counts
+- [x] Download the missing and incomplete files; verify size and type
+- [x] `common.py` with tests (normalise, mask, tokens, URL extraction)
+- [x] `s1_manifest.py`: hashes, sources, licences
+- [x] `s2_translit.py`: learn the transliterator, report word accuracy, read 30 samples by eye
+- [x] `s3_clean_split.py`: labels, deduplication, `stream` split, grouped splits, removal counts
+- [x] Shortcut check on the URL data; add safe URLs with paths if needed
+- [x] Update `vault/Datasets.md` with real counts
 
 **Check:** the split script reports zero shared hashes, groups and domains. Every language has both classes in every split. The PhiUSIIL label was inverted.
 

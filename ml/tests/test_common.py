@@ -77,3 +77,8 @@ def test_strip_reply_drops_quotes_and_signature():
 def test_strip_reply_drops_quoted_thread_after_original_message():
     body = "New text\n-----Original Message-----\nFrom: x\nold"
     assert common.strip_reply(body).strip() == "New text"
+
+
+def test_strip_reply_keeps_an_answer_written_below_the_quote():
+    body = "On Mon, 3 Jan 2005, Bob Smith wrote:\n> old question\n\nMy answer."
+    assert common.strip_reply(body).strip() == "My answer."

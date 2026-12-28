@@ -1,0 +1,82 @@
+{
+ "text": {
+  "ar/0": {
+   "stream": 77,
+   "test": 581,
+   "train": 2711,
+   "val": 581
+  },
+  "ar/1": {
+   "stream": 10,
+   "test": 79,
+   "train": 359,
+   "val": 74
+  },
+  "en/0": {
+   "stream": 862,
+   "test": 6348,
+   "train": 29715,
+   "val": 6362
+  },
+  "en/1": {
+   "stream": 110,
+   "test": 788,
+   "train": 3688,
+   "val": 795
+  },
+  "roman_ur/0": {
+   "stream": 79,
+   "test": 577,
+   "train": 2647,
+   "val": 568
+  },
+  "roman_ur/1": {
+   "stream": 9,
+   "test": 78,
+   "train": 360,
+   "val": 75
+  },
+  "ur/0": {
+   "stream": 79,
+   "test": 577,
+   "train": 2647,
+   "val": 568
+  },
+  "ur/1": {
+   "stream": 9,
+   "test": 78,
+   "train": 361,
+   "val": 75
+  }
+ },
+ "urls": {
+  "0": {
+   "temporal": 0,
+   "test": 16389,
+   "train": 76539,
+   "val": 16367
+  },
+  "1": {
+   "temporal": 229,
+   "test": 14945,
+   "train": 69683,
+   "val": 14970
+  }
+ },
+ "url_sources": {
+  "phiusiil": 149598,
+  "commoncrawl": 44418,
+  "safe mail": 14877,
+  "openphish": 229
+ },
+ "shared_text": {
+  "hash": 0,
+  "group": 0
+ },
+ "shared_urls": {
+  "hash": 0,
+  "group": 0
+ },
+ "seed": 231154,
+ "domains_in_temporal_and_training": 61
+}

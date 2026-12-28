@@ -1,0 +1,12 @@
+{
+ "training_pairs": 1035981,
+ "words_learned": 32724,
+ "letters_learned": 47,
+ "corpus_spellings_rejected": 3682,
+ "test_words": 136955,
+ "word_accuracy": 0.9038,
+ "plausible_reference_words": 115892,
+ "accuracy_on_plausible_references": 0.9664,
+ "unknown_words": 1013,
+ "unknown_word_accuracy": 0.0513
+}
