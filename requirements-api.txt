@@ -1,0 +1,15 @@
+# What the API needs on the Linux host (Dockerfile). Keep the versions equal to requirements.txt.
+numpy==2.4.6
+scipy==1.17.1
+scikit-learn==1.9.1
+joblib==1.6.0
+# The same XGBoost without graphics card support. The full one adds hundreds of MB from NVIDIA on Linux.
+xgboost-cpu==3.2.0
+tldextract==5.4.0
+idna==3.22
+fastapi==0.169.1
+uvicorn==0.58.0
+psycopg[binary,pool]==3.3.11
+python-dotenv==1.2.5
+httpx==0.29.0
+cryptography==51.0.1

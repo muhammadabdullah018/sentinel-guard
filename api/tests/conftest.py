@@ -21,8 +21,8 @@ def database(tmp_path_factory):
     server = pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="stop")
     admin = server.get_uri()
     with psycopg.connect(admin, autocommit=True) as c:
-        for name in ("local_stub.sql", "001_schema.sql", "002_rls.sql", "003_retention.sql"):
-            c.execute((SQL / name).read_text(encoding="utf-8"))
+        for path in (SQL / "local_stub.sql", *sorted((SQL / "migrations").glob("*.sql"))):
+            c.execute(path.read_text(encoding="utf-8"))
         for org, name in ((ORG_A, "A"), (ORG_B, "B")):
             c.execute("insert into organizations (org_id, name) values (%s, %s)", (org, name))
             c.execute("insert into detection_settings (org_id, malicious_threshold, suspicious_threshold) "

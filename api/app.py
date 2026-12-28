@@ -5,9 +5,12 @@ import hashlib
 import json
 import logging
 import os
+import sys
 import time
+import unicodedata
 import uuid
 import weakref
+from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
@@ -15,12 +18,14 @@ from typing import Annotated, Literal
 
 import anyio
 import httpx
+import psycopg
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Query, Request
-from fastapi.concurrency import run_in_threadpool
+from fastapi.concurrency import iterate_in_threadpool, run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
 
 from api import security
@@ -34,6 +39,14 @@ from urlfeat import is_valid  # noqa: E402
 MAX_BODY, MAX_MESSAGE, MAX_URL = 256 * 1024, 50_000, 2048
 MAX_EXPORT = 50_000
 DATABASE_SECONDS = 10
+BODY_SECONDS = 15
+# The free host has 512 MB for everything, so the work done at the same time has a limit.
+MAX_OPEN = 100  # requests, each with up to 256 KB of body before its key is checked
+MAX_SCANS, SCAN_WAIT_SECONDS = 2, 10
+MAX_EXPORTS = 2
+REQUEST_SECONDS = 180  # nobody can hold a place longer; the dashboard gives an export the same time
+
+NEEDED = ("DATABASE_URL_API", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "KEY_ENCRYPTION_SECRET", "IP_HASH_SECRET")
 
 
 class ApiError(Exception):
@@ -49,12 +62,18 @@ class Config:
         self.supabase_key = env.get("SUPABASE_PUBLISHABLE_KEY", "")
         self.key_secret = env.get("KEY_ENCRYPTION_SECRET", "")
         self.ip_secret = env.get("IP_HASH_SECRET", "")
+        self.ip_header = env.get("CLIENT_IP_HEADER", "").strip()
+        self.missing = [name for name in NEEDED if not env.get(name)]
 
 
 def set_up_logging():
     if not security.security_log.handlers:
-        for handler in (logging.StreamHandler(),
-                        RotatingFileHandler(ROOT / "api" / "security.log", maxBytes=5_000_000, backupCount=3, encoding="utf-8")):
+        handlers = [logging.StreamHandler(sys.stdout)]
+        try:
+            handlers.append(RotatingFileHandler(ROOT / "api" / "security.log", maxBytes=5_000_000, backupCount=3, encoding="utf-8"))
+        except OSError:
+            pass  # a container has a read-only folder, and its host keeps the standard output
+        for handler in handlers:
             handler.setFormatter(logging.Formatter("%(message)s"))
             security.security_log.addHandler(handler)
         security.security_log.propagate = False
@@ -73,9 +92,15 @@ async def lifespan(app):
             app.state.scorer = await run_in_threadpool(Scorer)
         except Exception as error:  # stay up but not ready, and say why in the log only
             security.log_event(f"models not loaded: {type(error).__name__}: {error}", 503, "startup", "")
+    if config.missing:
+        security.log_event("not configured: " + ", ".join(config.missing), 503, "startup", "")
     if app.state.store is None and config.database and config.ip_secret:
-        app.state.store = Store(config.database)
-        app.state.store.open()
+        try:
+            app.state.store = Store(config.database)
+            app.state.store.open()
+        except psycopg.ProgrammingError:  # its message repeats the address, password included
+            security.log_event("DATABASE_URL_API is not a database address", 503, "startup", "")
+    app.state.scans, app.state.exports = asyncio.Semaphore(MAX_SCANS), asyncio.Semaphore(MAX_EXPORTS)
     app.state.http = httpx.AsyncClient(timeout=5, follow_redirects=False)
     yield
     await app.state.http.aclose()
@@ -95,12 +120,11 @@ app.state.sign_in_locks = weakref.WeakValueDictionary()  # an unused lock disapp
 
 def ip_hash(request):
     config = request.app.state.config
-    host = request.client.host if request.client else "unknown"
-    return security.hash_ip(host, config.ip_secret) if config and config.ip_secret else "no secret set"
+    return security.hash_ip(security.client_address(request, config.ip_header), config.ip_secret) if config and config.ip_secret else "no secret set"
 
 
 def error_response(request, error):
-    if error.status in (401, 413, 415, 422, 429, 503):
+    if error.status in (401, 408, 413, 415, 422, 429, 503):
         security.log_event(error.reason, error.status, request.url.path, ip_hash(request))
     headers = {"Retry-After": str(error.retry_after)} if error.retry_after else {}
     return JSONResponse({"error_code": error.code, "message": error.message}, error.status, headers)
@@ -132,33 +156,43 @@ async def http_error(request, error):
 
 
 class Shell:
-    """Outermost layer: security headers on every answer, and a plain 500 if something unexpected breaks."""
+    """Outermost layer: security headers on every answer, a limit on open requests and on their time,
+    and a plain 500 if something unexpected breaks."""
 
     def __init__(self, inner):
-        self.inner = inner
+        self.inner, self.open = inner, 0
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.inner(scope, receive, send)
         started = False
+        # A host that ends HTTPS in front of this service says so in a header. A forged one only changes the forger's own answer.
+        encrypted = "https" in (scope["scheme"], Headers(scope=scope).get("x-forwarded-proto"))
 
         async def send_with_headers(message):
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
                 extra = [(b"x-frame-options", b"DENY"), (b"x-content-type-options", b"nosniff"), (b"cache-control", b"no-store")]
-                if scope["scheme"] == "https":
+                if encrypted:
                     extra.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
                 message = message | {"headers": [*message.get("headers", []), *extra]}
             await send(message)
 
+        answer = self.inner
+        if self.open >= MAX_OPEN and scope["path"] != "/health":  # a busy service must not look broken to its host
+            answer = error_response(Request(scope), ApiError(503, "busy", "The service is busy. Try again shortly.", retry_after=5))
+        self.open += 1
         try:
-            await self.inner(scope, receive, send_with_headers)
+            async with asyncio.timeout(REQUEST_SECONDS):
+                await answer(scope, receive, send_with_headers)
         except Exception as error:
             logging.getLogger("sentinel").error("unexpected %s at %s", type(error).__name__, scope["path"])
             if not started:
                 body = JSONResponse({"error_code": "internal_error", "message": "Something went wrong on our side."}, 500)
                 await body(scope, receive, send_with_headers)
+        finally:
+            self.open -= 1
 
 
 app.add_middleware(Shell)
@@ -167,16 +201,20 @@ app.add_middleware(Shell)
 # ---------------------------------------------------------------- shared checks
 
 async def read_body(request):
-    """Stop at 256 KB, by the header or while reading (FR-50)."""
+    """Stop at 256 KB, by the header or while reading (FR-50), and when the body only trickles in."""
     too_large = ApiError(413, "body_too_large", "The request is larger than 256 KB.")
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > MAX_BODY:
         raise too_large
     body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > MAX_BODY:
-            raise too_large
+    try:
+        async with asyncio.timeout(BODY_SECONDS):
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > MAX_BODY:
+                    raise too_large
+    except TimeoutError:
+        raise ApiError(408, "body_too_slow", "The request took too long to arrive.") from None
     return bytes(body)
 
 
@@ -205,8 +243,10 @@ def check_message(message):
     if not isinstance(message, str):
         raise ApiError(422, "invalid_message", "message is required and must be text.")
     message = clean_text(message)
-    # Some characters expand when normalised, so the limit holds before and after.
-    if not 1 <= len(message) <= MAX_MESSAGE or not 1 <= len(normalise(message)) <= MAX_MESSAGE:
+    # Some characters expand when normalised, so the limit holds before and after. A few become 18 characters, and
+    # cleaning 50,000 of those stops every other request for a second, so they are counted first.
+    expanded = sum(n * len(unicodedata.normalize("NFKC", c)) for c, n in Counter(message).items())
+    if not 1 <= len(message) <= MAX_MESSAGE or expanded > 4 * MAX_MESSAGE or not 1 <= len(normalise(message)) <= MAX_MESSAGE:
         raise ApiError(422, "message_length", "message must have 1 to 50,000 visible characters.")
     return message
 
@@ -313,18 +353,28 @@ OperatorOrg = Annotated[str, Depends(operator_org)]
 
 
 async def analyse(request, message, urls):
+    scorer, places = need_scorer(request), request.app.state.scans
     try:
-        return await run_in_threadpool(need_scorer(request).score, message, urls)
+        async with asyncio.timeout(SCAN_WAIT_SECONDS):
+            await places.acquire()
+    except TimeoutError:
+        raise ApiError(503, "analysis_unavailable", "The service is busy, so the request was not analysed.", "too many scans waiting", 5) from None
+    try:
+        return await run_in_threadpool(scorer.score, message, urls)
     except AnalysisUnavailable as error:
         raise ApiError(503, "analysis_unavailable", "The request could not be analysed.", str(error)) from None
+    finally:
+        places.release()
 
 
 # ---------------------------------------------------------------- endpoints
 
 @app.get("/health")
 async def health(request: Request):
-    scorer = request.app.state.scorer
-    return {"status": "ready", **scorer.versions} if scorer and not scorer.stuck() else JSONResponse({"status": "not_ready"}, 503)
+    state = request.app.state
+    # The database itself is not asked: a short break there is no reason for the host to restart this service.
+    ready = state.scorer and not state.scorer.stuck() and state.store and not state.config.missing
+    return {"status": "ready", **state.scorer.versions} if ready else JSONResponse({"status": "not_ready"}, 503)
 
 
 @app.post("/scan")
@@ -372,16 +422,24 @@ async def events(request: Request, response: Response, org: KeyOrg, offset: Anno
     return rows
 
 
+async def one_export(places, lines):
+    async with places:
+        async for line in iterate_in_threadpool(lines):
+            yield line
+
+
 @app.get("/events/export")
 async def export(request: Request, org: KeyOrg, q: Annotated[str | None, Query(max_length=200)] = None,
                  verdict: Verdict | None = None, start: Annotated[datetime | None, Query(alias="from")] = None,
                  end: Annotated[datetime | None, Query(alias="to")] = None):
     store, filters = need_store(request), (clean_text(q) if q else None, verdict, start, end)
+    if request.app.state.exports.locked():
+        raise ApiError(503, "busy", "Other downloads are still running. Try again shortly.", "too many exports", 10)
     _, total = await database(store.events, org, 0, 1, *filters)
     if total > MAX_EXPORT:
         raise ApiError(422, "export_too_large", "More than 50,000 events match. Choose a shorter period.")
     # Streamed in batches, so a large export never sits in memory at once (NFR-33).
-    return StreamingResponse(csv_lines(store.export_rows(org, *filters)), media_type="text/csv; charset=utf-8",
+    return StreamingResponse(one_export(request.app.state.exports, csv_lines(store.export_rows(org, *filters))), media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": 'attachment; filename="sentinel-guard-events.csv"',
                                       "X-Total-Count": str(total)})
 
