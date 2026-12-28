@@ -10,7 +10,8 @@ export const viewport: Viewport = { themeColor: "#FFFFFF" };
 const NOT_OPEN = {
   closed: ["New accounts are closed", "Only for the moment.", "Accounts that already exist work as before, and the public pages are open to everyone."],
   hosted: ["Accounts are made online", "This is the local copy, on one computer.", "The local copy has one operator account and cannot send email. New accounts are made in the hosted version of Sentinel-Guard."],
-  unknown: ["Sign-up is not reachable", "The account service did not answer.", "Check the internet connection and load this page again in a minute."],
+  unknown: ["Sign-up is not reachable", "The account service did not answer.", "Load this page again in a minute. The public pages work as before."],
+  unset: ["Accounts are not available", "This server has none at the moment.", "The public pages still work: they explain every check and show the measured results."],
 };
 
 export default async function SignUp() {
@@ -21,8 +22,8 @@ export default async function SignUp() {
       <AuthFrame view="face">
         <AuthTitle more={more}>{title}</AuthTitle>
         <p>{text}</p>
-        <Link href="/login" className="btn btn-solid auth-wide">Go to sign in</Link>
-        <Link href="/how-it-works" className="btn btn-line auth-wide">See how it works</Link>
+        {state !== "unset" && <Link href="/login" className="btn btn-solid auth-wide">Go to sign in</Link>}
+        <Link href="/how-it-works" className={`btn ${state === "unset" ? "btn-solid" : "btn-line"} auth-wide`}>See how it works</Link>
       </AuthFrame>
     );
   }

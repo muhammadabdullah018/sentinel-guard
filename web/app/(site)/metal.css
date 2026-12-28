@@ -1,6 +1,8 @@
 /* The metal object. The stage fills its parent (which must be position: relative and as tall as the story);
    the still belongs to the first screen and scrolls away, the canvas stays in view until the story ends. */
 .metal-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+/* Above the thread and its lines (z 1), below the sections (z 2, later in the page): a line passes behind the metal, never across it. */
+.metal-stage[data-live] { z-index: 2; }
 .metal-stage .metal-still { position: absolute; inset-block-start: 0; right: 0; }
 /* The same rule as fit() in scene.ts: 62.5vw keeps the metal in proportion on narrow windows. */
 .metal-stage .metal-still img { height: min(100svh, 62.5vw); width: auto; max-width: none; }
@@ -9,6 +11,10 @@
 .metal-stage[data-live] .metal-still { opacity: 0; transition: opacity 1ms linear 300ms; }
 .metal-still { display: block; }
 .metal-still img { display: block; max-width: 100%; height: auto; }
-@media (max-width: 699px) {
+@media (max-width: 899px) {
   .metal-stage .metal-still img { height: auto; width: min(100vw, 48svh); }
+}
+/* A tablet held upright: the metal comes down to the headline. */
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 900px) {
+  .metal-stage .metal-still img { width: min(100vw, 62svh); }
 }

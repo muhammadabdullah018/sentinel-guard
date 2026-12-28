@@ -16,7 +16,7 @@ export default function About() {
   return (
     <Page href="/about" className="pg-about">
       <header className="pg-about-hero">
-        <Crop view="end" className="pg-about-metal" priority drift={-5} sizes="(max-width: 767px) 80vw, 46vw" />
+        <Crop view="slot" className="pg-about-metal" priority drift={4} sizes="(max-width: 899px) 115vw, 70vw" />
         <div className="site-wrap">
           <Title as="h1" grey="Every model is trained by us, from zero.">Two students, one rule.</Title>
           <p className="pg-lede">Sentinel-Guard is our final-year project for the BS in Artificial Intelligence at Air University, Islamabad.</p>

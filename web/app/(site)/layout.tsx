@@ -1,3 +1,4 @@
+import type { Metadata, Viewport } from "next";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { SiteFooter } from "@/components/site/footer";
 import { Loader } from "@/components/site/loader";
@@ -10,6 +11,11 @@ import "./base.css";
 import "./metal.css";
 import "./home.css";
 import "./pages.css";
+
+export const metadata: Metadata = {
+  openGraph: { type: "website", siteName: "Sentinel-Guard", images: [{ url: "/metal/hero.webp", width: 2400, height: 1200, alt: "A brushed metal bar in the shape of the Sentinel-Guard mark" }] },
+};
+export const viewport: Viewport = { themeColor: "#E6E7E9" }; // the silver of the hero
 
 /** The public site: every page shares the silver world, the navigation, the footer and one opening. */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {

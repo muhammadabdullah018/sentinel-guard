@@ -60,7 +60,7 @@
 .auth-show { position: absolute; inset-block: 1px; inset-inline-end: 1px; min-width: 64px; font-size: var(--size-small); font-weight: 500; color: var(--site-ink-2); border-radius: var(--radius-button); }
 @media (scripting: none) { .auth-show, .auth-length { display: none; } }
 .auth-error { font-size: 0.9375rem; line-height: 1.45; color: var(--site-signal-ink); }
-.auth-fault { padding: 14px 16px; background: var(--site-silver-1); border-inline-start: 3px solid var(--site-signal); border-radius: var(--radius-button); font-size: 0.9375rem; line-height: 1.5; }
+.auth-fault { padding-block: 14px; border-block: 1px solid var(--site-silver-3); color: var(--site-signal-ink); font-size: 0.9375rem; line-height: 1.5; }
 /* A script puts the focus here so that it is read out. Neither can be used, so neither needs a ring. */
 .auth .auth-title:focus-visible, .auth .auth-fault:focus-visible { outline: none; }
 

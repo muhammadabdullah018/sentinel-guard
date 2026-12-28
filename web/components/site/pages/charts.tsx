@@ -48,7 +48,7 @@ export function Losses({ rows, limit }: { rows: { name: string; points: number }
             <span className="pg-losses-line" aria-hidden="true">
               <i data-grow="" style={{ insetInlineStart: `${at(Math.min(0, r.points))}%`, inlineSize: `max(2px, ${Math.abs(at(r.points) - at(0))}%)` }} />
             </span>
-            <span className="figure">{r.points.toFixed(1)}</span>
+            <span className="figure">{r.points.toFixed(1).replace("-", "\u2212")}</span>
           </li>
         ))}
       </ul>

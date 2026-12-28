@@ -7,6 +7,7 @@ export type Point = { x: number; y: number };
 type Scene = { wake: () => void; slice: (index: number) => Point | null };
 
 let at = 0; // chapter number plus its own progress: 3.5 is half way through the checks
+let whole = true; // every check of the switches in "If a check breaks" is on
 let scene: Scene | null = null;
 const drawn = new Set<() => void>();
 const clamp = (v: number, top: number) => (v > 0 ? Math.min(v, top) : 0); // NaN becomes 0
@@ -22,6 +23,11 @@ export const metalStage = {
   set: (progress: number) => move(clamp(progress, 1) * CHAPTERS.length),
   /** 0 to 1 inside one chapter. The end of a chapter is the start of the next. */
   to: (chapter: Chapter, t: number) => move(CHAPTERS.indexOf(chapter) + clamp(t, 1)),
+  /** The switches tell the metal whether every check is on. With one off, the slot closes. */
+  whole(all: boolean) {
+    whole = all;
+    scene?.wake();
+  },
   /** Runs after every drawn frame, so a thread can follow slicePoint while the metal settles. Returns the way to stop. */
   onDraw(run: () => void) {
     drawn.add(run);
@@ -35,6 +41,7 @@ export const slicePoint = (index: number): Point | null => scene?.slice(index) ?
 /** For stage.tsx only. */
 export const link = {
   at: () => at,
+  whole: () => whole,
   scene: (next: Scene | null) => { scene = next; },
   drew: () => drawn.forEach((run) => run()),
 };

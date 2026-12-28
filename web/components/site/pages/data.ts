@@ -28,8 +28,9 @@ export const report = {
   urlSelected: r.evaluation?.url.selected ?? "xgboost",
   detector: r.evaluation?.language_detector ?? null,
   // Only sources a reader can open. The feed itself is a list of live phishing links, so its home page is named instead.
+  // The crawl address in the report is a folder of raw files that answers 404 in a browser, so its overview page is named.
   datasets: (r.datasets ?? []).filter((d) => d.source_url.startsWith("https://"))
-    .map((d) => ({ ...d, title: d.title.split(/[.;] /)[0], source_url: d.source_url.replace(/(openphish\.com)\/.*$/, "$1/") })),
+    .map((d) => ({ ...d, title: d.title.split(/[.;] /)[0], source_url: d.source_url.replace(/(openphish\.com)\/.*$/, "$1/").replace(/^https:\/\/data\.commoncrawl\.org\/.*$/, "https://commoncrawl.org/get-started") })),
   linkSources: Object.entries(r.reports.data.url_sources ?? {}).sort((a, b) => b[1] - a[1]),
   weights: { words: r.reports.selection.thresholds.w_nlp ?? 0.5, links: r.reports.selection.thresholds.w_url ?? 0.5 },
 };

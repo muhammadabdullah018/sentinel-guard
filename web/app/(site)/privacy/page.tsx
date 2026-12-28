@@ -28,8 +28,8 @@ export default function Privacy() {
               caption="What is kept, and for how long"
               head={["What", "How long"]}
               rows={[
-                ["The text and links of a scan", "30 days, then wiped"],
-                ["Scores, verdict and reasons of a scan", "Until the project deletes them"],
+                ["The text, links and reasons of a scan", "30 days, then wiped"],
+                ["The scores, verdict, language and hash of a scan", "Until the project deletes them"],
                 ["Your account: email, and name and picture address from GitHub", "Until you ask us to delete it"],
                 ["The session cookie", "Until you sign out or it expires"],
                 ["What you type on the public pages", "Not sent, not kept"],
@@ -65,7 +65,7 @@ export default function Privacy() {
                   <li>the scores, the verdict, the language, the phrases that raised the score, and the model versions</li>
                   <li>the time, and a keyed hash of the IP address that sent it, never the address itself</li>
                 </ul>
-                <p><strong>After 30 days a daily job wipes the text and its links.</strong> The rest stays, so that the counts in the log remain correct. The reasons are short pieces of the message, so a few of its words can remain with them.</p>
+                <p><strong>After 30 days a daily job wipes the text, its links and the reasons.</strong> The reasons are short pieces of the message, so they go with it. The rest stays, so that the counts in the log remain correct.</p>
                 <p>People with access to the same organisation can read its scans. The project team can reach the database to run and repair it.</p>
               </>
             ),

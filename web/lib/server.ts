@@ -2,11 +2,12 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
-import { cookieRules, signUpStateOf } from "@/app/auth/rules";
+import { cookieRules, signUpStateOf, type SignUpState } from "@/app/auth/rules";
 
 export { orgOf } from "@/app/auth/rules";
 
 export const configured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY);
+if (!configured) console.warn("Accounts are off: SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY have no value. Fill in .env and restart.");
 
 export async function serverSupabase(): Promise<SupabaseClient> {
   const jar = await cookies();
@@ -43,4 +44,4 @@ async function authSettings() {
 /** Is GitHub sign-in switched on in Supabase? Any problem, or the local stand-in, counts as no. */
 export const githubOn = async (): Promise<boolean> => (await authSettings())?.settings?.external?.github === true;
 
-export const signUpState = async () => signUpStateOf(await authSettings());
+export const signUpState = async (): Promise<SignUpState> => (configured ? signUpStateOf(await authSettings()) : "unset");

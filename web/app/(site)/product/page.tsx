@@ -1,27 +1,40 @@
 import type { Metadata } from "next";
+import type { StaticImageData } from "next/image";
 import Link from "next/link";
 import { Page, Table, Title } from "@/components/site/page-parts";
 import { Crop } from "@/components/site/pages/crop";
-import { report, sample, sampleLimits, sampleRelease, samples, sampleVersions, withLink } from "@/components/site/pages/data";
-import { languageOf, MessageText, Meter, Verdict } from "@/components/site/pages/fragments";
+import { sample, sampleRelease, sampleVersions, withLink } from "@/components/site/pages/data";
+import { languageOf, Verdict } from "@/components/site/pages/fragments";
 import { score, script } from "@/lib/format";
 import { defang } from "@/lib/marks";
-import { LANGUAGE_NAMES, siteData } from "@/lib/site-data";
+import config from "./config.webp";
+import lab from "./lab.webp";
+import live from "./live.webp";
+import log from "./log.webp";
+import scan from "./scan.webp";
+import scanPhone from "./scan-phone.webp";
 
 export const metadata: Metadata = {
   title: "Product",
   description: "Three ways to use Sentinel-Guard: the operator dashboard, the Chrome extension and an API with one key. Free to try, as a university project.",
 };
 
+/** Taken from the running dashboard with the four messages of lib/exhibits.json. */
+const SCREENS: { name: string; text: string; alt: string; picture: StaticImageData; phone?: StaticImageData }[] = [
+  {
+    name: "Threat Scan", picture: scan, phone: scanPhone,
+    text: "Paste a message and its links. You get the verdict, both scores, the language and the words that pushed the score up, marked where they stand.",
+    alt: "Threat Scan after a scan: a stamp that says Malicious, the Roman Urdu message with the words that counted underlined, and the scores beside it",
+  },
+  { name: "Live Dashboard", picture: live, text: "New scans appear on their own, wherever they came from. Above them stand the counts of the day.", alt: "Live Dashboard: scans in Arabic, Roman Urdu and Urdu, each with its time, verdict and scores" },
+  { name: "Audit Log", picture: log, text: "Every scan of your organisation, 25 to a page. Search it, filter it by verdict, or download it as CSV.", alt: "Audit Log: a search field, a verdict filter and a table with four scans" },
+  { name: "System Config", picture: config, text: "Move the limits, change how much words and links count, show or replace the API key, and see how much you used.", alt: "System Config: sliders for the Malicious limit at 0.2814 and the Suspicious limit at 0.2222" },
+  { name: "Model Lab", picture: lab, text: "The measured results of the models, and an Evasion Lab where you disguise a message yourself and watch the score change.", alt: "Model Lab: phishing caught in each of the four languages, with the range and the target" },
+];
+
 const short = (text: string, n: number) => (text.length > n ? `${text.slice(0, text.lastIndexOf(" ", n))} …` : text);
 
 export default function Product() {
-  const site = siteData();
-  const roman = sample("roman_ur");
-  const tricks = Object.values(site.robustness?.tricks ?? {}).filter((t) => t.changes === "text");
-  const caught = site.robustness?.original.messages.malicious;
-  const languages = Object.entries(site.evaluation?.by_language ?? {});
-
   const request = `POST /scan
 X-API-Key: <your key>
 Content-Type: application/json
@@ -60,71 +73,17 @@ ${JSON.stringify({ message: defang(withLink.message) }, null, 2)}`;
         <Title id="dashboard-title" grey="For the person who has to decide about a message.">The dashboard has five screens.</Title>
 
         <div className="pg-dash-grid">
-          <article className="pg-screen pg-screen-scan" data-rise="">
-            <div className="pg-ui">
-              <div className="pg-ui-main">
-                <p className="pg-ui-label">Message</p>
-                <MessageText m={roman} />
-              </div>
-              <div className="pg-ui-side">
-                <Verdict>{roman.verdict}</Verdict>
-                <Meter name="NLP Threat Score" value={roman.nlp_score} />
-                <Meter name="URL Risk Score" value={roman.url_score} />
-                <p className="pg-ui-row"><span>Language</span><span>{languageOf(roman)}</span></p>
-              </div>
-            </div>
-            <div className="pg-screen-text"><h3>Threat Scan</h3><p>Paste a message and its links. You get the verdict, both scores, the language and the words that pushed the score up, marked where they stand.</p></div>
-          </article>
-
-          <article className="pg-screen pg-screen-live" data-rise="">
-            <div className="pg-ui pg-ui-plain">
-              <ul className="pg-feed">
-                {samples.map((m) => (
-                  <li key={m.language}><Verdict>{m.verdict}</Verdict><span className="pg-feed-text" {...script(m.language)}>{short(defang(m.message), 74)}</span><span className="figure">{score(m.composite_score)}</span></li>
-                ))}
-              </ul>
-            </div>
-            <div className="pg-screen-text"><h3>Live Dashboard</h3><p>New scans appear on their own, wherever they came from. Above them stand the counts of the day.</p></div>
-          </article>
-
-          <article className="pg-screen pg-screen-config" data-rise="">
-            <div className="pg-ui pg-ui-plain">
-              {([["Call it Malicious above", sampleLimits.malicious], ["Call it Suspicious from", sampleLimits.suspicious], ["Weight of the wording", report.weights.words]] as const).map(([name, v]) => (
-                <div key={name} className="pg-knob"><p><span>{name}</span><span className="figure">{v}</span></p><span aria-hidden="true"><i style={{ insetInlineStart: `${v * 100}%` }} /></span></div>
-              ))}
-              <p className="pg-key" aria-label="A masked API key">sg_••••••••••••••••</p>
-            </div>
-            <div className="pg-screen-text"><h3>System Config</h3><p>Move the limits, change how much words and links count, show or replace the API key, and see how much you used.</p></div>
-          </article>
-
-          <article className="pg-screen pg-screen-log" data-rise="">
-            <div className="pg-ui pg-ui-plain">
-              <p className="pg-search">Search the messages</p>
-              <table className="pg-mini">
-                <caption className="visually-hidden">Four sample rows of the audit log</caption>
-                <thead><tr><th scope="col">Verdict</th><th scope="col">Language</th><th scope="col">Score</th></tr></thead>
-                <tbody>{samples.map((m) => <tr key={m.language}><td>{m.verdict}</td><td>{m.name}</td><td className="figure">{score(m.composite_score)}</td></tr>)}</tbody>
-              </table>
-            </div>
-            <div className="pg-screen-text"><h3>Audit Log</h3><p>Every scan of your organisation, 25 to a page. Search it, filter it by verdict, or download it as CSV.</p></div>
-          </article>
-
-          <article className="pg-screen pg-screen-lab" data-rise="">
-            <div className="pg-ui pg-ui-plain pg-lab">
-              <div>
-                <p className="pg-ui-label">Phishing caught, by language</p>
-                {languages.map(([k, v]) => <div key={k} className="pg-lab-bar"><span>{LANGUAGE_NAMES[k] ?? k}</span><i aria-hidden="true"><b data-grow="" style={{ inlineSize: `${v.recall * 100}%` }} /></i><span className="figure">{(v.recall * 100).toFixed(1)}%</span></div>)}
-              </div>
-              <div>
-                <p className="pg-ui-label">Still caught after a trick</p>
-                {caught !== undefined && <div className="pg-lab-bar"><span>No trick</span><i aria-hidden="true"><b data-grow="" style={{ inlineSize: `${caught * 100}%` }} /></i><span className="figure">{(caught * 100).toFixed(1)}%</span></div>}
-                {tricks.map((t) => <div key={t.name} className="pg-lab-bar"><span>{t.name}</span><i aria-hidden="true"><b data-grow="" style={{ inlineSize: `${t.messages.malicious * 100}%` }} /></i><span className="figure">{(t.messages.malicious * 100).toFixed(1)}%</span></div>)}
-              </div>
-            </div>
-            <div className="pg-screen-text"><h3>Model Lab</h3><p>The measured results of the models, and an Evasion Lab where you disguise a message yourself and watch the score change.</p></div>
-          </article>
+          {SCREENS.map(({ name, text, alt, picture, phone }) => (
+            <article key={name} className="pg-screen" data-rise="">
+              <picture className="pg-shot">
+                {phone && <source media="(max-width: 639px)" srcSet={phone.src} width={phone.width} height={phone.height} />}
+                <img src={picture.src} width={picture.width} height={picture.height} alt={alt} loading="lazy" decoding="async" />
+              </picture>
+              <div className="pg-screen-text"><h3>{name}</h3><p>{text}</p></div>
+            </article>
+          ))}
         </div>
-        <p className="note pg-dash-note">These pictures were drawn for this page, they are not screenshots. The messages come from public datasets. The Urdu, Roman Urdu and Arabic ones were converted from English. The scores are what release {sampleRelease} gave them.</p>
+        <p className="note pg-dash-note">These are pictures of the real screens, filled with four sample messages for this page. The messages come from public datasets. The Urdu, Roman Urdu and Arabic ones were converted from English. The scores are what release {sampleRelease} gave them.</p>
       </section>
 
       <section id="extension" className="pg-ext" aria-labelledby="extension-title">

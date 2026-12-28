@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   accountErrors, apiBase, cookieRules, detour, emailProblem, failureOf, failureText, isQuiet, linkFailureOf, mailLinkOf, orgInToken, orgOf, originOf,
@@ -19,11 +19,21 @@ test("only a real organisation id from app_metadata gives access", () => {
 test("a signed-out visitor sees the public site and the sign-in page only", () => {
   for (const path of ["/welcome", "/product", "/privacy", "/login", "/signup", "/intro-gate.js", "/auth/github", "/auth/callback", "/auth/confirm", "/auth/forgot", "/auth/reset", "/api/scan"]) assert.equal(detour(path, "signed-out"), null);
   assert.equal(detour("/", "signed-out"), "/welcome");
-  for (const path of ["/live", "/log", "/config", "/lab", "/no-access", "/nothing", "/authx", "/signup/x"]) assert.equal(detour(path, "signed-out"), "/login");
+  for (const path of ["/live", "/log", "/config", "/lab", "/no-access"]) assert.equal(detour(path, "signed-out"), "/login");
+});
+
+test("a wrong address reaches the not-found page, and no spelling of a dashboard page does", () => {
+  for (const path of ["/nope", "/authx", "/signup/x", "/robots.txt", "/logs", "/live-old"]) for (const visitor of ["signed-out", "guest", "operator"] as const) assert.equal(detour(path, visitor), null, path);
+  const pages = readdirSync(new URL("../app/(desk)", import.meta.url), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `/${e.name}`);
+  assert.ok(pages.length > 3);
+  for (const page of pages) for (const path of [page, `${page}/x`, `${page}.rsc`, page.toUpperCase(), page.replace("l", "%6c").replace("c", "%63"), `/${page}`, `${page};a`]) {
+    assert.equal(detour(path, "signed-out"), "/login", path);
+    assert.equal(detour(path, "guest"), "/no-access", path);
+  }
 });
 
 test("an account without an organisation never reaches the dashboard", () => {
-  for (const path of ["/", "/live", "/log", "/config", "/lab", "/login", "/signup", "/nothing"]) assert.equal(detour(path, "guest"), "/no-access");
+  for (const path of ["/", "/live", "/log", "/config", "/lab", "/login", "/signup"]) assert.equal(detour(path, "guest"), "/no-access");
   for (const path of ["/no-access", "/welcome", "/product", "/auth/callback", "/auth/reset", "/api/scan"]) assert.equal(detour(path, "guest"), null);
 });
 

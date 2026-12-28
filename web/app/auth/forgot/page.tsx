@@ -8,7 +8,7 @@ export const viewport: Viewport = { themeColor: "#FFFFFF" };
 export default function Forgot() {
   return (
     <AuthFrame view="corner">
-      <ForgotForm title={<AuthTitle more="Enter your address and a link to choose a new one is sent there.">Reset your password</AuthTitle>} />
+      <ForgotForm title={<AuthTitle more="Enter your email. We send you a link to choose a new password.">Reset your password</AuthTitle>} />
     </AuthFrame>
   );
 }

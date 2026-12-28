@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Page, Table, Title } from "@/components/site/page-parts";
 import { Crop } from "@/components/site/pages/crop";
-import { linkOf } from "@/components/site/pages/fragments";
+import { Breakable, linkOf } from "@/components/site/pages/fragments";
 import { withLink } from "@/components/site/pages/data";
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export default function Security() {
       <section className="site-wrap pg-s-link">
         <Title grey="No visit, no lookup, no redirect, no preview, anywhere in the system.">A link is read as text.</Title>
         <figure data-rise="">
-          <p className="pg-anatomy" dir="ltr"><span>{scheme}</span><span>{host}</span><span>{rest}</span></p>
+          <p className="pg-anatomy" dir="ltr"><span>{scheme}</span><span>{host}</span><span><Breakable link={rest} /></span></p>
           <figcaption>
             <dl>
               <div><dt>{scheme}</dt><dd>Written with xx, so no program turns it into a link.</dd></div>
@@ -53,7 +53,7 @@ export default function Security() {
               ["Has this caller guessed too often?", "After 20 wrong keys in a minute, the next try has to wait."],
               ["Is the key real?", "A replaced key stops working at once."],
               ["Is the key within its limit?", "60 scans a minute for each key."],
-              ["Is the message within its limits?", "1 to 50,000 characters, at most 20 links of up to 2,048 characters."],
+              ["Is the message within its limits?", "1 to 50,000 characters. A separate list of links can have at most 20 entries of 2,048 characters. Of the links inside the message, the first 20 are read."],
               ["Is there a free place?", "One server scans two messages at once. Others wait up to ten seconds, then get a clear error."],
               ["Did every model answer?", "Each has five seconds. If one is missing, slow or broken, there is no verdict."],
               ["Is the result stored?", "A verdict that is not in the log is never given."],

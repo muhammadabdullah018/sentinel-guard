@@ -31,7 +31,7 @@ export function MetalStage({ className }: { className?: string }) {
     const box = host.current!;
     let metal: Metal | null = null, canvas: HTMLCanvasElement | null = null;
     let run = 0, live = false, seen = true, frame = 0, before = 0, ratio = 1;
-    let poseAt: ((u: number) => Pose) | null = null, now: Pose | null = null;
+    let poseAt: ((u: number, whole: boolean) => Pose) | null = null, now: Pose | null = null;
     let wantX = 0, wantY = 0, nudgeX = 0, nudgeY = 0, slow = 0, frames = 0;
     const undo: (() => void)[] = [];
     const listen = (target: EventTarget, type: string, heard: (e: never) => void) => {
@@ -46,8 +46,9 @@ export function MetalStage({ className }: { className?: string }) {
       if (!metal || !poseAt || !now) return;
       const ms = before ? time - before : 16;
       before = time;
-      const k = 1 - Math.exp((-Math.min(ms, 60) / 1000) * SETTLE), goal = poseAt(link.at());
+      const k = 1 - Math.exp((-Math.min(ms, 60) / 1000) * SETTLE), goal = poseAt(link.at(), link.whole());
       let far = 0;
+      now.page = goal.page; // it moves with the page, so it may not lag behind it
       for (const key of Object.keys(goal) as (keyof Pose)[]) {
         const d = goal[key] - now[key], close = key === "az" || key === "el" ? 0.02 : 0.0004;
         if (Math.abs(d) < close) now[key] = goal[key]; else { now[key] += d * k; far = 1; }
@@ -96,14 +97,16 @@ export function MetalStage({ className }: { className?: string }) {
       canvas = document.createElement("canvas");
       canvas.className = "metal-canvas";
       box.append(canvas);
-      metal = three.createMetal(canvas);
+      const made = await three.createMetal(canvas, document.querySelector<HTMLElement>(".paper")!);
+      if (mine !== run) return made.dispose();
+      metal = made;
       poseAt = poses.poseAt;
       ratio = power === "weak" ? 1 : 1.5;
       const lost = canvas;
       lost.addEventListener("webglcontextlost", () => { if (canvas === lost) stop(); }); // the still takes over again
       await metal.ready();
       if (mine !== run || !metal || !canvas) return;
-      now = poseAt(link.at());
+      now = poseAt(link.at(), link.whole());
       size();
       live = true;
       box.dataset.live = "";
@@ -117,7 +120,7 @@ export function MetalStage({ className }: { className?: string }) {
       const watch = new ResizeObserver(size);
       watch.observe(canvas);
       const view = new IntersectionObserver(([e]) => {
-        if (e.isIntersecting && !seen && poseAt) now = poseAt(link.at()); // do not replay what was scrolled past
+        if (e.isIntersecting && !seen && poseAt) now = poseAt(link.at(), link.whole()); // do not replay what was scrolled past
         seen = e.isIntersecting;
         wake();
       });
@@ -134,12 +137,20 @@ export function MetalStage({ className }: { className?: string }) {
     const room = matchMedia(ROOM);
     const begin = () => { if (room.matches) start().catch(stop); };
     const change = () => { stop(); begin(); };
+    // Not before the opening has left: building the scene would make its drawing stutter.
     const late = "requestIdleCallback" in window;
-    const idle = late ? requestIdleCallback(begin, { timeout: 2000 }) : setTimeout(begin, 400);
+    let idle = 0;
+    const wait = () => {
+      if (document.querySelector(".opening")) idle = window.setTimeout(wait, 100);
+      else { idle = 0; if (late) idleRun = requestIdleCallback(begin, { timeout: 1500 }); else idle = window.setTimeout(begin, 200); }
+    };
+    let idleRun = 0;
+    wait();
     room.addEventListener("change", change);
 
     return () => {
-      if (late) cancelIdleCallback(idle as number); else clearTimeout(idle);
+      clearTimeout(idle);
+      if (late) cancelIdleCallback(idleRun);
       room.removeEventListener("change", change);
       stop();
     };

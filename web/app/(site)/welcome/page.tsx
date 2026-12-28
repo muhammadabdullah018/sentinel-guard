@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { BreakIt } from "@/components/site/story-break";
 import { HiddenCheck } from "@/components/site/hidden-check";
 import { Marquee } from "@/components/site/marquee";
@@ -18,8 +19,14 @@ export const metadata: Metadata = {
 
 type Sample = (typeof exhibits.messages)[number];
 
-// The file keeps four decimals, so two decimal places of a percentage are exact, never rounded.
-const certain = (v: number) => `${Number((v * 100).toFixed(2))}% certain`;
+// The file keeps four decimals, so 1 and 0.9999 there may be a little less in truth. No model is ever 100% certain.
+const certain = (v: number) => (v >= 0.9999 ? "over 99.9% certain" : `${Number((v * 100).toFixed(2))}% certain`);
+const score = (v: number) => (v >= 0.9999 ? "over 0.999" : v.toFixed(4));
+
+const lower = (s: string) => s[0].toLowerCase() + s.slice(1);
+
+/** A defanged link may break after a slash and before its # part, not inside a word. */
+const pieces = (link: string) => link.split(/(?<=\/)(?!\/)|(?=#)/);
 
 /** The full stop of a heading: a drawn circle, so the travelling dot can land on it exactly. */
 function Stop({ dot }: { dot?: string }) {
@@ -36,7 +43,9 @@ export default function Home() {
   // Our own addition, said so in the text: three zero-width spaces, the way attackers hide them. glow() then finds them.
   const planted = english.message.replace("Sorry", "Sor\u200bry").replace("Banking", "Ban\u200bking").replace("transactions", "trans\u200bactions");
   const words = readable(english.message, english.indicators.text);
-  const reasons = english.indicators.url.map((u) => LINK_REASONS[u] ?? u);
+  const link = linksIn(english.message)[0];
+  // The model can weigh that something is missing. Said so, or the reader looks for digits that are not there.
+  const reasons = english.indicators.url.map((u) => lower(LINK_REASONS[u] ?? u) + (u === "digit_ratio" && !/\d/.test(link) ? " (none here)" : ""));
   const worst = site.robustness && site.robustness.worst_drop > 0.1
     ? Object.values(site.robustness.tricks).find((t) => t.messages_drop === site.robustness!.worst_drop) : undefined;
   let mark = 0;
@@ -82,14 +91,18 @@ export default function Home() {
               </div>
               <div className="paper">
                 <p lang="en" className="paper-text">
+                  {/* One span for each part that cannot break: the metal scene copies the letter span by span. */}
                   {defang(planted).split(" ").map((w, i) => (
-                    <span key={i}>
-                      {glow(w).some((p) => p.kind) ? (
-                        <span className="paper-word">
-                          {glow(w).map((p, j) => (p.kind === "hidden" ? <i key={j} className="hid" data-dot={`mark-${++mark}`} role="img" aria-label="hidden character" /> : p.text))}
-                        </span>
-                      ) : w}{" "}
-                    </span>
+                    <Fragment key={i}>
+                      {pieces(w).map((part, j) => (
+                        <Fragment key={j}>
+                          {j > 0 && <wbr />}
+                          <span className={glow(part).some((p) => p.kind) ? "paper-word" : undefined}>
+                            {glow(part).map((p, k) => (p.kind === "hidden" ? <i key={k} className="hid" data-dot={`mark-${++mark}`} role="img" aria-label="hidden character" /> : p.text))}
+                          </span>
+                        </Fragment>
+                      ))}{" "}
+                    </Fragment>
                   ))}
                 </p>
                 <p className="paper-found">{mark} hidden characters found and removed.</p>
@@ -124,8 +137,8 @@ export default function Home() {
                   </li>
                   <li className="find">
                     <h3><i className="point" data-dot="check-2" aria-hidden="true" />Link <b className="figure">{english.url_score!.toFixed(4)}</b></h3>
-                    <p className="find-link">{defangLink(linksIn(english.message)[0])}</p>
-                    <p>{reasons.join(". ")}.</p>
+                    <p className="find-link">{pieces(defangLink(link)).map((p, i) => <Fragment key={i}>{i > 0 && <wbr />}{p}</Fragment>)}</p>
+                    <p>What the link model weighed most: {reasons.slice(0, -1).join(", ")} and {reasons.at(-1)}.</p>
                   </li>
                 </ul>
                 <p className="join">{share(exhibits.thresholds.w_nlp)} words, {share(exhibits.thresholds.w_url)} link <b className="figure">{english.composite_score.toFixed(4)}</b></p>
@@ -138,7 +151,7 @@ export default function Home() {
               <div className="scene-copy">
                 <h2 id="verdict-title" className="title">One answer. <span>The scores and the reasons stay beside it, so you can disagree.</span></h2>
               </div>
-              <Verdict sample={english} words={words} reasons={reasons} line={line} />
+              <Verdict sample={english} words={words} line={line} />
             </div>
           </section>
         </div>
@@ -157,12 +170,12 @@ export default function Home() {
                 <div className="lang-facts">
                   <h3><i className="point" data-dot={`lang-${s.language}`} aria-hidden="true" />{s.name}</h3>
                   <p>Recognised, {certain(s.language_confidence)}.</p>
-                  <p>{s.verdict}, <span className="figure">{s.composite_score.toFixed(4)}</span></p>
+                  <p>{s.verdict}, <span className="figure">{score(s.composite_score)}</span></p>
                 </div>
               </article>
             );
           })}
-          <p className="note" data-reveal>Test messages kept out of training, scored by {exhibits.scored_with.nlp_model_version}. The words that counted most are marked. Our Urdu and Arabic messages are machine translations.</p>
+          <p className="note" data-reveal>Test messages kept out of training, scored by {exhibits.scored_with.nlp_model_version}. The words that counted most are marked. Our Urdu and Arabic messages are machine translations, and the Roman Urdu was converted from the Urdu.</p>
         </div>
       </section>
 
@@ -171,7 +184,7 @@ export default function Home() {
           <div className="broken-copy">
             <h2 id="broken-title" className="title" data-reveal>If a check breaks, there is no verdict<Stop dot="broken" /> <span>A failure is never shown as Safe.</span></h2>
             <p data-reveal>Each model has five seconds to answer. If one fails, the slot closes and you get an error, not a guess. Switch a check off and see.</p>
-            <Link href="/security" className="link" data-reveal>How it handles hostile messages</Link>
+            <Link href="/security" className="link link-line" data-reveal>How it handles hostile messages</Link>
           </div>
           <BreakIt verdict={english.verdict} score={english.composite_score.toFixed(4)} />
         </div>
@@ -202,7 +215,7 @@ export default function Home() {
                 <i className="point" data-dot="missed" aria-hidden="true" /> <strong>One target missed.</strong> Disguising a scam may cost at most 10 points of what we catch. {worst.name} costs {(worst.messages_drop * 100).toFixed(1)}: we then catch {pct(worst.messages.malicious)}.
               </p>
             )}
-            <Link href="/research" className="link" data-reveal>All results and their limits</Link>
+            <Link href="/research" className="link link-line" data-reveal>All results and their limits</Link>
           </div>
         </section>
       )}
@@ -220,10 +233,8 @@ export default function Home() {
 
       <section className="try" aria-labelledby="try-title">
         <div className="site-wrap try-in">
-          <div data-reveal>
-            <h2 id="try-title" className="title">Look for yourself<Stop dot="try" /> <span>Paste any message. What it hides lights up as you type.</span></h2>
-            <p>This part runs in your browser. Nothing you type here is sent anywhere.</p>
-          </div>
+          <h2 id="try-title" className="title" data-reveal>Look for yourself<Stop dot="try" /> <span>Paste any message. What it hides lights up as you type.</span></h2>
+          <p className="try-note" data-reveal>This part runs in your browser. Nothing you type here is sent anywhere.</p>
           <HiddenCheck />
         </div>
       </section>
@@ -231,7 +242,7 @@ export default function Home() {
       <section className="close" data-chapter="close" aria-labelledby="close-title">
         <MetalStill view="end" className="close-still" sizes="(min-width: 900px) 50vw, 90vw" />
         <div className="site-wrap close-in">
-          <h2 id="close-title" className="title-hero">Check the next one<Stop dot="close" /> <span>Free to try, as a university project.</span></h2>
+          <h2 id="close-title" className="title-hero">Check the next one<Stop dot="close" /> <span>Free, as a university project. The team approves each new account by hand.</span></h2>
           <Link href="/signup" className="btn btn-solid">Create account</Link>
         </div>
       </section>
@@ -251,7 +262,7 @@ function Lit({ sample }: { sample: Sample }) {
   );
 }
 
-function Verdict({ sample, words, reasons, line }: { sample: Sample; words: string[]; reasons: string[]; line: number }) {
+function Verdict({ sample, words, line }: { sample: Sample; words: string[]; line: number }) {
   const at = (v: number) => ({ "--at": v }) as React.CSSProperties;
   return (
     <div className="window">
@@ -267,10 +278,10 @@ function Verdict({ sample, words, reasons, line }: { sample: Sample; words: stri
         <div><dt>Link</dt><dd className="figure">{sample.url_score?.toFixed(4) ?? "No link"}</dd></div>
       </dl>
       <ul className="window-reasons">
-        <li>“{words[0]}”</li>
-        <li>{reasons[0]}</li>
+        {/* The first phrase overlaps the second, so the two that can stand alone are shown. */}
+        {words.slice(1).map((w) => <li key={w}>“{w}”</li>)}
       </ul>
-      <p className="note">Above {line} is Malicious. Scored by {exhibits.scored_with.nlp_model_version} and {exhibits.scored_with.url_model_version}.</p>
+      <p className="note">Malicious starts at {line}. This message scored {sample.composite_score.toFixed(4)}. Scored by {exhibits.scored_with.nlp_model_version} and {exhibits.scored_with.url_model_version}.</p>
     </div>
   );
 }

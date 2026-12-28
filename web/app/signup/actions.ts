@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { configured, serverSupabase } from "@/lib/server";
-import { accountErrors, emailProblem, isQuiet, originOf, passwordProblem, type FormState } from "../auth/rules";
+import { accountErrors, emailProblem, isQuiet, originOf, passwordProblem, UNSET, type FormState } from "../auth/rules";
 
 /** Answers "sent" for a new address and for a known one, so nobody can test who has an account. */
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
@@ -11,7 +11,8 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const errors = { email: emailProblem(email), password: passwordProblem(password, email) };
   if (errors.email || errors.password) return { email, errors };
   const origin = originOf((await headers()).get("host"));
-  if (!configured || !origin) return { email, errors: accountErrors({}) };
+  if (!configured) return { email, errors: { form: UNSET } };
+  if (!origin) return { email, errors: accountErrors({}) };
   const { data, error } = await (await serverSupabase()).auth.signUp({
     email, password, options: { emailRedirectTo: `${origin}/auth/confirm` },
   });

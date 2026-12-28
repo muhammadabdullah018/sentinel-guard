@@ -11,7 +11,7 @@ export function MetalStill({ view, className, priority, sizes }: { view: StillVi
   const [width, height] = VIEWS[view];
   return (
     <picture className={className ? `metal-still ${className}` : "metal-still"} data-view={view}>
-      {view === "hero" && <source media="(max-width: 699px)" srcSet="/metal/hero-tall.webp" width={900} height={1000} />}
+      {view === "hero" && <source media="(max-width: 899px)" srcSet="/metal/hero-tall.webp" width={900} height={1000} />}
       <img
         src={`/metal/${view}.webp`} width={width} height={height} sizes={sizes} alt="" decoding="async"
         loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined}

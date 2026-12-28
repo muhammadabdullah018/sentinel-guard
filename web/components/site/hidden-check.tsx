@@ -34,7 +34,7 @@ export function HiddenCheck() {
         <span role="status">
           {count(hidden, "hidden character", "hidden characters")}, {count(lookAlike, "borrowed letter", "borrowed letters")}, {count(linksIn(text).length, "link", "links")} made safe to read.
         </span>
-        <button type="button" onClick={() => setText(text ? "" : EXAMPLE)}>{text ? "Clear" : "Show the example"}</button>
+        <button type="button" className="check-clear" onClick={() => setText(text ? "" : EXAMPLE)}>{text ? "Clear" : "Show the example"}</button>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import {
-  BackSide, CanvasTexture, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial,
-  MeshPhysicalMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial,
-  SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer,
+  CanvasTexture, CubeTexture, DataTexture, DataUtils, DoubleSide, Euler, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter,
+  Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, RepeatWrapping, RGBAFormat,
+  Scene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
 import { MARK_PATH } from "../mark";
 import { bar, slotLine } from "./shape";
@@ -12,47 +12,61 @@ const PLUG_PATH = "M25.5 100V44.6A4.5 4.5 0 0 1 30 40.1H36.2A4.5 4.5 0 0 1 40.6 
 // The sheet stands in the middle of the slot and leans with it.
 const LEAN = Math.atan2(8, 56), MID = { x: -0.232, y: -0.2 };
 
-/** A photo studio written as one function of direction: a bright grey room, white strip lights, black flags for contrast. */
-function studio(renderer: WebGLRenderer) {
-  const material = new ShaderMaterial({
-    side: BackSide, depthWrite: false,
-    vertexShader: "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec3 d;
-      float box(vec3 n,vec3 c,vec3 up,vec2 size,float soft){
-        c=normalize(c);vec3 u=normalize(cross(up,c)),v=cross(c,u);float k=dot(n,c);if(k<=0.)return 0.;
-        vec2 p=abs(vec2(dot(n,u),dot(n,v))/k);
-        return (1.-smoothstep(size.x-soft,size.x+soft,p.x))*(1.-smoothstep(size.y-soft,size.y+soft,p.y));
-      }
-      // A light that runs along the bar, at an angle around it: 90 is straight above, 0 is the right side.
-      float strip(vec3 n,float deg,float width,float soft){float a=radians(deg);return box(n,vec3(cos(a),sin(a),.05),vec3(0,0,1),vec2(width,6.),soft);}
-      void main(){vec3 n=normalize(d);
-        float l=mix(.66,.9,smoothstep(-.9,.9,n.y))-.1*smoothstep(-.2,1.,-n.z);
-        l+=1.05*box(n,vec3(-.78,-.12,.5),vec3(.2,1,0),vec2(.12,.6),.2);
-        l=mix(l,.34,strip(n,121.,.1,.08));
-        l=mix(l,1.9,strip(n,84.,.3,.1));
-        l=mix(l,.42,strip(n,43.,.13,.12));
-        l=mix(l,1.5,strip(n,14.,.09,.06));
-        l=mix(l,.46,strip(n,-56.,.3,.3));
-        gl_FragColor=vec4(vec3(l),1.);}`,
-  });
-  const room = new Scene(), ball = new SphereGeometry(10, 48, 32);
-  room.add(new Mesh(ball, material));
-  const maker = new PMREMGenerator(renderer);
-  const target = maker.fromScene(room, 0);
-  maker.dispose(); ball.dispose(); material.dispose();
-  return target;
+/** The baked light: a cube of `size` with its rougher and rougher copies. A byte is the square root of the brightness, at most `brightest`. */
+export const STUDIO = { size: 256, levels: 6, height: 504, brightest: 2.2 };
+
+/** Where each face of each level lies in the picture: a row of six faces per level, the largest first. */
+export function* tiles() {
+  for (let level = 0, top = 0; level < STUDIO.levels; level++) {
+    const size = STUDIO.size >> level;
+    for (let face = 0; face < 6; face++) yield { level, face, size, left: face * size, top };
+    top += size;
+  }
 }
 
+/** The studio the metal reflects, from a picture made by studio.ts. */
+async function studio() {
+  const file = await fetch("/metal/studio.webp");
+  if (!file.ok) throw new Error("no studio light");
+  const picture = await createImageBitmap(await file.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true })!;
+  c.width = picture.width; c.height = picture.height;
+  g.drawImage(picture, 0, 0);
+  picture.close();
+  const one = DataUtils.toHalfFloat(1), steps = Array.from({ length: 256 }, (_, i) => DataUtils.toHalfFloat((i / 255) ** 2 * STUDIO.brightest));
+  const levels: DataTexture[][] = [];
+  for (const { level, size, left, top } of tiles()) {
+    const seen = g.getImageData(left, top, size, size).data, light = new Uint16Array(seen.length);
+    for (let i = 0; i < light.length; i += 4) { light[i] = light[i + 1] = light[i + 2] = steps[seen[i]]; light[i + 3] = one; }
+    (levels[level] ??= []).push(new DataTexture(light, size, size, RGBAFormat, HalfFloatType));
+  }
+  // three takes the number of extra levels as the roughest one, which leaves room for one more. It is never read.
+  levels.push(levels[STUDIO.levels - 1].map((t) => new DataTexture(t.image.data!.slice(0, 64), 4, 4, RGBAFormat, HalfFloatType)));
+  const map = new CubeTexture();
+  map.format = RGBAFormat; map.type = HalfFloatType;
+  map.image = levels[0];
+  map.mipmaps = levels.slice(1).map((image) => ({ image })) as never;
+  map.generateMipmaps = false; map.minFilter = LinearMipmapLinearFilter; map.magFilter = LinearFilter;
+  map.isPMREMTexture = true; // it is filtered already
+  map.needsUpdate = true;
+  return map;
+}
+
+/** Lets the page answer the reader between two steps of the start. */
+const breathe = () => new Promise<void>((go) => { setTimeout(go); });
+
 /** Brush lines: thousands of short scratches along the length, made once with a fixed seed so the stills and the live scene agree. */
-function brush() {
+async function brush() {
   const n = 512, data = new Uint8Array(n * n * 4), v = new Float32Array(n * n).fill(0.5);
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let x = 0; x < n; x++) { const base = (rnd() - 0.5) * 0.12; for (let y = 0; y < n; y++) v[y * n + x] += base; }
   for (let i = 0; i < 9000; i++) {
+    if (i % 1000 === 0) await breathe();
     const x = (rnd() * n) | 0, y = (rnd() * n) | 0, len = 30 + rnd() * 300, amount = (rnd() - 0.5) * 0.3;
     for (let j = 0; j < len; j++) v[((y + j) % n) * n + x] += amount * Math.sin((Math.PI * j) / len);
   }
+  await breathe();
   for (let i = 0; i < n * n; i++) { const c = Math.max(0, Math.min(255, v[i] * 255)); data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = c; data[i * 4 + 3] = 255; }
   const map = new DataTexture(data, n, n);
   map.wrapS = map.wrapT = RepeatWrapping;
@@ -82,28 +96,55 @@ function aluminium(brushed: DataTexture) {
   return metal;
 }
 
-/** The message as a sheet of paper: grey bars for lines, one orange mark. No real words, the page shows those. */
-function paper() {
+/**
+ * The message as a sheet of paper: the letter of the page, drawn with the same words in the same places, and its marks.
+ * shortcut: drawn once, so after a change of the window width its lines keep their old breaks. Draw it again in resize() if that is ever seen.
+ */
+function paper(letter: HTMLElement) {
+  const w = letter.offsetWidth, h = letter.offsetHeight, k = Math.min(2, 2048 / Math.max(w, h));
   const c = document.createElement("canvas");
-  c.width = 1024; c.height = 512;
+  c.width = w * k; c.height = h * k;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#fff"; g.fillRect(0, 0, 1024, 512);
-  g.fillStyle = "#0c0d0e"; g.fillRect(64, 64, 300, 22);
-  g.fillStyle = "#c9cbcf";
-  [[820], [880], [520, 300], [790], [640]].forEach((parts, i) => { let x = 64; for (const w of parts) { g.fillRect(x, 150 + i * 58, w, 14); x += w + 40; } });
-  g.fillStyle = "#ff4b12"; g.beginPath(); g.arc(604, 273, 11, 0, 7); g.fill();
+  g.scale(k, k);
+  g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = getComputedStyle(letter).borderTopColor; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+  g.textBaseline = "middle";
+  // The page turns its letter while it arrives. It is measured flat, and turned back before anything is painted.
+  const turned = letter.style.transform;
+  letter.style.transform = "none";
+  const at = letter.getBoundingClientRect(), range = document.createRange(), texts = document.createTreeWalker(letter, NodeFilter.SHOW_TEXT);
+  for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+    const type = getComputedStyle(node.parentElement!), text = node.textContent!;
+    g.fillStyle = type.color; g.font = `${type.fontWeight} ${type.fontSize} ${type.fontFamily}`;
+    for (const word of text.matchAll(/\S+/g)) {
+      // One piece per line, in case the word is broken.
+      let from = word.index, line: DOMRect | null = null;
+      const end = from + word[0].length;
+      for (let i = from; i <= end; i++) {
+        range.setStart(node, Math.min(i, end - 1)); range.setEnd(node, Math.min(i + 1, end));
+        const box = range.getBoundingClientRect();
+        if (line && (i === end || box.top > line.top + 4)) { g.fillText(text.slice(from, i), line.left - at.left, (line.top + line.bottom) / 2 - at.top); from = i; line = null; }
+        line ??= box;
+      }
+    }
+  }
+  g.fillStyle = "#ff4b12";
+  letter.querySelectorAll(".hid").forEach((mark) => { const m = mark.getBoundingClientRect(); g.fillRect((m.left + m.right) / 2 - at.left - 1, m.top - at.top, 2, m.height); });
+  letter.style.transform = turned;
   const map = new CanvasTexture(c);
   map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
-  return map;
+  return { map, wide: w / h };
 }
 
-export function createMetal(canvas: HTMLCanvasElement) {
+/** Made in short steps, so that the page never stops answering. `letter` is the page's own message, for the sheet. */
+export async function createMetal(canvas: HTMLCanvasElement, letter: HTMLElement) {
+  const light = await studio(), brushed = await brush(), metal = aluminium(brushed);
+  await breathe();
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.toneMapping = NeutralToneMapping;
-  const scene = new Scene(), camera = new PerspectiveCamera(), light = studio(renderer);
-  scene.environment = light.texture;
-
-  const brushed = brush(), metal = aluminium(brushed);
+  const scene = new Scene(), camera = new PerspectiveCamera();
+  scene.environment = light;
+  await breathe();
   const whole = bar(MARK_PATH), slice = bar(MARK_PATH), plug = bar(PLUG_PATH, { bevel: 0.008, fillet: 0.006 });
   const line = slotLine(MARK_PATH, 0.012, 0.003);
   const body = new Mesh(whole.geo, metal), stopper = new Mesh(plug.geo, metal);
@@ -114,9 +155,12 @@ export function createMetal(canvas: HTMLCanvasElement) {
     g.add(new Mesh(slice.geo, metal), glow);
     return { g, ember, glow };
   });
-  const print = paper(), sheetShape = new PlaneGeometry(0.9, 0.5), sheetInk = new MeshBasicMaterial({ map: print, transparent: true, side: DoubleSide, toneMapped: false });
+  await document.fonts.ready;
+  const { map: print, wide } = paper(letter), size = { x: 0.5 * wide, y: 0.5 }, sheetShape = new PlaneGeometry(size.x, size.y), sheetInk = new MeshBasicMaterial({ map: print, transparent: true, side: DoubleSide, toneMapped: false });
   const sheet = new Mesh(sheetShape, sheetInk);
-  sheet.rotation.set(0, Math.PI / 2, LEAN, "ZYX");
+  const inSlot = new Matrix4().makeRotationFromEuler(new Euler(0, Math.PI / 2, LEAN, "ZYX")), onPage = new Matrix4();
+  const right = new Vector3(), up = new Vector3(), back = new Vector3(), edgeX = new Vector3(), edgeY = new Vector3();
+  sheet.matrixAutoUpdate = false;
   scene.add(body, stopper, sheet, ...slices.map((s) => s.g));
   scene.traverse((o) => { o.frustumCulled = false; });
 
@@ -137,16 +181,32 @@ export function createMetal(canvas: HTMLCanvasElement) {
     stopper.visible = p.plug > 0.001;
     if (stopper.visible) { plug.stretch(p.len); stopper.position.set(-0.08 * (1 - p.plug), -1.05 * (1 - p.plug), 0); }
     sheet.visible = p.paper > 0.01; sheetInk.opacity = p.paper;
-    sheet.position.set(MID.x, MID.y, p.sheet);
 
     const az = (p.az + nudgeX) * Math.PI / 180, el = (p.el + nudgeY) * Math.PI / 180;
     look.set(p.tx, p.ty, p.tz);
     camera.position.set(look.x + Math.sin(az) * Math.cos(el) * p.dist, look.y + Math.sin(el) * p.dist, look.z + Math.cos(az) * Math.cos(el) * p.dist);
     camera.lookAt(look);
     camera.rotateZ(p.roll * Math.PI / 180);
-    const aspect = width / height, fit = Math.min(1, aspect / 1.6), near = 0.2, f = 2 * p.size * p.dist;
+    const aspect = width / height, fit = Math.min(1, aspect / 1.6);
+    if (sheet.visible) {
+      sheet.matrix.copy(inSlot).setPosition(MID.x, MID.y, p.sheet);
+      if (p.loose > 0) {
+        // Exactly over the letter on the page, wherever that is at this moment, then turning into the slot.
+        const unit = p.size * fit * height, page = new DOMMatrix(getComputedStyle(letter).transform), box = letter.getBoundingClientRect(), stage = canvas.getBoundingClientRect();
+        const wide = letter.offsetWidth / unit / size.x, tall = letter.offsetHeight / unit / size.y;
+        const x = (box.left + box.right) / 2 - stage.left - width / 2, y = (box.top + box.bottom) / 2 - stage.top - height / 2;
+        camera.updateMatrix();
+        camera.matrix.extractBasis(right, up, back);
+        edgeX.copy(right).multiplyScalar(page.a * wide).addScaledVector(up, -page.b * wide);
+        edgeY.copy(right).multiplyScalar(-page.c * tall).addScaledVector(up, page.d * tall);
+        look.addScaledVector(right, (x - (p.ax * width) / 2) / unit - p.ox / p.size).addScaledVector(up, (-y - (p.ay / 2 + p.page) * height) / unit - p.oy / p.size);
+        onPage.makeBasis(edgeX, edgeY, back).setPosition(look);
+        sheet.matrix.elements.forEach((e, i, all) => { all[i] = e + (onPage.elements[i] - e) * p.loose; });
+      }
+    }
+    const near = 0.2, f = 2 * p.size * p.dist;
     camera.projectionMatrix.makePerspective(-near * aspect / f, near * aspect / f, near / f, -near / f, near, 60);
-    place.set(fit, 0, 0, p.ax + (p.ox * fit * 2) / aspect, 0, fit, 0, p.ay + p.oy * fit * 2, 0, 0, 1, 0, 0, 0, 0, 1);
+    place.set(fit, 0, 0, p.ax + (p.ox * fit * 2) / aspect, 0, fit, 0, p.ay + (p.oy * fit + p.page) * 2, 0, 0, 1, 0, 0, 0, 0, 1);
     camera.projectionMatrix.premultiply(place);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
@@ -173,4 +233,4 @@ export function createMetal(canvas: HTMLCanvasElement) {
     },
   };
 }
-export type Metal = ReturnType<typeof createMetal>;
+export type Metal = Awaited<ReturnType<typeof createMetal>>;

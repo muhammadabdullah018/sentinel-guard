@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { configured, serverSupabase } from "@/lib/server";
-import { accountErrors, emailProblem, isQuiet, originOf, passwordProblem, type FormState } from "./rules";
+import { accountErrors, emailProblem, isQuiet, originOf, passwordProblem, UNSET, type FormState } from "./rules";
 
 /** Asks for a link to choose a new password. The answer never says whether the address has an account. */
 export async function forgot(_: FormState, form: FormData): Promise<FormState> {
@@ -10,7 +10,8 @@ export async function forgot(_: FormState, form: FormData): Promise<FormState> {
   const problem = emailProblem(email);
   if (problem) return { email, errors: { email: problem } };
   const origin = originOf((await headers()).get("host"));
-  if (!configured || !origin) return { email, errors: accountErrors({}) };
+  if (!configured) return { email, errors: { form: UNSET } };
+  if (!origin) return { email, errors: accountErrors({}) };
   const { error } = await (await serverSupabase()).auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/confirm` });
   if (error && !isQuiet(error)) return { email, errors: accountErrors(error) };
   if (error) console.warn(`password reset: no email was sent (${error.code})`); // never the address

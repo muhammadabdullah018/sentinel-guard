@@ -24,6 +24,11 @@ const PUBLIC = new Set(["/welcome", "/how-it-works", "/product", "/security", "/
 /** "guest" is signed in, but the project owner has not given the account an organisation. */
 export type Visitor = "signed-out" | "guest" | "operator";
 
+/** The dashboard pages. A test compares this list with the folders of app/(desk). */
+const DESK = /^\/(config|lab|live|log)(?![\w-])/i;
+/** No page of ours, so the "not found" page answers. An address with any unusual sign is treated as a dashboard page. */
+const nowhere = (path: string) => /^(\/[\w.-]+)+$/.test(path) && !DESK.test(path) && path !== "/no-access";
+
 /** Open to signed-out visitors only: someone with an account has no use for them. */
 const ENTRY = new Set(["/login", "/signup"]);
 
@@ -31,6 +36,7 @@ const ENTRY = new Set(["/login", "/signup"]);
 export function detour(path: string, visitor: Visitor): string | null {
   // /api answers 401 and 403 by itself.
   if (PUBLIC.has(path) || path.startsWith("/auth/") || path.startsWith("/api/")) return null;
+  if (!ENTRY.has(path) && nowhere(path)) return null;
   if (visitor === "operator") return ENTRY.has(path) || path === "/no-access" ? "/" : null;
   if (visitor === "guest") return path === "/no-access" ? null : "/no-access";
   if (ENTRY.has(path)) return null;
@@ -88,7 +94,7 @@ export const mailLinkOf = (type: string | null): MailLink | null =>
 export const linkFailureOf = (status: number | undefined): Failure => (status && status < 500 ? "link_expired" : "link_failed");
 
 /** May a visitor make an account? "hosted" means this sign-in service is the local stand-in, which has no settings address. */
-export type SignUpState = "open" | "closed" | "hosted" | "unknown";
+export type SignUpState = "open" | "closed" | "hosted" | "unknown" | "unset";
 export function signUpStateOf(answer: { status: number; settings?: { disable_signup?: unknown; external?: { email?: unknown } } } | null): SignUpState {
   if (answer?.status === 404) return "hosted";
   if (answer?.status !== 200 || typeof answer.settings?.disable_signup !== "boolean") return "unknown";
@@ -126,6 +132,9 @@ export function passwordHint(password: string, email = ""): string {
 type AuthFault = { status?: number; code?: string };
 const TOO_MANY = "Too many tries. Wait a few minutes and try again.";
 const NO_ANSWER = "The sign-in service did not answer. Check the internet connection and try again.";
+const NO_REPLY = "The account service did not answer. Try again in a few minutes."; // our server asked it, not the visitor's connection
+/** This server has no account service. The reason is for the server log only. */
+export const UNSET = "Accounts are not available on this server at the moment. The public pages still work.";
 
 export function signInErrors({ status, code }: AuthFault): FormErrors {
   if (status === 429) return { form: TOO_MANY };
@@ -149,4 +158,4 @@ const FAULTS = new Map<string, FormErrors>([
 
 /** Sign-up, a reset request and a new password: the fault in our own words, never the text of the service. */
 export const accountErrors = ({ status, code }: AuthFault): FormErrors =>
-  FAULTS.get(code ?? "") ?? { form: status === 429 ? TOO_MANY : NO_ANSWER };
+  FAULTS.get(code ?? "") ?? { form: status === 429 ? TOO_MANY : NO_REPLY };

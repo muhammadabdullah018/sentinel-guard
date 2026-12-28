@@ -15,7 +15,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <AuthTitle more="The dashboard is open to approved accounts.">Sign in</AuthTitle>
       <LoginForm notice={failureText(error)} url={process.env.SUPABASE_URL ?? ""} publishableKey={process.env.SUPABASE_PUBLISHABLE_KEY ?? ""} />
       {github && <GitHubLink />}
-      <p className="auth-swap">New here? <Link href="/signup" className="link">Create an account</Link></p>
+      <p className="auth-swap">New here? <Link href="/signup" className="link">Create an account</Link>. The project team approves each one by hand.</p>
     </AuthFrame>
   );
 }

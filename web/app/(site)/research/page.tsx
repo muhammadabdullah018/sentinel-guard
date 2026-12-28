@@ -10,6 +10,18 @@ export const metadata: Metadata = {
   description: "Every measured result of the released Sentinel-Guard models: accuracy, languages, evasion tricks, calibration, data, and what is missing.",
 };
 
+const TRICK_LIMIT = 10; // points, from the requirements
+
+/** A table for the reader who wants it. Its result stands beside the title, so nobody has to open it. */
+function More({ title, result, children }: { title: string; result: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <details className="pg-more">
+      <summary><h3>{title}</h3><span>{result}</span></summary>
+      {children}
+    </details>
+  );
+}
+
 type Target = { name: string; target: string; value: string; met: boolean | null };
 
 export default function Research() {
@@ -54,6 +66,7 @@ export default function Research() {
   const texts = ranked(e.text.models), urls = ranked(e.url.models);
 
   const languages = Object.entries(e.by_language);
+  const precisions = languages.map(([, m]) => m.precision);
   const fewest = Math.min(...languages.map(([, m]) => m.positives));
   const sources = Object.entries(e.url.false_positive_rate_by_safe_source).sort((a, b) => b[1] - a[1]);
   const tricks = r ? Object.values(r.tricks).map((t) => ({ name: t.name, points: t.messages_drop * 100 })).sort((a, b) => b.points - a.points) : [];
@@ -73,16 +86,33 @@ export default function Research() {
       </header>
 
       <section className="site-wrap pg-r-short">
-        <Title grey={`Of the messages it calls Malicious, ${pct(all.precision)} are phishing.`}>It catches {pct(all.recall)} of phishing messages.</Title>
+        <h2 className="pg-figure"><b>{pct(all.recall)}</b> <span>of the phishing messages were called Malicious.</span></h2>
+        {c && <div className="pg-splits"><Split of={`${num(c.tp + c.fn)} phishing messages`} right={{ n: c.tp, name: "called Malicious" }} wrong={{ n: c.fn, name: "not called Malicious" }} /></div>}
+        <h2 className="pg-figure"><b>{pct(all.precision)}</b> <span>of the messages called Malicious were phishing. The others were false alarms.</span></h2>
         {c && (
           <div className="pg-splits">
-            <Split of={`${num(c.tp + c.fn)} phishing messages`} right={{ n: c.tp, name: "called Malicious" }} wrong={{ n: c.fn, name: "not called Malicious" }} />
-            <Split of={`${num(c.tn + c.fp)} safe messages`} right={{ n: c.tn, name: "not called Malicious" }} wrong={{ n: c.fp, name: "called Malicious" }} />
             <Split of={`${num(c.tp + c.fp)} messages called Malicious`} right={{ n: c.tp, name: "were phishing" }} wrong={{ n: c.fp, name: "were safe" }} />
+            <Split of={`${num(c.tn + c.fp)} safe messages`} right={{ n: c.tn, name: "not called Malicious" }} wrong={{ n: c.fp, name: "called Malicious" }} />
           </div>
         )}
         <p className="note" data-rise="">Malicious means a score above {site.thresholds.malicious}, Suspicious from {site.thresholds.suspicious}. Words count {share(report.weights.words)} and links {share(report.weights.links)}. These values were set on other data, before the test.</p>
       </section>
+
+      {tricks.length > 0 && (
+        <section className="pg-r-tricks">
+          <div className="site-wrap">
+            <h2 className="pg-figure"><b>{tricks[0].points.toFixed(1)} <small>points</small></b> <span>{tricks[0].points > TRICK_LIMIT ? `lost to one trick. Our limit was ${TRICK_LIMIT}, so this target was missed.` : `lost to the worst trick. Our limit was ${TRICK_LIMIT}.`}</span></h2>
+            <div className="pg-r-tricks-grid">
+              <div data-rise="">
+                <h3>{tricks[0].name} hurts most.</h3>
+                <p>Senders change a message so that a filter does not know it. Each trick was applied to every phishing message or link in the test. The bars show how many percentage points fewer were caught.</p>
+                <p>A bar to the left means the trick made the message easier to catch.{tricks[0].points > TRICK_LIMIT && " What stands over the limit is the first thing to improve."}</p>
+              </div>
+              <Losses rows={tricks} limit={TRICK_LIMIT} />
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="pg-r-targets">
         <div className="site-wrap">
@@ -94,38 +124,27 @@ export default function Research() {
 
       <section className="site-wrap pg-r-models">
         <Title grey="Each new model had to beat a simple one.">Words, links, and both together.</Title>
-        <div className="pg-r-group"><h3 data-rise="">Both together</h3><Table caption="The combined verdict on the test messages" head={head} rows={[row("The released system", all)]} strong={0} /></div>
-        <div className="pg-r-group"><h3 data-rise="">Words</h3><Table caption="Text models on the test messages" head={head} rows={texts.map(([k, m]) => row((MODEL_NAMES[k] ?? k) + (k === e.text.selected ? ", used" : ""), m))} strong={texts.findIndex(([k]) => k === e.text.selected)} /></div>
-        <div className="pg-r-group"><h3 data-rise="">Links</h3><Table caption="Link models on the test links" head={head} rows={urls.map(([k, m]) => row((MODEL_NAMES[k] ?? k) + (k === report.urlSelected ? ", used" : ""), m))} strong={urls.findIndex(([k]) => k === report.urlSelected)} /></div>
+        <div className="pg-mores">
+          <More title="Both together" result={`${pct(all.recall)} caught, ${pct(all.fpr)} of safe messages wrongly flagged.`}><Table caption="The combined verdict on the test messages" head={head} rows={[row("The released system", all)]} strong={0} /></More>
+          {text && <More title="Words" result={`${MODEL_NAMES[e.text.selected] ?? e.text.selected} is used. ${pct(text.recall)} caught, ${texts.length} models compared.`}><Table caption="Text models on the test messages" head={head} rows={texts.map(([k, m]) => row((MODEL_NAMES[k] ?? k) + (k === e.text.selected ? ", used" : ""), m))} strong={texts.findIndex(([k]) => k === e.text.selected)} /></More>}
+          {url && <More title="Links" result={`${MODEL_NAMES[report.urlSelected] ?? report.urlSelected} is used. ${pct(url.recall)} caught, ${urls.length} models compared.`}><Table caption="Link models on the test links" head={head} rows={urls.map(([k, m]) => row((MODEL_NAMES[k] ?? k) + (k === report.urlSelected ? ", used" : ""), m))} strong={urls.findIndex(([k]) => k === report.urlSelected)} /></More>}
+        </div>
         <p className="note" data-rise="">The models were chosen on validation data, not on this test. There the text models reached a PR-AUC of {site.candidates.map((m) => `${m.val_pr_auc.toFixed(4)} (${m.name})`).join(", ")}. PR-AUC is 1 for a perfect model. Each model here uses its own limit, so a single model can look better than both together.</p>
       </section>
 
       <section className="pg-r-lang">
         <div className="site-wrap">
           <Title grey={`Outside English the test has few phishing messages, so the ranges are wide.`}>Four languages, not equally good.</Title>
-          <div className="pg-r-lang-grid">
-            <div>
-              <h3 data-rise="">Phishing caught, with the 95% range</h3>
-              <Bars label="Phishing caught by language" bars={languages.map(([k, m]) => ({ name: LANGUAGE_NAMES[k] ?? k, value: m.recall, shown: pct(m.recall), range: m.ci95?.recall }))} />
-            </div>
-            <Table caption="Results by language" head={["Language", "Messages", "Phishing", "Wrongly flagged", "Precision"]} rows={languages.map(([k, m]) => [LANGUAGE_NAMES[k] ?? k, num(m.n), num(m.positives), pct(m.fpr), pct(m.precision)])} />
+          <div className="pg-r-lang-bars">
+            <h3 data-rise="">Phishing caught, with the 95% range</h3>
+            <Bars label="Phishing caught by language" bars={languages.map(([k, m]) => ({ name: LANGUAGE_NAMES[k] ?? k, value: m.recall, shown: pct(m.recall), range: m.ci95?.recall }))} />
+          </div>
+          <div className="pg-mores">
+            <More title="All results by language" result={`Precision goes from ${pct(Math.min(...precisions))} to ${pct(Math.max(...precisions))}.`}><Table caption="Results by language" head={["Language", "Messages", "Phishing", "Wrongly flagged", "Precision"]} rows={languages.map(([k, m]) => [LANGUAGE_NAMES[k] ?? k, num(m.n), num(m.positives), pct(m.fpr), pct(m.precision)])} /></More>
           </div>
           <p className="note" data-rise="">{report.detector && `The language itself is named correctly in ${pct(report.detector.accuracy_full_text)} of full texts and ${pct(report.detector.accuracy_3_to_12_words)} of texts with 3 to 12 words. `}Urdu and Arabic were translated by machine from English, and Roman Urdu was converted from that Urdu.</p>
         </div>
       </section>
-
-      {tricks.length > 0 && (
-        <section className="site-wrap pg-r-tricks">
-          <div>
-            <Title grey={`${tricks[0].name} hurts most: ${tricks[0].points.toFixed(1)} points.`}>What happens when a sender tries to hide.</Title>
-            <div data-rise="">
-              <p>Each trick was applied to every phishing message or link in the test. The bars show how many percentage points fewer were caught. A bar to the left means the trick made the message easier to catch.</p>
-              {tricks[0].points > 10 && <p>That is above our limit of 10 points, so it is the first thing to improve.</p>}
-            </div>
-          </div>
-          <Losses rows={tricks} limit={10} />
-        </section>
-      )}
 
       <section className="site-wrap pg-r-cal">
         <div>
@@ -157,12 +176,13 @@ export default function Research() {
         <Title grey={site.noOverlap ? "No message, and no translation of one, stands in two parts." : undefined}>{num(site.messages)} messages and {num(site.links)} links.</Title>
         <Table caption="Messages by language and part" head={["Language", "To train", "To choose", "To test", "Phishing among them"]} rows={site.languages.map((l) => [l.name, num(l.train), num(l.val), num(l.test), num(l.phishing)])} />
         {report.datasets.length > 0 && (
-          <div className="pg-sources">
-            <h3 data-rise="">Where the data came from</h3>
-            <ul data-rise="">
-              {report.datasets.map((d) => <li key={d.id}><a className="link" href={d.source_url} rel="noreferrer">{d.title}</a><span>{d.licence}</span><span className="figure">{d.rows_out ? num(d.rows_out) : ""}</span></li>)}
+          <div className="pg-mores">
+            <More title="Where the data came from" result={`${report.datasets.length} public datasets, with their licences.`}>
+            <ul className="pg-sources">
+              {report.datasets.map((d) => <li key={d.id}><a className="link link-line" href={d.source_url} rel="noreferrer">{d.title}</a><span>{d.licence}</span><span className="figure">{d.rows_out ? num(d.rows_out) : ""}</span></li>)}
             </ul>
             <p className="note">The number is how many rows were kept after cleaning, where the report counts them. Links: {report.linkSources.map(([k, v]) => `${SOURCE_NAMES[k] ?? k} ${num(v)}`).join(", ")}.</p>
+            </More>
           </div>
         )}
       </section>
