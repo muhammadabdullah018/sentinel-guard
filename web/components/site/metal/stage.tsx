@@ -109,7 +109,7 @@ export function MetalStage({ className }: { className?: string }) {
       now = poseAt(link.at(), link.whole());
       size();
       live = true;
-      box.dataset.live = "";
+      box.dataset.live = scrollY > 40 ? "cut" : "";
       link.scene({
         wake,
         slice(i) {

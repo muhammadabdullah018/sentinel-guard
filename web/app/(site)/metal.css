@@ -9,6 +9,8 @@
 .metal-canvas { position: sticky; inset-block-start: 0; display: block; width: 100%; height: 100vh; opacity: 0; transition: opacity 300ms linear; }
 .metal-stage[data-live] .metal-canvas { opacity: 1; }
 .metal-stage[data-live] .metal-still { opacity: 0; transition: opacity 1ms linear 300ms; }
+/* The reader has already scrolled: the picture and the canvas no longer lie on each other, so there is no fade. */
+.metal-stage[data-live="cut"] :is(.metal-canvas, .metal-still) { transition: none; }
 .metal-still { display: block; }
 .metal-still img { display: block; max-width: 100%; height: auto; }
 @media (max-width: 899px) {

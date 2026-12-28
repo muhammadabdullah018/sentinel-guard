@@ -329,6 +329,11 @@
   .close { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 24px; }
   .close .close-still { display: block; max-width: 640px; margin-inline: auto; }
 }
+/* Wide, but without motion: the logo stands beside the heading, as in the moving scene. */
+@media (min-width: 900px) and (min-height: 600px) and (prefers-reduced-motion: reduce) {
+  .close { position: relative; justify-content: center; }
+  .close .close-still { position: absolute; inset-inline-end: 5%; width: 40%; }
+}
 
 /* ---------- Footer ---------- */
 .foot { position: relative; background: var(--site-white); border-block-start: 1px solid var(--site-silver-2); padding-block-start: clamp(48px, 8vh, 88px); overflow: hidden; }
