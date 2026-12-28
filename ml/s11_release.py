@@ -133,18 +133,20 @@ def main(version, accept_missed=False):
         shutil.copyfile(source, MODELS / source.name)
     for name, card in cards(version, selection, evaluation, robustness):
         (MODELS / f"card_{name}.md").write_text(card, encoding="utf-8", newline="\n")
-    lab = {"version": version, "evaluation": evaluation, "robustness": robustness, "reports": reports,
+    if kind == "textcnn":
+        cnn = read_json(WORK / "textcnn" / "textcnn.json")
+        settings = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "epoch")}
+        vocabulary = cnn["vocabulary_size"] - 2
+    else:
+        settings = reports["text"]["params" if kind == "tfidf_lr" else "naive_bayes_params"]
+        vocabulary = reports["text"]["vocabulary"]
+    lab = {"version": version, "text_model": {"kind": kind, "vocabulary": vocabulary, "settings": settings}, "evaluation": evaluation, "robustness": robustness, "reports": reports,
            "datasets": [{k: v for k, v in s.items() if k != "files"} for s in read()["sources"].values()]}
     (MODELS / "report.json").write_text(json.dumps(lab, ensure_ascii=False), encoding="utf-8")
     files = {p.name: {"sha256": sha256(p), "bytes": p.stat().st_size} for p in sorted(MODELS.glob("*"))
              if p.suffix in {".joblib", ".json", ".pt", ".md"} and p.name != "manifest.json"}
     if sum(f["bytes"] for f in files.values()) > MAX_BYTES:
         raise SystemExit("release is over 200 MB")
-    if kind == "textcnn":
-        cnn = read_json(WORK / "textcnn" / "textcnn.json")
-        settings = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "epoch")}
-    else:
-        settings = reports["text"]["params" if kind == "tfidf_lr" else "naive_bayes_params"]
     manifest = {
         "version": version, "text_model_version": f"text-{version}", "url_model_version": f"url-{version}",
         "language_model_version": f"language-{version}", "seed": SEED, "initialisation": "random or default values; nothing pretrained",

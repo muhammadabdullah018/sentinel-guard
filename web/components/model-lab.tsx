@@ -147,7 +147,9 @@ function Chapters({ report, start }: { report: Report; start: string }) {
 
       <Chapter id="training" title="Training" lead="Three models work together. Two of them score, and one tells which language the message is in.">
         <div className="grid gap-6 lg:grid-cols-3">
-          <Sheet><h3 className="text-lead">Text model</h3><p className="mt-2 text-small">Turns words and pieces of words into numbers, then weighs them. It learned {count(r.text.vocabulary)} words from the training messages.</p></Sheet>
+          <Sheet><h3 className="text-lead">Text model</h3><p className="mt-2 text-small">
+            {report.text_model.kind === "textcnn" ? "A small neural network that looks for telling phrases of 3 to 5 words. Every weight started as a random number." : "Turns words and pieces of words into numbers, then weighs them."}{" "}
+            It knows {count(report.text_model.vocabulary)} words from the training messages. Long messages are read in overlapping parts, so padding cannot easily hide a scam.</p></Sheet>
           <Sheet><h3 className="text-lead">Link model</h3><p className="mt-2 text-small">{count(r.url.params.trees)} small decision trees read {r.url.features.length} facts about a link, such as its length and the site name. The link is never opened.</p></Sheet>
           <Sheet><h3 className="text-lead">Language detector</h3><p className="mt-2 text-small">Looks at groups of 1 to 4 letters. It trained on {count(r.langid.train_rows)} pieces of text. If it is not sure, the message cannot be called Safe.</p></Sheet>
         </div>
