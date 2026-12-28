@@ -74,7 +74,8 @@ These were marked TBD in Appendix B. The full list is in `GOAL.md`.
 |---|---|---|
 | 30 random trials for TextCNN | 4 trials, 4 hours at most | Training runs on a laptop CPU. The reduction is logged |
 | ISCX-URL2016, PhishTank and Kaggle URL data | PhiUSIIL, Common Crawl and OpenPhish | PhiUSIIL already draws on PhishTank and OpenPhish. Kaggle needs a login |
+| Table 4.15: CEAS 2008 left out unless TBD-12 decides otherwise | Its normal mail is used as safe text (16,999 messages). Its spam is not used | TBD-12 decision: spam is not phishing, so only the safe side is taken from the mail sets. **Please confirm.** Known cost: CEAS mail causes 466 of the 798 false alarms on the test set |
 | Temporal text test set (newest Nazario year) | Not built. Only links have a temporal test | Left out of the build plan. The mail dates are there (2015 to 2022), so the newest year can be held back in the next version |
 | URL length and symbols counted on the full link | Counted after removing `www.` and a lone final `/` | Every safe link in PhiUSIIL starts with `www.`, which would be a shortcut |
 | Deployment on Netlify and GitHub Actions | Not built yet | Planned for MS-4 |
-| CON-1: Next.js 14.x | Next.js 14.2.35, reachable from this laptop only | Version 14 has critical security notices that are fixed only from 15.5. **Proposed: allow Next.js 15.5 or later before any public deployment** |
+| CON-1: Next.js 14.x | Next.js 14.2.35, reachable from this laptop only | Version 14 has critical security notices that are fixed only from 15.5.29 (`npm audit`, 2026-12-28). **Proposed: allow Next.js 15.5.29 or later before any public deployment** |

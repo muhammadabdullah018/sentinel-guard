@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defang, glow, linksIn, readable, split } from "../lib/marks.ts";
+import { defang, defangLine, glow, linksIn, readable, split } from "../lib/marks.ts";
 import { scriptOf } from "../lib/format.ts";
 
 const text = (pieces: { text: string }[]) => pieces.map((p) => p.text).join("");
@@ -71,4 +71,15 @@ test("swapped letters glow in any script when the original is known", () => {
   assert.equal(glow("\u0440\u0435\u0430\u0441\u0435", "peace").filter((g) => g.kind).length, 1);
   assert.deepEqual(glow("\u0643\u0627", "\u06a9\u0627").map((g) => g.kind), ["look-alike", undefined]);
   assert.equal(glow("same", "same").some((g) => g.kind), false);
+});
+
+test("a forged list of submitted links cannot carry a working address", () => {
+  for (const line of ["click http://evil.example/login now", "(http://evil.example/login)", "evil.example/?u=http://evil.example/login", "http://a.test/http://evil.example/login",
+    "http://http://evil.example/login", "https://https://www.evil.example/a", "www.http://evil.example/login", "http://a@http://evil.example/login"]) {
+    for (const stored of [`hi\n\nLinks submitted:\n${line}`, line.startsWith("evil") ? "" : line]) {
+      assert.doesNotMatch(defang(stored), /https?:\/\//i, stored);
+      assert.doesNotMatch(split(stored, []).map((p) => p.text).join(""), /https?:\/\//i, stored);
+      assert.doesNotMatch(linksIn(stored).map(defangLine).join(" "), /https?:\/\/|www\./i, stored);
+    }
+  }
 });

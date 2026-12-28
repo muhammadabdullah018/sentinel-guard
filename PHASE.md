@@ -133,10 +133,10 @@ In this order. Details are in `vault/Open items.md`.
 ## Phase 9: Documents, review, rehearsal
 
 - [x] `docs/SRS-v1.4-changes.md`: each changed row, old text and new text, marked "Proposed, needs supervisor approval"
-- [ ] Design review in the `CLAUDE.md` order, then the final check in `DESIGN.md`; fix what matters
-- [ ] Code and security review; fix what matters
+- [x] Design review and the final check in `DESIGN.md`; fix what matters. Not all skills in the list were loaded, see `vault/Decisions.md`. Reduced motion is in the code but was not seen on screen
+- [x] Code and security review; fix what matters
 - [x] `vault/Viva prep.md` and `vault/Demo script.md` completed with real numbers
-- [ ] Full demo twice in a row without a restart; tag `demo-final`
+- [x] Full demo twice in a row without a restart; tag `demo-final`. On the local stand-in, not on Supabase
 - [ ] Tell the user: what works, measured results, known gaps, what to do on the day
 
 **Check:** every "Must have" in `GOAL.md` is ticked, or listed to the user as missing.

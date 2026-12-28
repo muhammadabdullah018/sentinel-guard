@@ -55,10 +55,10 @@ Plain answers to likely questions. Learn the ideas, not the sentences. The measu
 > The API accepts JSON text only. A file upload gets 415 and nothing is stored.
 
 > [!question] Why never open the link?
-> Opening it could download malware, tell the attacker we exist, or reach machines inside our network. A test blocks all network sockets and shows that scoring still works.
+> Opening it could download malware, tell the attacker we exist, or reach machines inside our network. A test watches every network call from the moment the program starts, loads the real models, scores links that point inside the network, and shows that no call was tried (`api/tests/test_real_models.py`).
 
 > [!question] What happens if a model crashes or a file is changed?
-> The answer is 503 and **no verdict**. A detector that says "Safe" when it is broken is worse than none. Each model file has a hash that is checked at start. One changed byte and the service refuses to start scoring.
+> The answer is 503 and **no verdict**. A detector that says "Safe" when it is broken is worse than none. Each model file has a hash that is checked at start. One changed byte and the service refuses to start scoring. The same test file proves it by changing one byte in each model file.
 
 > [!question] Could an attacker slow it down with a strange message?
 > We tested this. Long runs of accents, 50,000 repeated letters and similar tricks all stay quick, because every pattern runs in linear time.
@@ -74,6 +74,8 @@ Plain answers to likely questions. Learn the ideas, not the sentences. The measu
 - **New phishing sites:** the link model catches 75% of the newest links, but only 55% on sites it has never seen.
 - **Precision is 54%:** of the messages called Malicious, about half are. The line is set by the 10% false-alarm limit and most messages are safe. An operator can move it.
 - **Old normal mail:** 34% of links from old legitimate mail look suspicious, because they use `http`, as phishing links do.
+- **Links without http:** inside a message, only links that start with `http` or `www` are checked as links. `site.com/login` is read as words. In the links box every form is checked. The message rule avoids treating every "word.word" as a link.
+- **CEAS 2008 mail:** the SRS left it out unless decided otherwise. We use its normal mail as safe examples. It causes 466 of the 798 false alarms, largely because it is the biggest group of normal mail in the test.
 - **Early look:** 43 of the 229 newest links were scored in a trial run before the official evaluation. We changed nothing because of it, and we say so.
 - One word, such as "hello", or a bare number is too little to judge. It is marked low confidence.
 

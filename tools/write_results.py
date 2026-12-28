@@ -3,6 +3,7 @@
 Usage: .venv/Scripts/python tools/write_results.py
 """
 import json
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +47,19 @@ def main():
     if service.exists():
         m = json.loads(service.read_text(encoding="utf-8"))
         targets += [(f"Scan time, 95th percentile ({m['database']}, {m['scans']} scans)", f"{m['p95_seconds']} s", "at most 5 s", m["p95_seconds"] <= 5, "NFR-01"),
-                    ("API memory", f"{m['api_memory_mb']} MB", "at most 1,000 MB", m["api_memory_mb"] <= 1000, "NFR-33")]
+                    (f"Server errors at the rate limit ({m['scans']} scans in 5 minutes)", str(m["errors"]), "0", m["errors"] == 0, "NFR-02"),
+                    ("API memory, highest", f"{m['api_memory_mb']} MB", "at most 1,000 MB", m["api_memory_mb"] <= 1000, "NFR-33")]
+        if "feed" in m:
+            f = m["feed"]
+            targets.append((f"New event on the Live Dashboard ({f['arrived']} of {f['trials']} arrived)", f"90% within {f['p90_seconds']} s", "90% within 5 s", f["arrived"] == f["trials"] and f["p90_seconds"] <= 5, "NFR-03"))
+        if "audit_log" in m:
+            a = m["audit_log"]
+            slowest = max(a["page_shown_seconds"])
+            targets.append((f"Audit Log page with {a['rows']:,} stored scans", f"{slowest} s", "at most 3 s", slowest <= 3, "NFR-04"))
+    runs = [json.loads(line) for line in (ROOT / "ml" / "reports" / "experiments.jsonl").read_text(encoding="utf-8").splitlines()]
+    end = next(x["time"] for x in runs if x.get("released") == lab["version"])
+    hours = (datetime.fromisoformat(end) - datetime.fromisoformat(runs[0]["time"])).total_seconds() / 3600
+    targets.append(("All training and evaluation, first model to release", f"{hours:.1f} hours", "at most 12 hours", hours <= 12, "NFR-38"))
 
     def scores(models, chosen):
         rows = ["| Model | Recall | Precision | False alarms | Accuracy | PR-AUC |", "|---|---|---|---|---|---|"]
@@ -72,6 +85,10 @@ Released version: **{lab['version']}**. The test sets were opened once for it. T
 | Measure | Measured on the test set (95% interval) | Target | Result | SRS |
 |---|---|---|---|---|
 {chr(10).join(f"| {n} | {v} | {t} | {met(ok)} | {srs} |" for n, v, t, ok, srs in targets)}
+
+Speed, feed, page and memory figures come from this laptop with the local stand-in database. They were **not** measured on Supabase or on a public server, as the SRS asks, so they are early figures.
+
+**Not measured:** real Roman Urdu messages, the user test with five people (NFR-21), other browsers than Chrome (NFR-22), HTTPS on every page (NFR-10, nothing is hosted), and the API and database inside Supabase.
 
 The test set has {c['n']:,} messages, {c['positives']:,} of them malicious. Balanced accuracy is {pct(c['balanced_accuracy'])} and precision is {pct(c['precision'])}.
 

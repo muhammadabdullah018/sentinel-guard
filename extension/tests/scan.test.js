@@ -48,3 +48,9 @@ test("pages never insert markup, and the permissions are the agreed ones", () =>
   assert.deepEqual(manifest.permissions, ["contextMenus", "storage", "sidePanel"]);
   assert.deepEqual(manifest.host_permissions, ["http://localhost:8000/*"]);
 });
+
+test("a link inside a link is defanged as well", () => {
+  for (const link of ["http://http://evil.example/a", "www.http://evil.example/a", "http://a@http://evil.example/a", "http://a.test/http://evil.example/a"]) {
+    assert.doesNotMatch(defang(link), /https?:\/\//i, link);
+  }
+});

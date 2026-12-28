@@ -22,14 +22,21 @@ export function linksIn(text: string) {
 
 export function defangLink(link: string) {
   const [, scheme, host, rest] = /^(\w+:\/\/)?([^/?#]*)(.*)$/s.exec(link)!;
-  return (scheme ?? "").replace(/^http/i, "hxxp") + host.replace(/\./g, "[.]") + rest;
+  const dots = (s: string) => s.replace(/(?<!\[)\./g, "[.]");
+  // The second and third step reach links hidden inside the link.
+  return ((scheme ?? "") + dots(host) + rest)
+    .replace(/http(?=s?:\/\/)/gi, "hxxp")
+    .replace(/(?:hxxps?:\/\/|www)[^/?#\s]+/gi, dots);
 }
+
+/** A sender can forge this part of a message, so a line may hold any text and not only a link. */
+export const defangLine = (line: string) => line.split(/(\s+)/).map(defangLink).join("").replace(LINK, defangLink);
 
 /** Written so that it cannot be clicked or copied as a working address (FR-48). */
 export function defang(text: string) {
   const { message, submitted } = parts(text);
   const plain = message.replace(LINK, defangLink);
-  return submitted.length ? plain + SUBMITTED + submitted.map(defangLink).join("\n") : plain;
+  return submitted.length ? plain + SUBMITTED + submitted.map(defangLine).join("\n") : plain;
 }
 
 function pattern(reason: string) {
@@ -73,7 +80,7 @@ export function split(text: string, reasons: string[], limit = 60): Piece[] {
     last = m.index + m[0].length;
   }
   plain(message.slice(last));
-  if (submitted.length) out.push({ text: SUBMITTED }, ...submitted.map((link) => ({ text: `${defangLink(link)}\n`, link: true })));
+  if (submitted.length) out.push({ text: SUBMITTED }, ...submitted.map((link) => ({ text: `${defangLine(link)}\n`, link: true })));
   return out;
 }
 

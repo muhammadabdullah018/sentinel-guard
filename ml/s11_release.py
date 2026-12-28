@@ -146,6 +146,8 @@ def main(version, accept_missed=False):
         vocabulary = reports["text"]["vocabulary"]
     lab = {"version": version, "text_model": {"kind": kind, "vocabulary": vocabulary, "settings": settings}, "evaluation": evaluation, "robustness": robustness, "reports": reports,
            "datasets": [{k: v for k, v in s.items() if k != "files"} for s in read()["sources"].values()]}
+    # The file hashes, kept in the repository because ml/data is not (BR-23).
+    shutil.copyfile(ROOT / "data" / "manifest.json", ROOT / "reports" / "dataset_manifest.json")
     (MODELS / "report.json").write_text(json.dumps(lab, ensure_ascii=False), encoding="utf-8")
     files = {p.name: {"sha256": sha256(p), "bytes": p.stat().st_size} for p in sorted(MODELS.glob("*"))
              if p.suffix in {".joblib", ".json", ".pt", ".md"} and p.name != "manifest.json"}

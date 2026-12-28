@@ -25,8 +25,10 @@ tags:
 
 ## Known gaps
 
+- Speed, feed and memory figures come from the local stand-in, not from Supabase.
+- The reduced-motion view was not looked at on a screen.
 - Padding lowers recall by 13.1 points. The target is 10.
 - Everyday Roman Urdu scams can be missed.
-- Next.js 14 has critical security notices that are fixed only from version 15.5, one of them for Windows servers. The SRS fixes version 14, so the dashboard answers on this laptop only. **Before any public hosting, move to a fixed version** and tell the supervisor why.
+- Next.js 14 has critical security notices that are fixed only from version 15.5.29, one of them for Windows servers. The SRS fixes version 14, so the dashboard answers on this laptop only. **Before any public hosting, move to a fixed version** and tell the supervisor why.
 - Not built, as planned: public hosting, GitHub Actions, load tests, user tests.
 - The public landing page in `web/` is being made in another Claude session.

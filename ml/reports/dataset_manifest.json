@@ -1,0 +1,276 @@
+{
+ "sources": {
+  "sms": {
+   "id": "sms",
+   "title": "SMS Spam Multilingual Collection",
+   "source_url": "https://huggingface.co/datasets/dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset",
+   "licence": "GPL (tag on the dataset page)",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "sms_multilingual.csv",
+     "sha256": "f90ca26ca52ca65acdb71c1d73bf1d1c3806bb12f9489ae3f0b6e4e64a76920f",
+     "bytes": 14234243
+    }
+   ],
+   "rows_in": 22288,
+   "rows_removed_by_rule": {
+    "ur: translation repeats itself": 531,
+    "ur: not translated": 298,
+    "ar: translation repeats itself": 267,
+    "ar: not translated": 287,
+    "roman_ur: translation repeats itself": 531,
+    "roman_ur: not translated": 298,
+    "exact duplicate": 1657
+   },
+   "rows_out": 18419
+  },
+  "langid": {
+   "id": "langid",
+   "title": "papluca language-identification",
+   "source_url": "https://huggingface.co/datasets/papluca/language-identification",
+   "licence": "No licence stated on the dataset page",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "langid_train.csv",
+     "sha256": "f180d78a1f0e758fd33bb1bae37f62eebc538d78ece2affb3d05a967850ba474",
+     "bytes": 11951457
+    },
+    {
+     "name": "langid_valid.csv",
+     "sha256": "e0de8be0ab02445906efdbdc30bfc30534a6a224a78c21cea4b35e3bb7f5645b",
+     "bytes": 1705420
+    },
+    {
+     "name": "langid_test.csv",
+     "sha256": "cb7dfe272142815573b735b5d555d42d28d0d648187020f2d2eb3eebd772e759",
+     "bytes": 1686134
+    }
+   ]
+  },
+  "rup": {
+   "id": "rup",
+   "title": "Roman-Urdu-Parl-split (first 120 MB of the training file)",
+   "source_url": "https://huggingface.co/datasets/Mavkif/Roman-Urdu-Parl-split",
+   "licence": "Apache-2.0",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "rup_train_part.csv",
+     "sha256": "fd5b627619b436edf9f3ada2725483b06a942abc4deadddd25280f8274907a05",
+     "bytes": 120000001
+    },
+    {
+     "name": "rup_test.csv",
+     "sha256": "c8c39f7b6e364abb6f7a0ef802a5e99794083ba8ad69e713888df471b523155b",
+     "bytes": 1846199
+    }
+   ]
+  },
+  "nazario": {
+   "id": "nazario",
+   "title": "Nazario phishing mail, curated by Champa et al.",
+   "source_url": "https://zenodo.org/records/8339691",
+   "licence": "CC BY 4.0",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "Nazario.csv",
+     "sha256": "b8fbc4158fbdfaff1ed98584c43d72e283c6352d7ade4d457d34c1d79488d184",
+     "bytes": 7811841
+    }
+   ],
+   "rows_in": 1565,
+   "rows_removed_by_rule": {
+    "empty or not Latin script": 51,
+    "exact duplicate": 33
+   },
+   "rows_out": 1481
+  },
+  "nigerian": {
+   "id": "nigerian",
+   "title": "Nigerian fraud mail, curated by Champa et al.",
+   "source_url": "https://zenodo.org/records/8339691",
+   "licence": "CC BY 4.0",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "Nigerian_Fraud.csv",
+     "sha256": "f5d6930763cae6feeae6484131c79655a7440abbb97d6f51eab757aea4e6ab4b",
+     "bytes": 9192393
+    }
+   ],
+   "rows_in": 3332,
+   "rows_removed_by_rule": {
+    "empty or not Latin script": 11,
+    "exact duplicate": 62
+   },
+   "rows_out": 3259
+  },
+  "spamassassin": {
+   "id": "spamassassin",
+   "title": "SpamAssassin, curated by Champa et al.",
+   "source_url": "https://zenodo.org/records/8339691",
+   "licence": "CC BY 4.0",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "SpamAssasin.csv",
+     "sha256": "3bfe8f8abff89f69a98456be50413c2fcb20a476141116dd84ee1507b980c00e",
+     "bytes": 14879195
+    }
+   ],
+   "rows_in": 5809,
+   "rows_removed_by_rule": {
+    "spam row, not phishing": 1718,
+    "empty or not Latin script": 156,
+    "exact duplicate": 2
+   },
+   "rows_out": 3933
+  },
+  "enron": {
+   "id": "enron",
+   "title": "Enron, curated by Champa et al.",
+   "source_url": "https://zenodo.org/records/8339691",
+   "licence": "CC BY 4.0",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "Enron.csv",
+     "sha256": "11f28a5bdd3603f1829681ab6b55071b5f9af781b4e6694e39216b2996a96883",
+     "bytes": 44837129
+    }
+   ],
+   "rows_in": 29767,
+   "rows_removed_by_rule": {
+    "spam row, not phishing": 13976,
+    "empty or not Latin script": 18,
+    "exact duplicate": 324,
+    "empty or a copy once corpus names are removed": 48
+   },
+   "rows_out": 15401
+  },
+  "ling": {
+   "id": "ling",
+   "title": "Ling-Spam, curated by Champa et al.",
+   "source_url": "https://zenodo.org/records/8339691",
+   "licence": "CC BY 4.0",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "Ling.csv",
+     "sha256": "9407c9e022accc6c831e54c5226b99b30ac4ae07682e63f5d483ed0ec17ff23c",
+     "bytes": 9337509
+    }
+   ],
+   "rows_in": 2859,
+   "rows_removed_by_rule": {
+    "spam row, not phishing": 458,
+    "empty or not Latin script": 12
+   },
+   "rows_out": 2389
+  },
+  "ceas": {
+   "id": "ceas",
+   "title": "CEAS 2008, curated by Champa et al.",
+   "source_url": "https://zenodo.org/records/8339691",
+   "licence": "CC BY 4.0",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "CEAS_08.csv",
+     "sha256": "22375e7d5f5a8229dbe987914ee9b3705656c590038662a7df6054629b376074",
+     "bytes": 67902056
+    }
+   ],
+   "rows_in": 39154,
+   "rows_removed_by_rule": {
+    "spam row, not phishing": 21842,
+    "empty or not Latin script": 104,
+    "exact duplicate": 208,
+    "empty or a copy once corpus names are removed": 1
+   },
+   "rows_out": 16999
+  },
+  "phiusiil": {
+   "id": "phiusiil",
+   "title": "PhiUSIIL phishing URLs, from the it4lia mirror. UCI's server was too slow; 40,521 official rows were compared with the mirror: none missing, no label differences",
+   "source_url": "https://huggingface.co/datasets/it4lia/PhiUSIIL_cleaned",
+   "licence": "CC BY 4.0",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "phiusiil_mirror.parquet",
+     "sha256": "72f2fde4d36ca03ad2c20dcca07fabfee29a425bf4cdf243c5ad9a2a45f1c2f2",
+     "bytes": 58737748
+    }
+   ],
+   "rows_in": 235370,
+   "rows_removed_by_rule": {
+    "safe homepages above the cap": 84850,
+    "same URL with both labels": 1,
+    "appears in a held-out message": 2,
+    "exact duplicate": 921
+   },
+   "rows_out": 149596
+  },
+  "openphish": {
+   "id": "openphish",
+   "title": "OpenPhish community feed",
+   "source_url": "https://openphish.com/feed.txt",
+   "licence": "Free for non-commercial academic use",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "openphish_2026-12-28.txt",
+     "sha256": "4475ee2281e5a175d8168bb00b01c29ea1118cf8aeea40a180201800e1c481a4",
+     "bytes": 11306
+    }
+   ],
+   "rows_in": 235,
+   "rows_removed_by_rule": {
+    "exact duplicate": 6
+   },
+   "rows_out": 229
+  },
+  "commoncrawl": {
+   "id": "commoncrawl",
+   "title": "Common Crawl CC-MAIN-2026-51, page addresses from 2 WET files",
+   "source_url": "https://data.commoncrawl.org/crawl-data/CC-MAIN-2026-51/",
+   "licence": "Common Crawl terms of use",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "cc_wet_00000.warc.wet.gz",
+     "sha256": "f7875210e6c3dbaf83ede21dc131468f7d075d186f9981fdbd124e06fcb93df9",
+     "bytes": 67596569
+    },
+    {
+     "name": "cc_wet_00999.warc.wet.gz",
+     "sha256": "b70dcda6d997ebff4462123d78dd51def4e2ca9845055acf8a8b2aa5f24f66b2",
+     "bytes": 67103032
+    }
+   ],
+   "rows_in": 44420,
+   "rows_removed_by_rule": {
+    "exact duplicate": 2
+   },
+   "rows_out": 44418
+  },
+  "real_roman_urdu": {
+   "id": "real_roman_urdu",
+   "title": "Real Roman Urdu messages collected by the team (test only)",
+   "source_url": "collected by the team",
+   "licence": "Private, not shared",
+   "access_date": "2026-12-28",
+   "files": [
+    {
+     "name": "real_roman_urdu.csv",
+     "sha256": "52a8c16793183a116e677d8df66fd111ba0d4494ffd63739ec4742e81327945e",
+     "bytes": 23
+    }
+   ]
+  }
+ }
+}

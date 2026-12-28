@@ -15,7 +15,7 @@ globalThis.chrome = {
   storage: {
     local: { get: async () => ({ key: "sg_x" }) },
     session: {
-      get: async () => ({ ...session }), set: async (v) => { Object.assign(session, v); }, remove: async (k) => { delete session[k]; },
+      get: async () => ({ ...session }), set: async (v) => { Object.assign(session, v); }, remove: async (keys) => { for (const k of [keys].flat()) delete session[k]; },
       onChanged: { addListener: (f) => { listener = f; } },
     },
   },
@@ -43,4 +43,14 @@ test("a selection is scanned once, by its own window, and shown again without a 
   await settle();
   assert.equal(scans, 1);
   assert.equal(nodes.verdict.textContent, "Suspicious");
+});
+
+test("after a failed scan the old verdict does not come back", async () => {
+  const works = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("service is off"); };
+  listener({ request: { newValue: { text: "second", at: 3, windowId: 1 } } });
+  await settle();
+  assert.equal(nodes.problem.hidden, false);
+  assert.equal(session.last, undefined);
+  globalThis.fetch = works;
 });

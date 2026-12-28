@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Problem } from "@/lib/client";
 import { script, score, tone } from "@/lib/format";
-import { defangLink, linksIn, split } from "@/lib/marks";
+import { defangLine, linksIn, split } from "@/lib/marks";
 import type { Verdict } from "@/lib/types";
 
 export function Notice({ problem, retry }: { problem: Problem; retry?: () => void }) {
@@ -84,8 +84,8 @@ export function Links({ text, submitted = [] }: { text: string; submitted?: stri
     <ul className="flex flex-col gap-2">
       {links.map((link) => (
         <li key={link} className="flex items-center justify-between gap-3">
-          <bdi dir="ltr" className="number min-w-0 break-all text-caption">{defangLink(link)}</bdi>
-          <button className="button button-quiet shrink-0" aria-label={`Copy the original link ${defangLink(link)}`}
+          <bdi dir="ltr" className="number min-w-0 break-all text-caption">{defangLine(link)}</bdi>
+          <button className="button button-quiet shrink-0" aria-label={`Copy the original link ${defangLine(link)}`}
             onClick={async () => {
               await navigator.clipboard.writeText(link).catch(() => undefined);
               setCopied(link);

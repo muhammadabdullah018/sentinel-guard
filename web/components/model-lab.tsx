@@ -116,7 +116,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
           <Sheet>
             <h3 className="mb-3 text-lead">Where it came from</h3>
             <ul className="flex flex-col">
-              {report.datasets.map((d) => (
+              {report.datasets.filter((d) => d.id !== "real_roman_urdu" || test?.real_roman_urdu.n).map((d) => (
                 <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-b border-line py-2.5 text-small last:border-0">
                   <span className="font-bold">{d.title.split(".")[0].replace(/, from the it4lia mirror/, "")}</span>
                   <span className="number text-right">{d.rows_out === undefined ? "" : `${count(d.rows_out)} kept`}</span>
@@ -226,8 +226,8 @@ function Chapters({ report, start }: { report: Report; start: string }) {
           {robustness && (
             <Sheet className="xl:col-span-2">
               <h3 className="text-lead">Recall after each trick</h3>
-              <Bars caption={`Share of malicious messages still caught. Without a trick: ${percent(robustness.original.messages.malicious, 1)}. Link tricks use the ${robustness.messages_with_links} messages that have a link.`}
-                rows={Object.values(robustness.tricks).map((t) => ({ name: t.name, value: t.messages.malicious, label: percent(t.messages.malicious, 1), note: `${t.messages_drop > 0 ? "Drop" : "Rise"} of ${Math.abs(t.messages_drop * 100).toFixed(1)} points` }))} />
+              <Bars caption={`Share of malicious messages still caught. Without a trick: ${percent(robustness.original.messages.malicious, 1)}. Link tricks use only the ${robustness.messages_with_links} messages that have a link, where it is ${percent(robustness.original.messages_with_links.malicious, 1)} without a trick.`}
+                rows={Object.values(robustness.tricks).map((t) => ({ name: t.name, value: t.messages.malicious, label: percent(t.messages.malicious, 1), note: Math.abs(t.messages_drop) < 0.0005 ? "No change" : `${t.messages_drop > 0 ? "Drop" : "Rise"} of ${Math.abs(t.messages_drop * 100).toFixed(1)} points` }))} />
               <div className="mt-6"><Bars caption={`Share of ${count(robustness.links)} phishing links still caught by the link model alone. Without a trick: ${percent(robustness.original.links, 1)}.`}
                 rows={Object.values(robustness.tricks).filter((t) => t.links !== undefined).map((t) => ({ name: t.name, value: t.links!, label: percent(t.links!, 1) }))} /></div>
             </Sheet>
@@ -240,6 +240,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
               <li>The normal English mail is from 2008 or earlier, so newer styles of mail may be misjudged.</li>
               <li>A phishing page on a well-known website looks safe, because only its address is read.</li>
               <li>A shortened link hides its target, and we never open links to find out.</li>
+              <li>A link written inside a message without http or www, such as “site.com/login”, is read as words only. Put it in the links box to have it checked.</li>
               <li>Attachments, pictures and the sender are not checked.</li>
             </ul>
           </Sheet>

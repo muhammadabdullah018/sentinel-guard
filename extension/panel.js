@@ -31,7 +31,8 @@ async function run(request) {
   // Each selection is scanned once, by the panel of the window it came from.
   if (!request || request.at === current || request.windowId !== (await chrome.windows.getCurrent()).id) return;
   current = request.at;
-  await chrome.storage.session.remove("request");
+  // The old result goes too, or a failed scan would bring back its verdict.
+  await chrome.storage.session.remove(["request", "last"]);
   show("busy");
   const { key } = await chrome.storage.local.get("key");
   const { result, problem, options } = await scan(request.text, key);

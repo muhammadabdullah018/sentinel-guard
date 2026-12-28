@@ -1,9 +1,14 @@
+import logging
 from pathlib import Path
 
 import psycopg
 import pytest
 
+from api import security
 from api.db import Store
+
+security.security_log.addHandler(logging.NullHandler())  # tests must not write into the real security log
+security.security_log.propagate = False
 
 SQL = Path(__file__).parents[2] / "supabase"
 ORG_A, ORG_B = "aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002"

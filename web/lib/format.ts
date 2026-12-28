@@ -41,7 +41,7 @@ export const LINK_REASONS: Record<string, string> = {
   subdomains: "Extra names in front of the real site",
   tld_risk: "The ending of the site name is often abused",
   https: "How the link connects (http or https)",
-  domain_age: "The site name looks newly made",
+  domain_age: "The site name has a throwaway look",
   host_dots: "The number of dots in the site name",
   host_hyphens: "Hyphens in the site name",
   digit_ratio: "How much of the link is digits",

@@ -98,6 +98,9 @@ def main():
     if not any(origin == "openphish" for *_, origin in queue):
         raise SystemExit("No link may be sent: the saved list is the test set, and these models are not evaluated yet.")
     print(f"Using {source}: {len(feed)} links, {skipped} left out (invalid, repeated or seen in training).", flush=True)
+    old = len(set(feed) & set(SNAPSHOT.read_text(encoding="utf-8").split()))
+    if old:
+        print(f"{old} of them are also in the newest-links test set, so this run is a show and not a new test.", flush=True)
 
     sent = errors = 0
     tally = {True: [0, 0], False: [0, 0]}

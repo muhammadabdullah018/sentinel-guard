@@ -17,8 +17,16 @@ Released version: **v1**. The test sets were opened once for it. This page is wr
 | Calibration error, text | 0.0032 | at most 0.10 | Met | NFR-31 |
 | Calibration error, links | 0.0076 | at most 0.10 | Met | NFR-31 |
 | Largest recall loss from a trick | 13.1 points | at most 10 points | **Missed** | NFR-30 |
-| Scan time, 95th percentile (local stand-in, 55 scans) | 1.239 s | at most 5 s | Met | NFR-01 |
-| API memory | 586 MB | at most 1,000 MB | Met | NFR-33 |
+| Scan time, 95th percentile (local stand-in, 300 scans) | 1.618 s | at most 5 s | Met | NFR-01 |
+| Server errors at the rate limit (300 scans in 5 minutes) | 0 | 0 | Met | NFR-02 |
+| API memory, highest | 702 MB | at most 1,000 MB | Met | NFR-33 |
+| New event on the Live Dashboard (50 of 50 arrived) | 90% within 1.11 s | 90% within 5 s | Met | NFR-03 |
+| Audit Log page with 10,347 stored scans | 1.115 s | at most 3 s | Met | NFR-04 |
+| All training and evaluation, first model to release | 2.8 hours | at most 12 hours | Met | NFR-38 |
+
+Speed, feed, page and memory figures come from this laptop with the local stand-in database. They were **not** measured on Supabase or on a public server, as the SRS asks, so they are early figures.
+
+**Not measured:** real Roman Urdu messages, the user test with five people (NFR-21), other browsers than Chrome (NFR-22), HTTPS on every page (NFR-10, nothing is hosted), and the API and database inside Supabase.
 
 The test set has 9,106 messages, 1,023 of them malicious. Balanced accuracy is 91.3% and precision is 54.3%.
 

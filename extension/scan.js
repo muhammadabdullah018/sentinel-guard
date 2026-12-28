@@ -5,7 +5,7 @@ export const LINK_REASONS = {
   entropy: "The link looks random", length: "The length of the link", special_count: "The number of symbols in the link",
   special_ratio: "How much of the link is symbols", ip_host: "A number is used in place of a site name",
   subdomains: "Extra names in front of the real site", tld_risk: "The ending of the site name is often abused",
-  https: "How the link connects (http or https)", domain_age: "The site name looks newly made", host_dots: "The number of dots in the site name",
+  https: "How the link connects (http or https)", domain_age: "The site name has a throwaway look", host_dots: "The number of dots in the site name",
   host_hyphens: "Hyphens in the site name", digit_ratio: "How much of the link is digits", path_length: "The length of the part after the site name",
   path_segments: "The number of folders in the link", query_params: "Values added at the end of the link", at_sign: "An @ hides the real site",
   punycode: "Look-alike letters in the site name", port: "An unusual port number", keywords: "Words common in phishing links",
@@ -17,7 +17,11 @@ export const LANGUAGES = { en: "English", ur: "Urdu", roman_ur: "Roman Urdu", ar
 export function defang(text) {
   return text.replace(/(https?:\/\/|\bwww\.)[^\s<>"]+/gi, (link) => {
     const [, scheme, host, rest] = /^(\w+:\/\/)?([^/?#]*)(.*)$/s.exec(link);
-    return (scheme ?? "").replace(/^http/i, "hxxp") + host.replace(/\./g, "[.]") + rest;
+    const dots = (s) => s.replace(/(?<!\[)\./g, "[.]");
+    // The second and third step reach links hidden inside the link.
+    return ((scheme ?? "") + dots(host) + rest)
+      .replace(/http(?=s?:\/\/)/gi, "hxxp")
+      .replace(/(?:hxxps?:\/\/|www)[^/?#\s]+/gi, dots);
   });
 }
 

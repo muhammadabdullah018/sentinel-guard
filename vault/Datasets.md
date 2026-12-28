@@ -5,7 +5,7 @@ tags:
 
 # Datasets
 
-Every file is listed with its hash in the dataset manifest. Training refuses a file that is not listed or has changed.
+Every file is listed with its hash in the dataset manifest, `ml/reports/dataset_manifest.json`. The data itself is not in the repository. Training refuses a file that is not listed or has changed.
 
 ## Text, after cleaning
 

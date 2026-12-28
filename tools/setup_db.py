@@ -46,6 +46,10 @@ def main(email):
 
     thresholds = json.loads((ROOT / "models" / "manifest.json").read_text(encoding="utf-8"))["thresholds"]
     new_values = {}  # written to .env only after the database has accepted everything
+    try:
+        psycopg.conninfo.conninfo_to_dict(env["DATABASE_URL_ADMIN"])
+    except psycopg.ProgrammingError:  # its message repeats the address, password included
+        raise SystemExit("DATABASE_URL_ADMIN is not a database address. It starts with postgresql://. Copy it again from Supabase.") from None
     with psycopg.connect(env["DATABASE_URL_ADMIN"], connect_timeout=10, prepare_threshold=None) as c:
         ours = c.execute("select to_regclass('public.scan_events')").fetchone()[0]
         tables = c.execute("select count(*) from pg_tables where schemaname = 'public'").fetchone()[0]

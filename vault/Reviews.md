@@ -85,3 +85,28 @@ No critical findings, 3 high, 9 medium, 12 low. All fixed.
 | Medium | Opening the extension panel scanned the last text again | Each selection is scanned once |
 | Medium | Scrolling inside a long message, a demo step, clean-up of the start script | Fixed |
 | Low | Slider range, cookies on redirect, time-outs, midnight reset, page limits, hover-only facts and others | Fixed |
+
+## Whole project, 2026-12-28
+
+No critical findings, 2 high, 8 medium, 7 low. The reviewer compared the released numbers and file hashes with the reports, and all matched. All findings fixed, except where it says so.
+
+| Severity | Finding | What we did |
+|---|---|---|
+| High | A test for "a changed model file" was ticked but did not exist, and the network test used stand-in models | `api/tests/test_real_models.py` now loads the real models, blocks the network and changes one byte in three files. The behaviour was already right |
+| High | The Timeline said the full demo had run twice. It had not been finished | Two complete passes done on the local stand-in, then written down |
+| Medium | Wrong message count (61,930) | 61,881 |
+| Medium | The live sender figure was from the development version | Said so, and run again with `v1` |
+| Medium | The live sender can send the test list again after the release | The sender prints the overlap, and the demo script explains it |
+| Medium | Model Lab listed real Roman Urdu messages that nobody has collected | Hidden until there are some |
+| Medium | The use of CEAS 2008 mail was missing from the SRS change list | Added, for the supervisor to confirm |
+| Medium | The dataset hashes were not in the repository | `ml/reports/dataset_manifest.json` |
+| Medium | Several SRS targets were neither measured nor listed | NFR-01 to NFR-04 and NFR-38 measured on the stand-in, the rest listed as not measured in [[Models]] |
+| Medium | A forged "Links submitted" part kept a working address on screen | Fixed, with a test |
+| Low | Extension showed an old verdict after a failed scan | Fixed, with a test |
+| Low | "Rise of 0.0 points", unclear baseline, "newly made" site name | Reworded |
+| Low | Links without `http` in a message are not checked | Not changed. Listed under limits and in [[Viva prep]] |
+| Low | Tests wrote into the real security log | They no longer do |
+| Low | A badly pasted database address could be printed with its password | Fixed text instead |
+| Low | One figure in Decisions had no saved report | Said so |
+
+While checking, we also found that Next.js 15.5.0 is not enough for a safe public version. It has to be 15.5.29 or later. The documents were corrected.

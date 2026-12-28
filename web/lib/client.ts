@@ -21,7 +21,7 @@ export class RequestFailed extends Error {
 }
 
 export const problemOf = (error: unknown): Problem =>
-  error instanceof RequestFailed ? error.problem : { title: "Something went wrong", message: "Reload the page and try again." };
+  error instanceof RequestFailed ? error.problem : { title: "The dashboard could not finish that", message: "Reload the page and check before you try again." };
 
 /** Calls the dashboard's own server. Failures always say what happened and what to do. */
 export async function request(path: string, init?: { method?: string; body?: unknown; signal?: AbortSignal }) {
