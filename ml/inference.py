@@ -8,7 +8,7 @@ import scipy.sparse as sp
 import xgboost as xgb
 
 import textcnn_numpy
-from common import extract_urls, letters_only, prepare
+from common import extract_urls, letters_only, normalise, prepare
 from evaluation import calibrate
 from urlfeat import NAMES, features, split_url
 
@@ -163,7 +163,8 @@ class LanguageDetector:
 def collect_urls(message, urls=()):
     """Submitted links plus those in the message, without repeats, first 20 (BR-14, FR-26)."""
     found = dict.fromkeys(urls)
-    for url in extract_urls(message):
+    # Cleaned first, or one invisible character inside "http" hides the link and the message can come out as Safe.
+    for url in extract_urls(normalise(message)):
         if len(found) > MAX_URLS:
             break
         # A bare "http://" in the text is not a link. Anything with a host is scored, however odd.
