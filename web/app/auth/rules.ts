@@ -25,7 +25,7 @@ const PUBLIC = new Set(["/welcome", "/how-it-works", "/product", "/security", "/
 export type Visitor = "signed-out" | "guest" | "operator";
 
 /** The dashboard pages. A test compares this list with the folders of app/(desk). */
-const DESK = /^\/(config|lab|live|log)(?![\w-])/i;
+const DESK = /^\/(config|lab|live|log|mail)(?![\w-])/i;
 /** No page of ours, so the "not found" page answers. An address with any unusual sign is treated as a dashboard page. */
 const nowhere = (path: string) => /^(\/[\w.-]+)+$/.test(path) && !DESK.test(path) && path !== "/no-access";
 

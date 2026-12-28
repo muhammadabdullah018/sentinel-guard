@@ -35,3 +35,38 @@ export type Usage = {
   today: { total: number; flagged: number; mean_score: number | null };
   stream: { malicious: number; caught: number; safe: number; false_alarms: number };
 };
+
+/** Mail Guard, as agreed in docs/MAIL-GUARD.md. */
+export type MailStep = { at: string; step: "arrived" | "scored" | "checked" | "kept" | "spam" | "bin" | "opened" | "restored" | "erased" | "failed"; note: string };
+
+export type MailItem = {
+  mail_id: string;
+  event_id: string | null;
+  created_at: string;
+  sender: string;
+  subject: string;
+  test_kind: "phishing" | "safe" | "changed" | null; // null = real mail
+  verdict: Verdict | null; // null = not checked, never Safe
+  place: "inbox" | "spam" | "bin" | "erased";
+  warnings: ("body_changed" | "signature_failed" | "sender_failed" | "link_mismatch")[];
+  steps: MailStep[];
+  // From the stored scan. Null when the mail was not scored.
+  payload_text: string | null;
+  nlp_score: number | null;
+  url_score: number | null;
+  composite_score: number | null;
+  language: string | null;
+  low_confidence: boolean | null;
+  indicators: { text: string[]; url: string[] } | null;
+};
+
+export type MailState = {
+  mailbox: "gmail" | "practice";
+  address: string | null;
+  running: boolean;
+  protect_all: boolean;
+  problem: string | null;
+  test_mails: number;
+  waiting_for: string | null;
+  items: MailItem[];
+};

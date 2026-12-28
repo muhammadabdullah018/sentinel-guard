@@ -1,15 +1,25 @@
-export type Problem = { title: string; message: string; wait?: number };
+export type Problem = { title: string; message: string; wait?: number; status?: number };
 
 const TITLES: Record<number, string> = {
   400: "The request was not readable",
   401: "You are signed out",
   403: "This request was refused",
+  404: "This was not found",
+  409: "This cannot be done right now",
   413: "The message is too large",
   415: "This kind of content is not accepted",
   422: "Something in the form needs a change",
-  429: "Too many scans",
+  429: "Too many attempts",
   500: "The server had a problem",
   503: "The service is not available",
+};
+
+/** Where the number alone would say too little. */
+const CODES: Record<string, string> = {
+  analysis_unavailable: "This message was not analysed",
+  mailbox_unavailable: "The mailbox could not be opened",
+  no_test_mails: "There are no test mails",
+  rate_limited: "Too many scans",
 };
 
 export class RequestFailed extends Error {
@@ -41,9 +51,10 @@ export async function request(path: string, init?: { method?: string; body?: unk
   const wait = Number(answer.headers.get("retry-after")) || undefined;
   const message = typeof body.message === "string" ? body.message : "Try again in a moment.";
   throw new RequestFailed({
-    title: body.error_code === "analysis_unavailable" ? "This message was not analysed" : TITLES[answer.status] ?? TITLES[500],
+    title: CODES[body.error_code] ?? TITLES[answer.status] ?? TITLES[500],
     message: wait ? `${message} Wait ${wait} seconds.` : message,
     wait,
+    status: answer.status,
   });
 }
 

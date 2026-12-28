@@ -19,7 +19,7 @@ test("only a real organisation id from app_metadata gives access", () => {
 test("a signed-out visitor sees the public site and the sign-in page only", () => {
   for (const path of ["/welcome", "/product", "/privacy", "/login", "/signup", "/intro-gate.js", "/auth/github", "/auth/callback", "/auth/confirm", "/auth/forgot", "/auth/reset", "/api/scan"]) assert.equal(detour(path, "signed-out"), null);
   assert.equal(detour("/", "signed-out"), "/welcome");
-  for (const path of ["/live", "/log", "/config", "/lab", "/no-access"]) assert.equal(detour(path, "signed-out"), "/login");
+  for (const path of ["/live", "/log", "/mail", "/config", "/lab", "/no-access"]) assert.equal(detour(path, "signed-out"), "/login");
 });
 
 test("a wrong address reaches the not-found page, and no spelling of a dashboard page does", () => {
@@ -33,7 +33,7 @@ test("a wrong address reaches the not-found page, and no spelling of a dashboard
 });
 
 test("an account without an organisation never reaches the dashboard", () => {
-  for (const path of ["/", "/live", "/log", "/config", "/lab", "/login", "/signup"]) assert.equal(detour(path, "guest"), "/no-access");
+  for (const path of ["/", "/live", "/log", "/mail", "/config", "/lab", "/login", "/signup"]) assert.equal(detour(path, "guest"), "/no-access");
   for (const path of ["/no-access", "/welcome", "/product", "/auth/callback", "/auth/reset", "/api/scan"]) assert.equal(detour(path, "guest"), null);
 });
 

@@ -60,8 +60,8 @@ def prepare(admin, env):
         if not org:
             org = c.execute("insert into organizations (name) values ('Local demo') returning org_id").fetchone()
             t = json.loads((ROOT / "models" / "manifest.json").read_text(encoding="utf-8"))["thresholds"]
-            c.execute("insert into detection_settings (org_id, malicious_threshold, suspicious_threshold) values (%s, %s, %s)",
-                      (org[0], t["malicious"], t["suspicious"]))
+            c.execute("insert into detection_settings (org_id, malicious_threshold, suspicious_threshold, w_nlp, w_url) values (%s, %s, %s, %s, %s)",
+                      (org[0], t["malicious"], t["suspicious"], t["w_nlp"], t["w_url"]))
             key = new_api_key()
             c.execute("insert into api_keys (org_id, key_hash, key_encrypted) values (%s, %s, %s)",
                       (org[0], hash_key(key), encrypt_key(key, env["KEY_ENCRYPTION_SECRET"])))

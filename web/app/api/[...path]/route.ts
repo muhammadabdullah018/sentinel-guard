@@ -19,6 +19,15 @@ const ROUTES: Record<string, "key" | "operator"> = {
   "GET usage": "operator",
   "GET lab/report": "operator",
   "POST lab/evade": "operator",
+  "GET mail": "operator",
+  "POST mail/connect": "operator",
+  "POST mail/disconnect": "operator",
+  "POST mail/start": "operator",
+  "POST mail/stop": "operator",
+  "POST mail/next": "operator",
+  "POST mail/closed": "operator",
+  "POST mail/restore": "operator",
+  "POST mail/cleanup": "operator",
 };
 
 const MAX_BODY = 256 * 1024;
