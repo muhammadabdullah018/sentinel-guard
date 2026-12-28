@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="800" height="450" fill="#fff"/>
+<rect x="300" y="165" width="200" height="110" rx="6" fill="#1F4E79" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="400.0" y="208.0" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">Sentinel-Guard</text>
+<text x="400.0" y="225.0" font-size="13" text-anchor="middle" fill="#fff">threat detection system</text>
+<text x="400.0" y="242.0" font-size="13" text-anchor="middle" fill="#fff">(M1 to M9, M11)</text>
+<rect x="20" y="180" width="150" height="80" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="95.0" y="216.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Operator</text>
+<text x="95.0" y="233.5" font-size="13" text-anchor="middle" fill="#111">SMB or clinic staff</text>
+<rect x="20" y="20" width="150" height="80" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="95.0" y="48.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">API Consumer</text>
+<text x="95.0" y="65.0" font-size="13" text-anchor="middle" fill="#111">other systems and the</text>
+<text x="95.0" y="82.0" font-size="13" text-anchor="middle" fill="#111">Chrome extension</text>
+<rect x="630" y="20" width="150" height="80" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="705.0" y="48.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Mailbox</text>
+<text x="705.0" y="65.0" font-size="13" text-anchor="middle" fill="#111">Gmail over IMAP,</text>
+<text x="705.0" y="82.0" font-size="13" text-anchor="middle" fill="#111">one account</text>
+<rect x="630" y="180" width="150" height="80" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="705.0" y="208.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Supabase</text>
+<text x="705.0" y="225.0" font-size="13" text-anchor="middle" fill="#111">sign-in, PostgreSQL,</text>
+<text x="705.0" y="242.0" font-size="13" text-anchor="middle" fill="#111">live events</text>
+<rect x="300" y="360" width="200" height="70" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="400.0" y="391.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Development team</text>
+<text x="400.0" y="408.5" font-size="13" text-anchor="middle" fill="#111">training pipeline (M10)</text>
+<rect x="20" y="360" width="150" height="70" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="95.0" y="391.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Visitor</text>
+<text x="95.0" y="408.5" font-size="13" text-anchor="middle" fill="#111">no account</text>
+<polyline points="170,60 330,60 330,165" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="250" y="35" font-size="13" text-anchor="middle" fill="#333">POST /scan with key;</text>
+<text x="250" y="52" font-size="13" text-anchor="middle" fill="#333">verdict or error</text>
+<polyline points="170,220 300,220" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="235" y="178" font-size="13" text-anchor="middle" fill="#333">messages, links,</text>
+<text x="235" y="195" font-size="13" text-anchor="middle" fill="#333">settings;</text>
+<text x="235" y="240" font-size="13" text-anchor="middle" fill="#333">verdicts, live feed,</text>
+<text x="235" y="257" font-size="13" text-anchor="middle" fill="#333">audit log, CSV</text>
+<polyline points="500,220 630,220" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="565" y="195" font-size="13" text-anchor="middle" fill="#333">scan events,</text>
+<text x="565" y="212" font-size="13" text-anchor="middle" fill="#333">keys, settings;</text>
+<text x="565" y="240" font-size="13" text-anchor="middle" fill="#333">live events</text>
+<polyline points="630,60 470,60 470,165" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="550" y="35" font-size="13" text-anchor="middle" fill="#333">new mail; moves to</text>
+<text x="550" y="52" font-size="13" text-anchor="middle" fill="#333">Spam, Bin, inbox</text>
+<polyline points="400,360 400,275" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="410" y="322" font-size="13" text-anchor="start" fill="#333">released models with hashes</text>
+<polyline points="95,360 95,320 320,320 320,275" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="205" y="312" font-size="13" text-anchor="middle" fill="#333">public website, sign-up</text>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="800" height="600" fill="#fff"/>
+<rect x="10" y="10" width="780" height="325" rx="8" fill="#fff" stroke="#5a6572" stroke-width="1"/>
+<text x="22" y="30" font-size="14" text-anchor="start" fill="#1F4E79" font-weight="bold">Planned hosting (only the Supabase project exists so far)</text>
+<rect x="30" y="60" width="150" height="90" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="105.0" y="101.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Browser</text>
+<text x="105.0" y="118.5" font-size="13" text-anchor="middle" fill="#111">operator, visitor</text>
+<rect x="30" y="220" width="150" height="80" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="105.0" y="248.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">API Consumer</text>
+<text x="105.0" y="265.0" font-size="13" text-anchor="middle" fill="#111">Chrome extension,</text>
+<text x="105.0" y="282.0" font-size="13" text-anchor="middle" fill="#111">other systems</text>
+<rect x="250" y="55" width="190" height="100" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="345.0" y="84.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Vercel</text>
+<text x="345.0" y="101.5" font-size="13" text-anchor="middle" fill="#111">Next.js 15 website</text>
+<text x="345.0" y="118.5" font-size="13" text-anchor="middle" fill="#111">and dashboard,</text>
+<text x="345.0" y="135.5" font-size="13" text-anchor="middle" fill="#111">server-side proxy</text>
+<rect x="250" y="210" width="190" height="100" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="345.0" y="239.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Render</text>
+<text x="345.0" y="256.5" font-size="13" text-anchor="middle" fill="#111">container, Python 3.11:</text>
+<text x="345.0" y="273.5" font-size="13" text-anchor="middle" fill="#111">FastAPI and models</text>
+<text x="345.0" y="290.5" font-size="13" text-anchor="middle" fill="#111">(numpy, XGBoost)</text>
+<rect x="560" y="55" width="210" height="255" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="665.0" y="153.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Supabase</text>
+<text x="665.0" y="170.5" font-size="13" text-anchor="middle" fill="#111">PostgreSQL with row rules</text>
+<text x="665.0" y="187.5" font-size="13" text-anchor="middle" fill="#111">Auth: e-mail and GitHub</text>
+<text x="665.0" y="204.5" font-size="13" text-anchor="middle" fill="#111">Realtime: new events</text>
+<text x="665.0" y="221.5" font-size="13" text-anchor="middle" fill="#111">nightly wipe of old text</text>
+<polyline points="180,105 250,105" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="215" y="96" font-size="13" text-anchor="middle" fill="#333">HTTPS</text>
+<polyline points="180,260 250,260" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="215" y="251" font-size="13" text-anchor="middle" fill="#333">HTTPS</text>
+<polyline points="345,155 345,210" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="355" y="187" font-size="13" text-anchor="start" fill="#333">HTTPS, JSON</text>
+<polyline points="440,105 560,105" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="500" y="96" font-size="13" text-anchor="middle" fill="#333">sign-in</text>
+<polyline points="440,260 560,260" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="500" y="235" font-size="13" text-anchor="middle" fill="#333">encrypted</text>
+<text x="500" y="251" font-size="13" text-anchor="middle" fill="#333">PostgreSQL</text>
+<polyline points="105,60 105,44 665,44 665,55" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<rect x="400" y="36" width="190" height="16" fill="#fff"/>
+<text x="495" y="49" font-size="13" text-anchor="middle" fill="#333">live events (WebSocket)</text>
+<rect x="30" y="352" width="740" height="40" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="400.0" y="377.5" font-size="13" text-anchor="middle" fill="#111">GitHub: source code. GitHub Actions run the checks; Vercel and Render follow the master branch.</text>
+<rect x="10" y="410" width="780" height="180" rx="8" fill="#fff" stroke="#5a6572" stroke-width="1"/>
+<text x="22" y="430" font-size="14" text-anchor="start" fill="#1F4E79" font-weight="bold">Local demonstration (in use): one Windows laptop</text>
+<rect x="30" y="445" width="150" height="120" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="105.0" y="501.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Browser</text>
+<text x="105.0" y="518.5" font-size="13" text-anchor="middle" fill="#111">localhost:3000</text>
+<rect x="220" y="445" width="150" height="120" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="295.0" y="493.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Next.js</text>
+<text x="295.0" y="510.0" font-size="13" text-anchor="middle" fill="#111">port 3000,</text>
+<text x="295.0" y="527.0" font-size="13" text-anchor="middle" fill="#111">this computer only</text>
+<rect x="410" y="445" width="170" height="120" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="495.0" y="493.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">FastAPI</text>
+<text x="495.0" y="510.0" font-size="13" text-anchor="middle" fill="#111">port 8000, models,</text>
+<text x="495.0" y="527.0" font-size="13" text-anchor="middle" fill="#111">Mail Guard on</text>
+<rect x="620" y="440" width="155" height="58" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="697.5" y="465.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Supabase</text>
+<text x="697.5" y="482.5" font-size="13" text-anchor="middle" fill="#111">or a local stand-in</text>
+<rect x="620" y="512" width="155" height="58" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="697.5" y="537.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Mailbox</text>
+<text x="697.5" y="554.5" font-size="13" text-anchor="middle" fill="#111">Gmail or practice</text>
+<polyline points="180,505 220,505" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<polyline points="370,505 410,505" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<polyline points="580,470 620,470" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<polyline points="580,540 620,540" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+</svg>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 660" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="800" height="660" fill="#fff"/>
+<rect x="130" y="10" width="535" height="640" fill="#fafbfd" stroke="#5a6572"/>
+<text x="655" y="30" font-size="14" text-anchor="end" fill="#1F4E79" font-weight="bold">Sentinel-Guard</text>
+<line x1="78" y1="345" x2="151" y2="115" stroke="#333" stroke-width="1.2"/>
+<line x1="78" y1="345" x2="147" y2="180" stroke="#333" stroke-width="1.2"/>
+<line x1="78" y1="345" x2="147" y2="285" stroke="#333" stroke-width="1.2"/>
+<line x1="78" y1="345" x2="147" y2="350" stroke="#333" stroke-width="1.2"/>
+<line x1="78" y1="345" x2="147" y2="415" stroke="#333" stroke-width="1.2"/>
+<line x1="78" y1="345" x2="147" y2="480" stroke="#333" stroke-width="1.2"/>
+<line x1="78" y1="345" x2="147" y2="545" stroke="#333" stroke-width="1.2"/>
+<line x1="78" y1="345" x2="151" y2="612" stroke="#333" stroke-width="1.2"/>
+<line x1="78" y1="50" x2="147" y2="50" stroke="#333" stroke-width="1.2"/>
+<line x1="715" y1="115" x2="653" y2="115" stroke="#333" stroke-width="1.2"/>
+<line x1="722" y1="150" x2="360" y2="342" stroke="#333" stroke-width="1.2"/>
+<line x1="724" y1="160" x2="355" y2="402" stroke="#333" stroke-width="1.2"/>
+<line x1="718" y1="265" x2="363" y2="185" stroke="#333" stroke-width="1.2"/>
+<line x1="718" y1="540" x2="653" y2="505" stroke="#333" stroke-width="1.2"/>
+<line x1="718" y1="555" x2="653" y2="600" stroke="#333" stroke-width="1.2"/>
+<polyline points="363,115 437,115" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="368" y="96" width="64" height="16" fill="#fafbfd"/>
+<text x="400" y="108" font-size="13" text-anchor="middle" fill="#333">«include»</text>
+<polyline points="355,63 451,99" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="380" y="60" width="64" height="16" fill="#fafbfd"/>
+<text x="412" y="72" font-size="13" text-anchor="middle" fill="#333">«include»</text>
+<polyline points="355,167 451,131" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="373" y="148" width="64" height="16" fill="#fafbfd"/>
+<text x="405" y="160" font-size="13" text-anchor="middle" fill="#333">«include»</text>
+<polyline points="255,258 255,209" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="265" y="226" width="64" height="16" fill="#fafbfd"/>
+<text x="297" y="238" font-size="13" text-anchor="middle" fill="#333">«include»</text>
+<polyline points="437,415 363,415" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="368" y="395" width="64" height="16" fill="#fafbfd"/>
+<text x="400" y="407" font-size="13" text-anchor="middle" fill="#333">«extend»</text>
+<polyline points="545,532 545,582" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="555" y="549" width="64" height="16" fill="#fafbfd"/>
+<text x="587" y="561" font-size="13" text-anchor="middle" fill="#333">«include»</text>
+<ellipse cx="255" cy="50" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="47" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-02</text>
+<text x="255" y="63" font-size="13" text-anchor="middle" fill="#111">Submit scan via API</text>
+<ellipse cx="255" cy="115" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="112" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-01</text>
+<text x="255" y="128" font-size="13" text-anchor="middle" fill="#111">Perform manual scan</text>
+<ellipse cx="255" cy="180" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="177" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-12</text>
+<text x="255" y="193" font-size="13" text-anchor="middle" fill="#111">Handle a dangerous mail</text>
+<ellipse cx="255" cy="285" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="282" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-13</text>
+<text x="255" y="298" font-size="13" text-anchor="middle" fill="#111">Show an attack on the way</text>
+<ellipse cx="255" cy="350" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="347" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-03</text>
+<text x="255" y="363" font-size="13" text-anchor="middle" fill="#111">Monitor live feed</text>
+<ellipse cx="255" cy="415" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="412" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-04</text>
+<text x="255" y="428" font-size="13" text-anchor="middle" fill="#111">Review audit log</text>
+<ellipse cx="255" cy="480" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="477" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-06</text>
+<text x="255" y="493" font-size="13" text-anchor="middle" fill="#111">Manage API key</text>
+<ellipse cx="255" cy="545" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="542" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-07</text>
+<text x="255" y="558" font-size="13" text-anchor="middle" fill="#111">Configure detection</text>
+<ellipse cx="255" cy="612" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="255" y="609" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-08</text>
+<text x="255" y="625" font-size="13" text-anchor="middle" fill="#111">View API usage</text>
+<ellipse cx="545" cy="115" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="545" y="112" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-09</text>
+<text x="545" y="128" font-size="13" text-anchor="middle" fill="#111">Analyze and log payload</text>
+<ellipse cx="545" cy="415" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="545" y="412" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-05</text>
+<text x="545" y="428" font-size="13" text-anchor="middle" fill="#111">Export audit log as CSV</text>
+<ellipse cx="545" cy="505" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="545" y="502" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-11</text>
+<text x="545" y="518" font-size="13" text-anchor="middle" fill="#111">Release a model version</text>
+<ellipse cx="545" cy="610" rx="108" ry="27" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="545" y="607" font-size="13" text-anchor="middle" fill="#111" font-weight="bold">UC-10</text>
+<text x="545" y="623" font-size="13" text-anchor="middle" fill="#111">Train and evaluate</text>
+<g fill="#fff" stroke="#1F4E79" stroke-width="1.6"><circle cx="60" cy="24" r="9"/><path d="M60 33V58M45 42H75M60 58L48 76M60 58L72 76"/></g>
+<text x="60" y="94" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">API Consumer</text>
+<g fill="#fff" stroke="#1F4E79" stroke-width="1.6"><circle cx="60" cy="321" r="9"/><path d="M60 330V355M45 339H75M60 355L48 373M60 355L72 373"/></g>
+<text x="60" y="391" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Operator</text>
+<g fill="#fff" stroke="#1F4E79" stroke-width="1.6"><circle cx="735" cy="91" r="9"/><path d="M735 100V125M720 109H750M735 125L723 143M735 125L747 143"/></g>
+<text x="735" y="161" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Supabase</text>
+<text x="735" y="178" font-size="13" text-anchor="middle" fill="#111">Platform</text>
+<g fill="#fff" stroke="#1F4E79" stroke-width="1.6"><circle cx="735" cy="238" r="9"/><path d="M735 247V272M720 256H750M735 272L723 290M735 272L747 290"/></g>
+<text x="735" y="308" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Gmail</text>
+<g fill="#fff" stroke="#1F4E79" stroke-width="1.6"><circle cx="735" cy="516" r="9"/><path d="M735 525V550M720 534H750M735 550L723 568M735 550L747 568"/></g>
+<text x="735" y="586" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Development</text>
+<text x="735" y="603" font-size="13" text-anchor="middle" fill="#111">team</text>
+</svg>
