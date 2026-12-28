@@ -130,10 +130,12 @@ class Store:
             today = c.execute("select count(*) as total, count(*) filter (where verdict <> 'Safe') as flagged, "
                               "avg(composite_score)::float8 as mean_score from public.scan_events "
                               "where created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'").fetchone()
+            # Only Malicious counts. A link sent alone is always at least Suspicious (no words, low
+            # confidence), so counting Suspicious would make every link look caught.
             stream = c.execute("select count(*) filter (where t.is_malicious) as malicious, "
-                               "count(*) filter (where t.is_malicious and e.verdict <> 'Safe') as caught, "
+                               "count(*) filter (where t.is_malicious and e.verdict = 'Malicious') as caught, "
                                "count(*) filter (where not t.is_malicious) as safe, "
-                               "count(*) filter (where not t.is_malicious and e.verdict <> 'Safe') as false_alarms "
+                               "count(*) filter (where not t.is_malicious and e.verdict = 'Malicious') as false_alarms "
                                "from public.stream_truth t join public.scan_events e using (event_id) "
                                "where t.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'").fetchone()
         return {"calls_this_month": month, "daily": days, "today": today, "stream": stream}

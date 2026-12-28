@@ -63,7 +63,8 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
         const t = row as Truth;
         const flagged = seen.current.get(t.event_id);
         if (!flagged) return;
-        const hit = flagged === "Safe" ? 0 : 1;
+        // Only Malicious counts, as in the API: a link sent alone is always at least Suspicious.
+        const hit = flagged === "Malicious" ? 1 : 0;
         setUsage((u) => u && { ...u, stream: t.is_malicious
           ? { ...u.stream, malicious: u.stream.malicious + 1, caught: u.stream.caught + hit }
           : { ...u.stream, safe: u.stream.safe + 1, false_alarms: u.stream.false_alarms + hit } });
@@ -110,9 +111,9 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
       </dl>
       {stream && stream.malicious + stream.safe > 0 && (
         <p className="mt-4 text-small">
-          <strong>Live test today:</strong> flagged <span className="number">{stream.caught}</span> of <span className="number">{stream.malicious}</span> known phishing
+          <strong>Live test today:</strong> called Malicious <span className="number">{stream.caught}</span> of <span className="number">{stream.malicious}</span> known phishing
           items{stream.malicious > 0 && <> (<span className="number">{percent(stream.caught / stream.malicious, 1)}</span>)</>}, and <span className="number">{stream.false_alarms}</span> of{" "}
-          <span className="number">{stream.safe}</span> safe messages by mistake{stream.safe > 0 && <> (<span className="number">{percent(stream.false_alarms / stream.safe, 1)}</span>)</>}.
+          <span className="number">{stream.safe}</span> safe messages wrongly{stream.safe > 0 && <> (<span className="number">{percent(stream.false_alarms / stream.safe, 1)}</span>)</>}.
         </p>
       )}
 

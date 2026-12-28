@@ -21,11 +21,27 @@ export function AuditLog() {
   const opener = useRef<HTMLElement | null>(null);
   const filters = new URLSearchParams({ ...(q && { q }), ...(verdict && { verdict }) }).toString();
 
+  // The address keeps the search, so a reload or a shared link shows the same list.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const from = new URLSearchParams(location.search);
+    const v = from.get("verdict");
+    setTyped(from.get("q") ?? "");
+    setQ(from.get("q") ?? "");
+    if (v === "Safe" || v === "Suspicious" || v === "Malicious") setVerdict(v);
+    setPage(Math.max(0, Math.floor(Number(from.get("page")) || 1) - 1));
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (ready) history.replaceState(null, "", `?${filters}${page ? `&page=${page + 1}` : ""}`);
+  }, [ready, filters, page]);
+
   // Search a moment after typing stops.
   useEffect(() => {
+    if (!ready || typed.trim() === q) return;
     const wait = setTimeout(() => { setQ(typed.trim()); setPage(0); }, 300);
     return () => clearTimeout(wait);
-  }, [typed]);
+  }, [ready, typed, q]);
 
   const fetchPage = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -40,10 +56,11 @@ export function AuditLog() {
   }, [page, filters]);
 
   useEffect(() => {
+    if (!ready) return;
     const stop = new AbortController();
     fetchPage(stop.signal);
     return () => stop.abort();
-  }, [fetchPage]);
+  }, [ready, fetchPage]);
 
   async function download() {
     setSaving(true);

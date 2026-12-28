@@ -45,6 +45,12 @@ export function ConfigDesk() {
 
   const change = (part: Partial<Settings>) => { setDraft((d) => d && { ...d, ...part }); setState("idle"); };
   const dirty = draft && saved && JSON.stringify(draft) !== JSON.stringify(pick(saved));
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const defaults = saved?.defaults ? pick(saved.defaults) : null;
   return (
     <div className="mx-auto flex max-w-[860px] flex-col gap-12 p-6 lg:p-8">

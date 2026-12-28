@@ -94,7 +94,8 @@ def main():
                     store.add_truth(org, result["event_id"], malicious, origin)
                     sent += 1
                     tally[malicious][0] += 1
-                    tally[malicious][1] += result["verdict"] != "Safe"
+                    # Only Malicious counts: a link sent alone is always at least Suspicious.
+                    tally[malicious][1] += result["verdict"] == "Malicious"
                 else:
                     errors += 1
                     print(f"  {answer.status_code} {answer.json().get('error_code')}", flush=True)
@@ -105,7 +106,7 @@ def main():
             time.sleep(max(0.0, 60 / pace - (time.time() - started)))
     store.close()
     (bad, caught), (good, alarms) = tally[True], tally[False]
-    print(f"Sent {sent}, errors {errors}. Flagged {caught} of {bad} phishing items and {alarms} of {good} safe messages.")
+    print(f"Sent {sent}, errors {errors}. Called Malicious: {caught} of {bad} phishing items and {alarms} of {good} safe messages.")
 
 
 if __name__ == "__main__":

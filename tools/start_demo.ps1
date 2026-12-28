@@ -34,7 +34,7 @@ try {
     $p = Start-Process $python 'tools\local_supabase.py' -NoNewWindow -PassThru; $started += $p
     Wait-Url 'http://127.0.0.1:54321/auth/v1/user' 'Local stand-in' 60 $p
   }
-  $p = Start-Process $python '-m uvicorn api.app:app --port 8000 --log-level warning' -NoNewWindow -PassThru; $started += $p
+  $p = Start-Process $python '-m uvicorn api.app:app --port 8000 --log-level warning --no-server-header' -NoNewWindow -PassThru; $started += $p
   Wait-Url 'http://127.0.0.1:8000/health' 'Scoring service' 90 $p
 
   Set-Location (Join-Path $root 'web')
