@@ -142,6 +142,7 @@ export async function createMetal(canvas: HTMLCanvasElement, letter: HTMLElement
   await breathe();
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.toneMapping = NeutralToneMapping;
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking for them stops the page until the graphics chip answers
   const scene = new Scene(), camera = new PerspectiveCamera();
   scene.environment = light;
   await breathe();
@@ -149,14 +150,14 @@ export async function createMetal(canvas: HTMLCanvasElement, letter: HTMLElement
   const line = slotLine(MARK_PATH, 0.012, 0.003);
   const body = new Mesh(whole.geo, metal), stopper = new Mesh(plug.geo, metal);
   const slices = [0, 1, 2].map(() => {
-    const ember = new MeshBasicMaterial({ color: 0xff4b12, transparent: true, side: DoubleSide, toneMapped: false });
+    const ember = new MeshBasicMaterial({ color: 0xff4b12, transparent: true, side: DoubleSide, forceSinglePass: true, toneMapped: false });
     const g = new Group(), glow = new Mesh(line, ember);
     glow.position.z = -0.014;
     g.add(new Mesh(slice.geo, metal), glow);
     return { g, ember, glow };
   });
   await document.fonts.ready;
-  const { map: print, wide } = paper(letter), size = { x: 0.5 * wide, y: 0.5 }, sheetShape = new PlaneGeometry(size.x, size.y), sheetInk = new MeshBasicMaterial({ map: print, transparent: true, side: DoubleSide, toneMapped: false });
+  const { map: print, wide } = paper(letter), size = { x: 0.5 * wide, y: 0.5 }, sheetShape = new PlaneGeometry(size.x, size.y), sheetInk = new MeshBasicMaterial({ map: print, transparent: true, side: DoubleSide, forceSinglePass: true, toneMapped: false });
   const sheet = new Mesh(sheetShape, sheetInk);
   const inSlot = new Matrix4().makeRotationFromEuler(new Euler(0, Math.PI / 2, LEAN, "ZYX")), onPage = new Matrix4();
   const right = new Vector3(), up = new Vector3(), back = new Vector3(), edgeX = new Vector3(), edgeY = new Vector3();
@@ -217,8 +218,17 @@ export async function createMetal(canvas: HTMLCanvasElement, letter: HTMLElement
     resize(w: number, h: number, ratio: number) { width = w; height = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); },
     pose,
     draw: () => renderer.render(scene, camera),
-    /** Every part is shown once, so nothing has to be compiled in the middle of a scroll. */
-    ready() { scene.traverse((o) => { o.visible = true; }); return renderer.compileAsync(scene, camera); },
+    /** Every part is compiled and drawn once, one by one, so nothing is made ready in the middle of a scroll. The canvas is still hidden. */
+    async ready() {
+      scene.traverse((o) => { o.visible = true; });
+      await renderer.compileAsync(scene, camera);
+      const parts = [body, stopper, sheet, ...slices.map((s) => s.g)];
+      for (const part of parts) {
+        parts.forEach((p) => { p.visible = p === part; });
+        renderer.render(scene, camera);
+        await breathe();
+      }
+    },
     /** The upper left corner of the front of a slice, in pixels of the canvas. */
     slice(i: number) {
       const g = slices[i]?.g;

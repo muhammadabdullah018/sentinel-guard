@@ -198,8 +198,8 @@
 .pg-screen-text { margin-block-start: 1.25rem; }
 .pg-screen-text p { color: var(--site-ink-2); margin-block-start: 0.35rem; max-width: 52ch; }
 .pg .pg-dash-note { margin-block-start: 40px; max-width: 80ch; }
-/* On a phone the four smaller pictures keep the part that can still be read. */
-@media (max-width: 639px) { .pg-screen:not(:first-child) .pg-shot img { aspect-ratio: 4 / 3; } }
+/* On a phone the lists keep the part that can still be read. The last two are whole: a cut there leaves sliders and bars without their values. */
+@media (max-width: 639px) { .pg-screen:not(:first-child, :nth-last-child(-n + 2)) .pg-shot img { aspect-ratio: 4 / 3; } }
 @media (min-width: 900px) {
   .pg-dash-grid { grid-template-columns: var(--half); row-gap: 72px; }
   .pg-screen:first-child { grid-column: 1 / -1; }
@@ -302,7 +302,7 @@
 @media (min-width: 900px) { .pg-research-hero > .site-wrap { grid-template-columns: var(--half); } .pg-research-hero .pg-lede { margin-block-start: 0.4rem; } }
 /* A result at the size it deserves. The sentence that explains it stands at column 9, on the same baseline. */
 .pg .pg-figure { display: grid; gap: 0.75rem 24px; font-size: var(--size-sub); letter-spacing: -0.01em; line-height: 1.3; color: var(--site-ink-2); }
-.pg-figure b { font-weight: 500; font-size: clamp(3.5rem, 21vw, 6rem); letter-spacing: -0.055em; line-height: 0.95; color: var(--site-ink); font-variant-numeric: tabular-nums; margin-inline-start: -0.04em; }
+.pg-figure b { font-weight: 500; font-size: clamp(3.5rem, 21vw, 6rem); letter-spacing: -0.055em; line-height: 0.95; color: var(--site-ink); margin-inline-start: -0.04em; }
 @media (min-width: 900px) { .pg .pg-figure { grid-template-columns: var(--wide); align-items: last baseline; } .pg-figure b { font-size: clamp(6rem, 12.5vw, 12rem); white-space: nowrap; } }
 .pg-splits { margin-block-start: clamp(28px, 5vh, 56px); display: grid; gap: 40px; }
 .pg-splits + .pg-figure { margin-block-start: clamp(72px, 13vh, 160px); }

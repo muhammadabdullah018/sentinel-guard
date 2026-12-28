@@ -281,7 +281,7 @@ function Verdict({ sample, words, line }: { sample: Sample; words: string[]; lin
         {/* The first phrase overlaps the second, so the two that can stand alone are shown. */}
         {words.slice(1).map((w) => <li key={w}>“{w}”</li>)}
       </ul>
-      <p className="note">Malicious starts at {line}. This message scored {sample.composite_score.toFixed(4)}. Scored by {exhibits.scored_with.nlp_model_version} and {exhibits.scored_with.url_model_version}.</p>
+      <p className="note">Malicious means above {line}. This message scored {sample.composite_score.toFixed(4)}. Scored by {exhibits.scored_with.nlp_model_version} and {exhibits.scored_with.url_model_version}.</p>
     </div>
   );
 }

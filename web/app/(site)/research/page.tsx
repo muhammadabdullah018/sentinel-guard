@@ -105,7 +105,7 @@ export default function Research() {
             <div className="pg-r-tricks-grid">
               <div data-rise="">
                 <h3>{tricks[0].name} hurts most.</h3>
-                <p>Senders change a message so that a filter does not know it. Each trick was applied to every phishing message or link in the test. The bars show how many percentage points fewer were caught.</p>
+                <p>Senders change a message so that a filter does not know it. A trick with words was tried on all {num(r!.messages)} phishing messages of the test, a trick with links on the {num(r!.messages_with_links)} that have a link. The bars show how many percentage points fewer were caught.</p>
                 <p>A bar to the left means the trick made the message easier to catch.{tricks[0].points > TRICK_LIMIT && " What stands over the limit is the first thing to improve."}</p>
               </div>
               <Losses rows={tricks} limit={TRICK_LIMIT} />
@@ -195,6 +195,8 @@ export default function Research() {
             <li>The smallest language group has only {num(fewest)} phishing messages. A few more or fewer hits would move its result by several points.</li>
             <li>The mail in the training data is old, and most of it is in English. Current scams can look different.</li>
             <li>The newest links have no safe ones among them, so they show what is caught, not what is wrongly flagged.</li>
+            {/* From models/card_url.md: the early look that has to be disclosed. */}
+            {site.version === "v1" && <li>43 of the {num(e.newest_links.all.n)} newest links were scored by a development version before the test. No model or limit was changed because of it.</li>}
             <li>There has been no test with real users yet.</li>
           </ul>
         </div>
