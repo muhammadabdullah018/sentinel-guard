@@ -4,6 +4,7 @@ import socket
 import threading
 import time
 import uuid
+import weakref
 
 import pytest
 from cryptography.fernet import Fernet
@@ -92,6 +93,7 @@ def client(scorer):
                                   "SUPABASE_URL": "http://auth.test", "SUPABASE_PUBLISHABLE_KEY": "p"})
     state.scorer, state.store = scorer, FakeStore()
     state.key_limit, state.failure_limit, state.operators = security.SlidingWindow(60), security.SlidingWindow(20), {}
+    state.sign_in_locks = weakref.WeakValueDictionary()
     with TestClient(module.app, raise_server_exceptions=False) as c:
         yield c
     state.config = state.scorer = state.store = None
@@ -494,3 +496,14 @@ def test_a_stalled_database_does_not_hold_the_request(client, monkeypatch):
     start = time.perf_counter()
     assert code(client.post("/scan", json={"message": "a"}, headers=H)) == (503, "storage_unavailable")
     assert time.perf_counter() - start < 2
+
+
+def test_many_good_requests_at_once_are_not_taken_for_failures(client):
+    from concurrent.futures import ThreadPoolExecutor
+    quick = client.app.state.store.org_for_key
+    client.app.state.store.org_for_key = lambda h: time.sleep(0.02) or quick(h)
+    for _ in range(19):
+        client.app.state.failure_limit.add(security.hash_ip("testclient", "s"))
+    with ThreadPoolExecutor(40) as pool:
+        codes = set(pool.map(lambda _: client.post("/scan", json={"message": "a"}, headers=H).status_code, range(40)))
+    assert codes == {200}

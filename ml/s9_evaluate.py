@@ -35,6 +35,7 @@ def real_messages():
 def language_rows(split, messages, seen):
     """Full texts and 3 to 12 word pieces, without anything the detector was trained on."""
     d = pd.concat([papluca(split), roman(split), messages[["text", "lang"]].assign(origin="messages")], ignore_index=True)
+    d["text"] = d.text.fillna("").astype(str)
     d = pd.concat([d, snippets(d, np.random.default_rng(1))], ignore_index=True)
     ready = d.text.map(letters_only)
     return d[(ready != "") & ~ready.isin(seen)].reset_index(drop=True)
@@ -85,9 +86,11 @@ def main(version):
     OUT.mkdir(parents=True, exist_ok=True)
 
     split = "val" if rehearsal else "test"
+    test = messages[messages.split == split].reset_index(drop=True)
+    # Reads the language test files too, so a broken file is found now. No model sees a row yet.
+    language_test = language_rows(split, test, seen)
     if not rehearsal:
         e.unlock_test(version)
-    test = messages[messages.split == split].reset_index(drop=True)
     link_test = links[links.split == split].reset_index(drop=True)
     newest = link_test[link_test.label == 1].head(200) if rehearsal else links[links.split == "temporal"].reset_index(drop=True)
     y, yu = test.label.to_numpy(), link_test.label.to_numpy()
@@ -145,7 +148,7 @@ def main(version):
     else:
         report["real_roman_urdu"] = {"n": 0, "note": "No real Roman Urdu messages were available for this version."}
 
-    d = language_rows(split, test, seen)
+    d = language_test
     p = detector.probabilities(d.text)
     guess, top = detector.model.classes_[p.argmax(1)], p.max(1)
     unsure, short = (guess == "other") | (top < detector.limit), d.origin.str.contains("short").to_numpy()

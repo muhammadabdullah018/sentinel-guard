@@ -7,6 +7,7 @@ import logging
 import os
 import time
 import uuid
+import weakref
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
@@ -87,6 +88,7 @@ app.state.scorer = app.state.store = app.state.config = None
 app.state.key_limit = security.SlidingWindow(60)
 app.state.failure_limit = security.SlidingWindow(20)
 app.state.operators = {}
+app.state.sign_in_locks = weakref.WeakValueDictionary()  # an unused lock disappears on its own
 
 
 # ---------------------------------------------------------------- errors and headers
@@ -247,64 +249,63 @@ def need_scorer(request):
     return request.app.state.scorer
 
 
+def one_at_a_time(request, caller):
+    """A lock per caller. Checking the limit, looking up the key and counting a failure happen as one
+    step, so many requests sent at once can neither slip past the limit nor use it up."""
+    return request.app.state.sign_in_locks.setdefault(caller, asyncio.Lock())
+
+
 async def key_org(request: Request):
     """Too many bad keys, then the key itself (SPEC 5.1 steps 3 and 4)."""
     state, caller = request.app.state, ip_hash(request)
-    wait = state.failure_limit.wait(caller)
-    if wait:
-        raise ApiError(429, "too_many_failed_keys", "Too many failed attempts. Wait and try again.", retry_after=wait)
     key = request.headers.get("x-api-key", "")
-    refused = ApiError(401, "invalid_api_key", "The API key is missing or not valid.")
-    # Count it as a failure before looking, so many requests at once cannot all slip through.
-    state.failure_limit.add(caller)
-    if not 0 < len(key) <= 200:
-        raise refused
-    try:
-        org = await database(need_store(request).org_for_key, security.hash_key(key))
-    except StorageError:
-        state.failure_limit.undo(caller)
-        raise
-    if not org:
-        raise refused
-    state.failure_limit.undo(caller)
+    async with one_at_a_time(request, caller):
+        if wait := state.failure_limit.wait(caller):
+            raise ApiError(429, "too_many_failed_keys", "Too many failed attempts. Wait and try again.", retry_after=wait)
+        org = await database(need_store(request).org_for_key, security.hash_key(key)) if 0 < len(key) <= 200 else None
+        if not org:
+            state.failure_limit.add(caller)
+            raise ApiError(401, "invalid_api_key", "The API key is missing or not valid.")
     return org
 
 
 async def operator_org(request: Request):
     """The signed-in operator's organisation. Supabase Auth checks the token."""
-    state = request.app.state
+    state, caller = request.app.state, ip_hash(request)
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
-    caller = ip_hash(request)
+    digest = hashlib.sha256(token.encode("utf-8", "replace")).hexdigest()
     # Bad tokens are counted like bad keys, so nobody can make this API flood Supabase Auth.
-    if wait := state.failure_limit.wait(caller):
-        raise ApiError(429, "too_many_failed_sign_ins", "Too many failed attempts. Wait and try again.", retry_after=wait)
-    refused = ApiError(401, "not_signed_in", "Sign in again.")
-    if scheme.lower() != "bearer" or not token or len(token) > 8192 or not state.config.supabase_url:
-        state.failure_limit.add(caller)
-        raise refused
-    digest, now = hashlib.sha256(token.encode("utf-8", "replace")).hexdigest(), time.monotonic()
-    state.operators = {k: v for k, v in state.operators.items() if v[1] > now}
-    if digest in state.operators:
-        return state.operators[digest][0]
+    async with one_at_a_time(request, caller):
+        if wait := state.failure_limit.wait(caller):
+            raise ApiError(429, "too_many_failed_sign_ins", "Too many failed attempts. Wait and try again.", retry_after=wait)
+        now = time.monotonic()
+        state.operators = {k: v for k, v in state.operators.items() if v[1] > now}
+        if digest in state.operators:
+            return state.operators[digest][0]
+        usable = scheme.lower() == "bearer" and 0 < len(token) <= 8192 and state.config.supabase_url
+        org = await organisation_of(state, token) if usable else None
+        if not org:
+            state.failure_limit.add(caller)
+            raise ApiError(401, "not_signed_in", "Sign in again.")
+        state.operators[digest] = (org, now + 30)  # shortcut: a sign-out takes up to 30 s to count here
+    return org
+
+
+async def organisation_of(state, token):
+    """None if Supabase refuses the token. A service problem is not the caller's fault, so it is a 503."""
     unavailable = ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.")
-    state.failure_limit.add(caller)  # counted first, as for keys
     try:
         answer = await state.http.get(f"{state.config.supabase_url}/auth/v1/user",
                                       headers={"Authorization": f"Bearer {token}", "apikey": state.config.supabase_key})
         user = answer.json() if answer.status_code == 200 else {}
     except (httpx.HTTPError, ValueError):  # ValueError covers a broken answer and a token that is not plain text
-        state.failure_limit.undo(caller)
         raise unavailable from None
     if answer.status_code not in (200, 401, 403):
-        state.failure_limit.undo(caller)
         raise unavailable
     try:
-        org = str(uuid.UUID((user.get("app_metadata") or {}).get("org_id")))
+        return str(uuid.UUID((user.get("app_metadata") or {}).get("org_id")))
     except (ValueError, TypeError, AttributeError):
-        raise refused from None
-    state.failure_limit.undo(caller)
-    state.operators[digest] = (org, now + 30)  # shortcut: a sign-out takes up to 30 s to count here
-    return org
+        return None
 
 
 KeyOrg = Annotated[str, Depends(key_org)]

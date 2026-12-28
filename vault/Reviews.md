@@ -65,3 +65,5 @@ No critical findings, 2 high, 5 medium, 9 low. All 16 fixed, each with a test wh
 
 > [!note] A second session
 > Another Claude session was open in this folder and made some of these fixes at the same time: counting failed sign-ins, streaming the export, a body limit in the dashboard server, and counting only Malicious in the live test. They were read and kept.
+
+**Second look at the high fixes:** the API fixes hold. Two more points came up and were fixed: two language test files were still read after the unlock, and valid requests sent in parallel could be mistaken for failed ones.
