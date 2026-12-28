@@ -1,4 +1,4 @@
-# Language detector language-v1
+# Language detector language-v2
 
 **Model:** character 1 to 4-letter TF-IDF with logistic regression, trained by the team (seed 231154).
 

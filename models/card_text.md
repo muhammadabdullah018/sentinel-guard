@@ -1,4 +1,4 @@
-# Text model text-v1
+# Text model text-v2
 
 **Model:** TextCNN, trained by the team from default or random values (seed 231154).
 
@@ -19,25 +19,25 @@
 
 | Set | Rows | Accuracy | Precision | Recall | False-positive rate | PR-AUC | Calibration error |
 |---|---|---|---|---|---|---|---|
-| en | 7152 | 0.8866 | 0.4935 | 0.9621 | 0.1228 | 0.9618 | 0.0629 |
-| ur | 649 | 0.9676 | 0.913 | 0.8077 | 0.0105 | 0.9274 | 0.0189 |
-| roman_ur | 649 | 0.9723 | 0.9839 | 0.7821 | 0.0018 | 0.9278 | 0.0233 |
-| ar | 656 | 0.9634 | 0.8611 | 0.8158 | 0.0172 | 0.8949 | 0.0197 |
+| en | 7152 | 0.9866 | 0.9233 | 0.9583 | 0.0099 | 0.9706 | 0.037 |
+| ur | 649 | 0.963 | 0.9091 | 0.7692 | 0.0105 | 0.9227 | 0.0216 |
+| roman_ur | 649 | 0.9676 | 0.9831 | 0.7436 | 0.0018 | 0.9265 | 0.0249 |
+| ar | 656 | 0.9619 | 0.8592 | 0.8026 | 0.0172 | 0.8907 | 0.018 |
 
 ## Evasion tricks
 
 | Trick | Recall on messages | Drop |
 |---|---|---|
-| Look-alike letters | 0.8573 | 0.0684 |
-| Invisible characters | 0.9257 | 0.0 |
-| Numbers as letters | 0.8631 | 0.0626 |
-| Harmless padding | 0.7947 | 0.131 |
-| Look-alike site name | 0.9923 | 0.0 |
-| @ before the real site | 0.9923 | 0.0 |
-| Number instead of a name | 1.0 | -0.0077 |
-| Extra subdomains | 0.9961 | -0.0038 |
-| Link shortener | 1.0 | -0.0077 |
-| Percent codes | 0.9923 | 0.0 |
+| Look-alike letters | 0.8446 | 0.0713 |
+| Invisible characters | 0.9159 | 0.0 |
+| Numbers as letters | 0.8514 | 0.0645 |
+| Harmless padding | 0.7781 | 0.1378 |
+| Look-alike site name | 0.9537 | 0.0 |
+| @ before the real site | 0.9537 | 0.0 |
+| Number instead of a name | 0.9537 | 0.0 |
+| Extra subdomains | 0.9537 | 0.0 |
+| Link shortener | 0.9575 | -0.0038 |
+| Percent codes | 0.9537 | 0.0 |
 
 ## Known limits
 
