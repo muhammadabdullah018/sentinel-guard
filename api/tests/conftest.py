@@ -35,7 +35,7 @@ def database(tmp_path_factory):
 @pytest.fixture
 def store(database):
     with psycopg.connect(database["admin"], autocommit=True) as c:
-        c.execute("truncate scan_events, stream_truth")
+        c.execute("truncate scan_events, stream_truth, mail_log")
     s = Store(database["api"])
     s.open()
     yield s

@@ -67,6 +67,10 @@ class Config:
         self.key_secret = env.get("KEY_ENCRYPTION_SECRET", "")
         self.ip_secret = env.get("IP_HASH_SECRET", "")
         self.ip_header = env.get("CLIENT_IP_HEADER", "").strip()
+        self.mail_guard = env.get("MAIL_GUARD", "").strip().lower() == "on"
+        self.mail_address = env.get("MAIL_ADDRESS", "").strip()
+        self.mail_password = "".join(env.get("MAIL_APP_PASSWORD", "").split())  # Google shows it with spaces
+        self.org_id = env.get("ORG_ID", "").strip().lower()
         self.missing = [name for name in NEEDED if not env.get(name)]
 
 
@@ -89,6 +93,7 @@ async def lifespan(app):
     if app.state.config is None:
         # .env.local-demo switches to the local stand-in (tools/local_supabase.py).
         load_dotenv(ROOT / os.environ.get("SENTINEL_ENV_FILE", ".env"))
+        load_dotenv(ROOT / ".env.mail")  # optional: the mailbox for both modes. It never replaces a value that is already set.
         app.state.config = Config(os.environ)
     config = app.state.config
     if app.state.scorer is None:
@@ -107,7 +112,10 @@ async def lifespan(app):
     app.state.scans, app.state.exports, app.state.pages = asyncio.Semaphore(MAX_SCANS), asyncio.Semaphore(MAX_EXPORTS), asyncio.Semaphore(MAX_PAGES)
     app.state.bodies, app.state.slow = Counter(), set()
     app.state.http = httpx.AsyncClient(timeout=5, follow_redirects=False)
+    app.state.guard = mail.Guard(app.state) if config.mail_guard else None
     yield
+    if app.state.guard:
+        await app.state.guard.stop()
     await app.state.http.aclose()
     if app.state.store:
         app.state.store.close()
@@ -297,10 +305,10 @@ async def database(call, *args):
         raise StorageError("timed out") from None
 
 
-def need_scorer(request):
-    if request.app.state.scorer is None:
+def need_scorer(state):
+    if state.scorer is None:
         raise ApiError(503, "analysis_unavailable", "The request could not be analysed.", "models not loaded")
-    return request.app.state.scorer
+    return state.scorer
 
 
 def one_at_a_time(request, caller):
@@ -366,8 +374,8 @@ KeyOrg = Annotated[str, Depends(key_org)]
 OperatorOrg = Annotated[str, Depends(operator_org)]
 
 
-async def analyse(request, message, urls):
-    scorer, places = need_scorer(request), request.app.state.scans
+async def analyse(state, message, urls):
+    scorer, places = need_scorer(state), state.scans
     try:
         async with asyncio.timeout(SCAN_WAIT_SECONDS):
             await places.acquire()
@@ -382,8 +390,8 @@ async def analyse(request, message, urls):
     finally:
         if running:  # they still use the processor, so the place stays taken until they end
             waiting = asyncio.create_task(release_after(places, running))
-            request.app.state.slow.add(waiting)
-            waiting.add_done_callback(request.app.state.slow.discard)
+            state.slow.add(waiting)
+            waiting.add_done_callback(state.slow.discard)
         else:
             places.release()
 
@@ -397,6 +405,27 @@ async def release_after(places, threads):
         pass  # stuck for good: the scorer counts these and /health reports them
     finally:
         places.release()
+
+
+async def score_and_store(state, store, org, message, urls, source, incomplete=False):
+    """The one way to a verdict, for /scan and for Mail Guard. incomplete: something was cut before, so it is never Safe."""
+    result = await analyse(state, message, urls)
+    result["urls_truncated"] = result["urls_truncated"] or incomplete
+    limits = await database(store.settings, org)
+    composite = composite_score(result["nlp_score"], result["url_score"], limits["w_nlp"], limits["w_url"])
+    verdict = decide(composite, limits["malicious_threshold"], limits["suspicious_threshold"],
+                     result["low_confidence"], result["urls_truncated"])
+    shown = {k: result[k] for k in ("nlp_score", "url_score", "low_confidence", "urls_truncated", "language",
+                                    "language_confidence", "indicators")}
+    event = {"event_id": str(uuid.uuid4()), "verdict": verdict, "composite_score": composite, **shown,
+             **state.scorer.versions}
+    stored = event | {
+        "created_at": datetime.now(timezone.utc), "source_ip_hash": source,
+        "payload_hash": hashlib.sha256("\n".join([normalise(message), *urls]).encode()).hexdigest(),
+        "payload_text": message + ("\n\nLinks submitted:\n" + "\n".join(urls) if urls else "")}
+    # Stored before it is returned: a verdict that is not in the log is never given (TBD-09).
+    await database(store.add_event, org, stored)
+    return event
 
 
 # ---------------------------------------------------------------- endpoints
@@ -422,21 +451,7 @@ async def scan(request: Request):
     data = parse_json(body)
     message, urls = check_message(data.get("message")), check_urls(data.get("urls"))
     store = need_store(request)
-    result = await analyse(request, message, urls)
-    limits = await database(store.settings, org)
-    composite = composite_score(result["nlp_score"], result["url_score"], limits["w_nlp"], limits["w_url"])
-    verdict = decide(composite, limits["malicious_threshold"], limits["suspicious_threshold"],
-                     result["low_confidence"], result["urls_truncated"])
-    shown = {k: result[k] for k in ("nlp_score", "url_score", "low_confidence", "urls_truncated", "language",
-                                    "language_confidence", "indicators")}
-    event = {"event_id": str(uuid.uuid4()), "verdict": verdict, "composite_score": composite, **shown,
-             **request.app.state.scorer.versions}
-    stored = event | {
-        "created_at": datetime.now(timezone.utc), "source_ip_hash": ip_hash(request),
-        "payload_hash": hashlib.sha256("\n".join([normalise(message), *urls]).encode()).hexdigest(),
-        "payload_text": message + ("\n\nLinks submitted:\n" + "\n".join(urls) if urls else "")}
-    # Stored before it is returned: a verdict that is not in the log is never given (TBD-09).
-    await database(store.add_event, org, stored)
+    event = await score_and_store(request.app.state, store, org, message, urls, ip_hash(request))
     return event | {"processing_time_ms": round((time.perf_counter() - start) * 1000)}
 
 
@@ -569,7 +584,7 @@ async def usage(request: Request, org: OperatorOrg):
 
 @app.get("/lab/report")
 async def lab_report(request: Request, _: OperatorOrg):
-    return need_scorer(request).report
+    return need_scorer(request.app.state).report
 
 
 @app.post("/lab/evade")
@@ -588,7 +603,7 @@ async def evade(request: Request, org: OperatorOrg):
         raise ApiError(422, "message_length", "The message is too long for this trick.")
 
     async def one(text):
-        r = await analyse(request, text, [])
+        r = await analyse(request.app.state, text, [])
         c = composite_score(r["nlp_score"], r["url_score"], limits["w_nlp"], limits["w_url"])
         return {"text": text, "composite_score": c, "nlp_score": r["nlp_score"], "url_score": r["url_score"],
                 "low_confidence": r["low_confidence"], "indicators": r["indicators"],
@@ -596,3 +611,8 @@ async def evade(request: Request, org: OperatorOrg):
 
     before, after = await asyncio.gather(one(message), one(changed))
     return {"trick": trick, "name": TRICKS[trick][0], "before": before, "after": after}
+
+
+from api import mail  # noqa: E402  (it uses the checks above, so it comes last. Import api.app first, never api.mail)
+
+app.include_router(mail.router)

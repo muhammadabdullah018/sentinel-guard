@@ -55,7 +55,11 @@ Without a Gmail account in `.env` the same screen works with a **practice inbox*
 
 1. Google account > Security > turn on 2-Step Verification.
 2. https://myaccount.google.com/apppasswords > create one for "Sentinel-Guard".
-3. In `.env` (or `.env.mail`, which works with both demo modes) set `MAIL_ADDRESS` and `MAIL_APP_PASSWORD`. Never paste them in a chat.
+3. On the Mail Guard screen press "Connect Gmail" and enter the address and the app password. They stay in memory only.
+
+If Google says "The setting that you are looking for is not available for your account", 2-Step Verification is off, or it is a school or work account whose administrator blocks app passwords. Use a personal Gmail account.
+
+To stay connected after a restart, set them in a file instead: in `.env` (or `.env.mail`, which works with both demo modes) set `MAIL_ADDRESS` and `MAIL_APP_PASSWORD`. Never paste them in a chat.
 
 ## Contract
 
@@ -66,6 +70,8 @@ All endpoints need the signed-in operator, and the operator's organisation must 
 | Call | Body | Answer |
 |---|---|---|
 | `GET /mail` | | `State` |
+| `POST /mail/connect` | `{"address", "app_password"}` | `State`. Signs in to Gmail at once and keeps the password **in memory only**, until the API stops. 422 `invalid_mailbox`, 503 `mailbox_unavailable`, 409 `running` (stop first). Attempts are limited like wrong keys |
+| `POST /mail/disconnect` | `{}` | `State`. Forgets the password and goes back to the practice inbox. 409 `running` |
 | `POST /mail/start` | `{"protect_all": false}` | `State`. 503 `mailbox_unavailable` if the sign-in fails, with a message that says what to do |
 | `POST /mail/stop` | `{}` | `State` |
 | `POST /mail/next` | `{"kind": null}` or `"phishing"`, `"safe"`, `"changed"` | `State`. 409 `not_running`, 503 `no_test_mails` |

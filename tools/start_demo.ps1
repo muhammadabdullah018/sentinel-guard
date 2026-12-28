@@ -8,6 +8,7 @@ $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 $python = Join-Path $root '.venv\Scripts\python.exe'
 $env:PYTHONUTF8 = '1'
+$env:MAIL_GUARD = 'on'  # only here: Mail Guard never runs on a host
 $env:SENTINEL_ENV_FILE = if ($Local) { '.env.local-demo' } else { '.env' }
 $env:SENTINEL_DIST = if ($Local) { '.next-local' } else { '.next' }
 $started = @()

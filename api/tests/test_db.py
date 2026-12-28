@@ -1,5 +1,7 @@
 """Database rules, on a real local PostgreSQL. Supabase Auth and Realtime are not covered here."""
+import itertools
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import psycopg
 import pytest
@@ -38,12 +40,13 @@ def test_organisation_a_cannot_insert_a_row_for_b(store, database):
 def test_without_an_organisation_nothing_is_visible(store, database):
     store.add_event(ORG_A, event())
     with psycopg.connect(database["api"]) as c:
-        for table in ("scan_events", "api_keys", "detection_settings", "stream_truth"):
+        for table in ("scan_events", "api_keys", "detection_settings", "stream_truth", "mail_log"):
             assert c.execute(f"select count(*) from {table}").fetchone()[0] == 0
 
 
 @pytest.mark.parametrize("statement", ["update scan_events set verdict = 'Safe'", "delete from scan_events",
-                                       "select * from organizations", "update api_keys set key_hash = 'x'"])
+                                       "select * from organizations", "update api_keys set key_hash = 'x'",
+                                       "update mail_log set subject = 'x'", "update mail_log set org_id = null", "delete from mail_log"])
 def test_the_api_role_cannot_change_history(store, database, statement):
     with psycopg.connect(database["api"]) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
         c.execute("select set_config('app.org_id', %s, true)", (ORG_A,))
@@ -240,3 +243,66 @@ def test_a_server_without_tls_is_refused_when_it_is_not_local(database, monkeypa
     with pytest.raises(StorageError):
         s.org_for_key("hash-A")
     s.close()
+
+
+# ---- Mail Guard
+
+seconds = itertools.count()
+
+
+def mail(**changes):
+    """Each one a second younger, because the clock of Windows can give two mails the same time."""
+    return {"mail_id": str(uuid.uuid4()), "created_at": datetime.now(timezone.utc) + timedelta(seconds=next(seconds)), "sender": "a@b.test", "subject": "hello", "test_kind": None,
+            "event_id": None, "verdict": None, "place": "inbox", "warnings": [], "steps": [{"at": "t", "step": "arrived", "note": "New mail."}]} | changes
+
+
+def test_mail_log_shows_the_scan_of_the_same_organisation_only(store):
+    scanned, other = event(nlp_score=0.7, composite_score=0.7, verdict="Malicious"), event(payload_text="secret of b")
+    store.add_event(ORG_A, scanned)
+    store.add_event(ORG_B, other)
+    first, second = mail(), mail(event_id=other["event_id"])
+    store.add_mail(ORG_A, first)
+    store.add_mail(ORG_A, first)  # sent again after a lost answer
+    store.add_mail(ORG_A, second)
+    store.add_mail(ORG_B, mail(subject="secret of b"))
+    store.update_mail(ORG_A, first["mail_id"], {"event_id": scanned["event_id"], "verdict": "Malicious", "place": "spam",
+                                                "warnings": ["link_mismatch"], "steps": []})
+    newest, oldest = store.mails(ORG_A)
+    assert str(oldest["mail_id"]) == first["mail_id"] and oldest["place"] == "spam" and oldest["warnings"] == ["link_mismatch"]
+    assert oldest["payload_text"] == "hello world" and oldest["nlp_score"] == 0.7 and oldest["url_score"] is None
+    assert oldest["composite_score"] == 0.7 and oldest["indicators"]["text"] == ["hello"] and oldest["low_confidence"] is False
+    assert newest["payload_text"] is None  # the scan of another organisation stays invisible
+    store.update_mail(ORG_B, first["mail_id"], {"place": "erased"})
+    assert store.mails(ORG_A)[1]["place"] == "spam"
+    assert len(store.mails(ORG_A, 1)) == 1
+
+
+def test_mail_cannot_be_logged_for_another_organisation(store, database):
+    with psycopg.connect(database["api"]) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        c.execute("select set_config('app.org_id', %s, true)", (ORG_A,))
+        c.execute("insert into mail_log (mail_id, org_id, sender, subject, place) values (gen_random_uuid(), %s, '', '', 'inbox')", (ORG_B,))
+
+
+def test_test_mails_are_found_and_moved_together(store):
+    tests, real = [mail(test_kind="safe"), mail(test_kind="changed")], mail()
+    for m in (*tests, real):
+        store.add_mail(ORG_A, m)
+    assert {str(m["mail_id"]) for m in store.mails(ORG_A, None, tests_only=True)} == {m["mail_id"] for m in tests}
+    store.move_mails(ORG_A, [m["mail_id"] for m in tests], "erased", {"at": "t", "step": "erased", "note": "n"})
+    rows = {str(m["mail_id"]): m for m in store.mails(ORG_A)}
+    assert rows[real["mail_id"]]["place"] == "inbox"
+    assert all(rows[m["mail_id"]]["place"] == "erased" and [s["step"] for s in rows[m["mail_id"]]["steps"]] == ["arrived", "erased"] for m in tests)
+
+
+def test_old_senders_subjects_and_notes_are_wiped(store, database):
+    old, new = mail(), mail()
+    for m in (old, new):
+        store.add_mail(ORG_A, m)
+    with psycopg.connect(database["admin"], autocommit=True) as c:
+        c.execute("update mail_log set created_at = now() - interval '31 days' where mail_id = %s", (old["mail_id"],))
+        assert c.execute("select private.wipe_old_payloads()").fetchone()[0] == 0  # it counts scans, as before
+    kept, wiped = store.mails(ORG_A)
+    assert (wiped["sender"], wiped["subject"]) == ("", "") and wiped["steps"] == [{"at": "t", "step": "arrived", "note": ""}]
+    assert kept["subject"] == "hello" and kept["steps"][0]["note"] == "New mail."
+    with psycopg.connect(database["api"]) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        c.execute("select private.wipe_old_payloads()")
