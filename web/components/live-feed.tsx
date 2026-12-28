@@ -109,13 +109,13 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
         <Figure name="Detection rate" value={today?.total ? percent(today.flagged / today.total, 1) : "–"} />
         <Figure name="Composite risk score" value={today?.mean_score != null ? score(today.mean_score) : "–"} />
       </dl>
-      {stream && stream.malicious + stream.safe > 0 && (
-        <p className="mt-4 text-small">
-          <strong>Live test today:</strong> called Malicious <span className="number">{stream.caught}</span> of <span className="number">{stream.malicious}</span> known phishing
+      {/* Always one line, so the feed below does not jump when the numbers arrive. */}
+      <p className="mt-4 text-small">
+        <strong>Live test today:</strong>{" "}
+        {!stream ? "–" : stream.malicious + stream.safe === 0 ? "not started." : <>called Malicious <span className="number">{stream.caught}</span> of <span className="number">{stream.malicious}</span> known phishing
           items{stream.malicious > 0 && <> (<span className="number">{percent(stream.caught / stream.malicious, 1)}</span>)</>}, and <span className="number">{stream.false_alarms}</span> of{" "}
-          <span className="number">{stream.safe}</span> safe messages wrongly{stream.safe > 0 && <> (<span className="number">{percent(stream.false_alarms / stream.safe, 1)}</span>)</>}.
-        </p>
-      )}
+          <span className="number">{stream.safe}</span> safe messages wrongly{stream.safe > 0 && <> (<span className="number">{percent(stream.false_alarms / stream.safe, 1)}</span>)</>}.</>}
+      </p>
 
       <div className="mt-6 flex flex-wrap items-end gap-4 text-small">
         <label className="flex flex-col gap-1">Verdict

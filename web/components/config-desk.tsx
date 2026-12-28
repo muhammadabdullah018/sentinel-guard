@@ -56,7 +56,8 @@ export function ConfigDesk() {
     <div className="mx-auto flex max-w-[860px] flex-col gap-12 p-6 lg:p-8">
       <h1 className="text-title">System Config</h1>
       {problem && <Notice problem={problem} retry={draft ? undefined : refresh} />}
-      {!draft && !problem && <Loading />}
+      {/* As tall as the settings, so the panels below do not drop when they arrive. */}
+      {!draft && !problem && <div className="min-h-[629px]"><Loading rows={10} /></div>}
       {draft && (
         <section aria-labelledby="rules" className="rounded-sheet bg-sheet p-6 shadow-contact lg:p-8">
           <h2 id="rules" className="text-heading">When to raise the alarm</h2>

@@ -13,6 +13,8 @@ import hashlib
 import hmac
 import json
 import secrets
+import socket
+import subprocess
 import sys
 import threading
 import time
@@ -211,8 +213,23 @@ def build(stand):
     return app
 
 
+def close_leftover():
+    """After a hard stop, such as closing the window, the old database is still there but can no longer
+    open connections on Windows. It must be closed, not used again."""
+    with socket.socket() as s:
+        if s.connect_ex(("127.0.0.1", PORT)) == 0:
+            raise SystemExit(f"Port {PORT} is in use. The local stand-in is already running.")
+    if (DATA / "postmaster.pid").exists():
+        try:
+            pgserver.pg_ctl(["-w", "-m", "fast", "stop"], pgdata=DATA, timeout=30)
+            print("Closed a database left over from the last run.", flush=True)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            pass  # a stale file only: nothing is running
+
+
 def main():
     DATA.mkdir(parents=True, exist_ok=True)
+    close_leftover()
     for attempt in range(5):
         # After a hard stop the old database may still be closing down, so ask it a question first.
         try:

@@ -110,3 +110,5 @@ No critical findings, 2 high, 8 medium, 7 low. The reviewer compared the release
 | Low | One figure in Decisions had no saved report | Said so |
 
 While checking, we also found that Next.js 15.5.0 is not enough for a safe public version. It has to be 15.5.29 or later. The documents were corrected.
+
+**Second look at the high fixes:** most fixes hold. Six more points came up and were fixed: links hidden inside links were still readable as addresses, the Links list in the Audit Log used the old rule, the network test started watching too late (it now watches from the first line of the program), two ticks were not yet true, and one reason about CEAS mail was not supported by the numbers.
