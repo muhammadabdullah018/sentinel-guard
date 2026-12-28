@@ -9,12 +9,16 @@ from sklearn.metrics import average_precision_score
 from sklearn.model_selection import KFold
 
 import evaluation as e
-from common import SEED, extract_urls
+from common import SEED, extract_urls, prepare
+from evasion import apply
 from inference import TEXT_MODELS, TextBranch, UrlBranch, collect_urls, composite, read_json
 from s1_manifest import ROOT, sha256
 
 WORK = ROOT / "data" / "work"
 TEXT_BASELINE = "naive_bayes"
+LINK_WEIGHTS = [round(i / 20, 2) for i in range(1, 11)]  # 0.05 to 0.5
+LIMITS = [round(i / 200, 3) for i in range(10, 181)]  # 0.05 to 0.9 in steps of 0.005
+MAX_FALSE_ALARMS, MIN_RECALL, MIN_BARE_LINK = 0.02, 0.90, 0.80
 
 
 def choose(candidates, baseline):
@@ -27,6 +31,42 @@ def choose(candidates, baseline):
     close = {k: v for k, v in rivals.items() if top - v["val_pr_auc"] < 0.01}
     winner = min(close, key=lambda k: close[k]["p95_ms"])
     return winner if rivals[winner]["val_pr_auc"] > candidates[baseline]["val_pr_auc"] else baseline
+
+
+def bare_link_scores(links, text, url):
+    """Both scores of messages that are only a link. They share a few prepared texts, so each is scored once."""
+    ready = [prepare(u) for u in links]
+    known = sorted(set(ready))
+    scores = dict(zip(known, np.round(text.scores(known), 4)))
+    return np.array([scores[t] for t in ready]), url.highest([collect_urls(u)[0] for u in links])
+
+
+def limit_table(y, scores, bare, padded):
+    """Validation results of every link weight and Malicious limit. scores, bare and padded are (text, url) pairs;
+    padded holds the malicious messages again, hidden in harmless text (the worst trick of v1)."""
+    table = []
+    for w in LINK_WEIGHTS:
+        final, link, hidden = (composite(*pair, round(1 - w, 2), w) for pair in (scores, bare, padded))
+        for limit in LIMITS:
+            flagged = final > limit
+            tp, fp, bad = int((flagged & (y == 1)).sum()), int((flagged & (y == 0)).sum()), int((y == 1).sum())
+            both = (tp + int((hidden > limit).sum())) / 2  # plain and padded messages count the same
+            table.append({"w_url": w, "malicious": limit, "accuracy": round(float((flagged == y).mean()), 4),
+                          "precision": round(tp / max(tp + fp, 1), 4), "recall": round(float(tp / (y == 1).sum()), 4),
+                          "f1": round(2 * tp / (tp + fp + bad), 4), "f1_with_padding": round(2 * both / (both + fp + bad), 4),
+                          "padded_recall": round(float((hidden > limit).mean()), 4),
+                          "fpr": round(float(fp / (y == 0).sum()), 4), "bare_link": round(float((link > limit).mean()), 4)})
+    return table
+
+
+def choose_limits(table):
+    """v2 rule: among settings with at most 2% false alarms, at least 90% recall, and at least 80% of bare
+    phishing links called Malicious, the best F1 wins, with plain and padded malicious messages counted equally.
+    A tie goes to fewer false alarms, then to more bare links."""
+    allowed = [r for r in table if r["fpr"] <= MAX_FALSE_ALARMS and r["recall"] >= MIN_RECALL and r["bare_link"] >= MIN_BARE_LINK]
+    if not allowed:
+        raise SystemExit("No link weight and limit meets the rule. Nothing was selected.")
+    return max(allowed, key=lambda r: (r["f1_with_padding"], -r["fpr"], r["bare_link"]))
 
 
 def fit_calibrator(y, p):
@@ -110,8 +150,12 @@ def main():
 
     text_scores = np.round(text.scores(val.text), 4)
     url_scores = url.highest([collect_urls(t)[0] for t in val.text])
-    final = composite(text_scores, url_scores)
-    malicious = e.malicious_threshold(y, final)
+    hidden = [apply("padding", t) for t in val.text[y == 1]]
+    padded = np.round(text.scores(hidden), 4), url.highest([collect_urls(t)[0] for t in hidden])
+    table = limit_table(y, (text_scores, url_scores), bare_link_scores(uv.url[uv.label == 1], text, url), padded)
+    chosen = choose_limits(table)
+    w_url, w_nlp, malicious = chosen["w_url"], round(1 - chosen["w_url"], 2), chosen["malicious"]
+    final = composite(text_scores, url_scores, w_nlp, w_url)
     suspicious = e.suspicious_threshold(y, final)
     adjusted = suspicious >= malicious
     if adjusted:
@@ -119,12 +163,12 @@ def main():
     selection = {
         "text": text_config, "url": url_config, "langid": {"limit": read_json(ROOT / "reports" / "langid.json")["limit"]},
         "thresholds": {"malicious": malicious, "suspicious": suspicious, "suspicious_moved_below_malicious": adjusted,
-                       "w_nlp": 0.5, "w_url": 0.5},
+                       "w_nlp": w_nlp, "w_url": w_url},
     }
     report = {
         "text_candidates": candidates, "text_selected": kind, "url_candidates": url_candidates, "url_selected": "xgboost",
         "text_calibration": text_calibration, "url_calibration": url_calibration,
-        "thresholds": selection["thresholds"], "oov_limit": text_config["oov_limit"],
+        "thresholds": selection["thresholds"], "limit_rule": " ".join(choose_limits.__doc__.split()), "limit_chosen": chosen, "oov_limit": text_config["oov_limit"],
         "language_limit": selection["langid"]["limit"],
         "messages_with_links": int(sum(bool(extract_urls(t)) for t in val.text)),
         "validation_composite": e.metrics(y, final, malicious, resamples=0),
@@ -133,6 +177,8 @@ def main():
     }
     (WORK / "selection.json").write_text(json.dumps(selection), encoding="utf-8")
     (ROOT / "reports" / "selection.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    # Every setting that was compared, for the report. Kept out of selection.json because it is long.
+    pd.DataFrame(table).to_csv(ROOT / "reports" / "limit_table.csv", index=False)
     pd.DataFrame({"hash": val.hash, "label": y, "text": text_scores, "url": url_scores, "composite": final,
                   "unknown": unknown}).to_parquet(WORK / "val_scores.parquet")
     e.log(selected=kind, candidates=candidates, thresholds=selection["thresholds"])

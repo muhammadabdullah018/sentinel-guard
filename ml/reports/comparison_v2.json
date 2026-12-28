@@ -1,0 +1,939 @@
+{
+ "rows": "val",
+ "note": "Usage: python ml/compare_versions.py       every ml/data/work/textcnn_* with every ml/data/work/xgboost_*\nEach pair is calibrated and gets its link weight and limits by the rules in s8_select.py. The result is\noptimistic: the same rows calibrate, choose the setting and measure it.\n",
+ "text": {
+  "textcnn_4": {
+   "pr_auc": 0.9579,
+   "calibration": {
+    "before": {
+     "brier": 0.02681,
+     "ece": 0.027
+    },
+    "platt": {
+     "brier": 0.01543,
+     "ece": 0.0028
+    }
+   }
+  },
+  "textcnn_5": {
+   "pr_auc": 0.9597,
+   "calibration": {
+    "before": {
+     "brier": 0.0253,
+     "ece": 0.027
+    },
+    "platt": {
+     "brier": 0.01458,
+     "ece": 0.004
+    }
+   }
+  },
+  "textcnn_v1": {
+   "pr_auc": 0.9719,
+   "calibration": {
+    "before": {
+     "brier": 0.01484,
+     "ece": 0.0137
+    },
+    "isotonic": {
+     "brier": 0.01163,
+     "ece": 0.0019
+    }
+   }
+  }
+ },
+ "url": {
+  "xgboost_mail_33": {
+   "pr_auc": 0.9579,
+   "calibration": {
+    "before": {
+     "brier": 0.07585,
+     "ece": 0.0272
+    },
+    "isotonic": {
+     "brier": 0.07405,
+     "ece": 0.0015
+    }
+   }
+  },
+  "xgboost_mail_60": {
+   "pr_auc": 0.9557,
+   "calibration": {
+    "before": {
+     "brier": 0.07683,
+     "ece": 0.0156
+    },
+    "isotonic": {
+     "brier": 0.07609,
+     "ece": 0.002
+    }
+   }
+  },
+  "xgboost_v1": {
+   "pr_auc": 0.9573,
+   "calibration": {
+    "before": {
+     "brier": 0.07685,
+     "ece": 0.0333
+    },
+    "isotonic": {
+     "brier": 0.07441,
+     "ece": 0.0011
+    }
+   }
+  }
+ },
+ "versions": {
+  "textcnn_4 + xgboost_mail_33 (rule)": "no setting meets the rule",
+  "textcnn_4 + xgboost_mail_60 (rule)": "no setting meets the rule",
+  "textcnn_4 + xgboost_v1 (rule)": "no setting meets the rule",
+  "textcnn_5 + xgboost_mail_33 (rule)": "no setting meets the rule",
+  "textcnn_5 + xgboost_mail_60 (rule)": "no setting meets the rule",
+  "textcnn_5 + xgboost_v1 (rule)": "no setting meets the rule",
+  "textcnn_v1 + xgboost_mail_33 (rule)": {
+   "w_url": 0.2,
+   "malicious": 0.24,
+   "suspicious": 0.2,
+   "accuracy": 0.9847,
+   "precision": 0.9348,
+   "recall": 0.9284,
+   "f1": 0.9316,
+   "fpr": 0.0082,
+   "pr_auc": 0.9608,
+   "ece": 0.0196,
+   "brier": 0.0139,
+   "false_alarms": 66,
+   "phishing_link_alone": 0.8046,
+   "safe_link_alone": 0.0361,
+   "safe_mail_link_alone": 0.1987,
+   "drops": {
+    "look_alike": 0.0608,
+    "zero_width": 0.0,
+    "number_letters": 0.0608,
+    "padding": 0.1647,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0041,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1647,
+   "robust_recall": 0.8895,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9254,
+     "recall": 0.8378,
+     "accuracy": 0.9742,
+     "fpr": 0.0085,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9396,
+     "recall": 0.9573,
+     "accuracy": 0.9884,
+     "fpr": 0.0077,
+     "pr_auc": 0.9767
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9077,
+     "recall": 0.7867,
+     "accuracy": 0.9661,
+     "fpr": 0.0105,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9163
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_mail_60 (rule)": {
+   "w_url": 0.2,
+   "malicious": 0.255,
+   "suspicious": 0.2,
+   "accuracy": 0.9853,
+   "precision": 0.9395,
+   "recall": 0.9284,
+   "f1": 0.9339,
+   "fpr": 0.0076,
+   "pr_auc": 0.9618,
+   "ece": 0.0184,
+   "brier": 0.0136,
+   "false_alarms": 61,
+   "phishing_link_alone": 0.8045,
+   "safe_link_alone": 0.0418,
+   "safe_mail_link_alone": 0.1864,
+   "drops": {
+    "look_alike": 0.0618,
+    "zero_width": 0.0,
+    "number_letters": 0.0618,
+    "padding": 0.1667,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0041,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1667,
+   "robust_recall": 0.8888,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9254,
+     "recall": 0.8378,
+     "accuracy": 0.9742,
+     "fpr": 0.0085,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9454,
+     "recall": 0.9573,
+     "accuracy": 0.9891,
+     "fpr": 0.0069,
+     "pr_auc": 0.9775
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9077,
+     "recall": 0.7867,
+     "accuracy": 0.9661,
+     "fpr": 0.0105,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9169
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (released)": {
+   "w_url": 0.5,
+   "malicious": 0.2814,
+   "suspicious": 0.2222,
+   "accuracy": 0.9052,
+   "precision": 0.5457,
+   "recall": 0.9304,
+   "f1": 0.6879,
+   "fpr": 0.098,
+   "pr_auc": 0.9466,
+   "ece": 0.0487,
+   "brier": 0.0303,
+   "false_alarms": 790,
+   "phishing_link_alone": 0.9014,
+   "safe_link_alone": 0.1042,
+   "safe_mail_link_alone": 0.3719,
+   "drops": {
+    "look_alike": 0.0588,
+    "zero_width": 0.0,
+    "number_letters": 0.0588,
+    "padding": 0.1588,
+    "look_alike_host": -0.0082,
+    "at_sign": 0.0,
+    "ip_host": -0.0122,
+    "subdomains": -0.0122,
+    "shortener": -0.0122,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1588,
+   "robust_recall": 0.8968,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9254,
+     "recall": 0.8378,
+     "accuracy": 0.9742,
+     "fpr": 0.0085,
+     "pr_auc": 0.9071
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.4971,
+     "recall": 0.9598,
+     "accuracy": 0.887,
+     "fpr": 0.1221,
+     "pr_auc": 0.9662
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9077,
+     "recall": 0.7867,
+     "accuracy": 0.9661,
+     "fpr": 0.0105,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9169
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (REPORT.md)": {
+   "w_url": 0.2,
+   "malicious": 0.222,
+   "suspicious": 0.2,
+   "accuracy": 0.9795,
+   "precision": 0.8784,
+   "recall": 0.949,
+   "f1": 0.9123,
+   "fpr": 0.0166,
+   "pr_auc": 0.9602,
+   "ece": 0.022,
+   "brier": 0.0142,
+   "false_alarms": 134,
+   "phishing_link_alone": 0.8318,
+   "safe_link_alone": 0.0461,
+   "safe_mail_link_alone": 0.2395,
+   "drops": {
+    "look_alike": 0.0392,
+    "zero_width": 0.0,
+    "number_letters": 0.0373,
+    "padding": 0.102,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0041,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.102,
+   "robust_recall": 0.9245,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.7765,
+     "recall": 0.8919,
+     "accuracy": 0.9591,
+     "fpr": 0.0324,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9008,
+     "recall": 0.9698,
+     "accuracy": 0.9847,
+     "fpr": 0.0134,
+     "pr_auc": 0.9764
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.8125,
+     "recall": 0.8667,
+     "accuracy": 0.9615,
+     "fpr": 0.0261,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.8125,
+     "recall": 0.8667,
+     "accuracy": 0.9615,
+     "fpr": 0.0261,
+     "pr_auc": 0.9174
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (best at link weight 0.05)": {
+   "w_url": 0.05,
+   "malicious": 0.15,
+   "suspicious": 0.1499,
+   "accuracy": 0.9794,
+   "precision": 0.8769,
+   "recall": 0.95,
+   "f1": 0.912,
+   "fpr": 0.0169,
+   "pr_auc": 0.9674,
+   "ece": 0.0054,
+   "brier": 0.0113,
+   "false_alarms": 136,
+   "phishing_link_alone": 0.8001,
+   "safe_link_alone": 0.0342,
+   "safe_mail_link_alone": 0.2091,
+   "drops": {
+    "look_alike": 0.0353,
+    "zero_width": 0.0,
+    "number_letters": 0.0343,
+    "padding": 0.1059,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": 0.0,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1059,
+   "robust_recall": 0.9256,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.7765,
+     "recall": 0.8919,
+     "accuracy": 0.9591,
+     "fpr": 0.0324,
+     "pr_auc": 0.9079
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9008,
+     "recall": 0.9698,
+     "accuracy": 0.9847,
+     "fpr": 0.0134,
+     "pr_auc": 0.9829
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.8049,
+     "recall": 0.88,
+     "accuracy": 0.9615,
+     "fpr": 0.0279,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.8025,
+     "recall": 0.8667,
+     "accuracy": 0.9599,
+     "fpr": 0.0279,
+     "pr_auc": 0.9179
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (best at link weight 0.1)": {
+   "w_url": 0.1,
+   "malicious": 0.18,
+   "suspicious": 0.1799,
+   "accuracy": 0.9794,
+   "precision": 0.8769,
+   "recall": 0.95,
+   "f1": 0.912,
+   "fpr": 0.0169,
+   "pr_auc": 0.9639,
+   "ece": 0.0116,
+   "brier": 0.0119,
+   "false_alarms": 136,
+   "phishing_link_alone": 0.801,
+   "safe_link_alone": 0.0344,
+   "safe_mail_link_alone": 0.21,
+   "drops": {
+    "look_alike": 0.0353,
+    "zero_width": 0.0,
+    "number_letters": 0.0343,
+    "padding": 0.1059,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": 0.0,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1059,
+   "robust_recall": 0.9256,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.7765,
+     "recall": 0.8919,
+     "accuracy": 0.9591,
+     "fpr": 0.0324,
+     "pr_auc": 0.9076
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9008,
+     "recall": 0.9698,
+     "accuracy": 0.9847,
+     "fpr": 0.0134,
+     "pr_auc": 0.9806
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.8049,
+     "recall": 0.88,
+     "accuracy": 0.9615,
+     "fpr": 0.0279,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.8025,
+     "recall": 0.8667,
+     "accuracy": 0.9599,
+     "fpr": 0.0279,
+     "pr_auc": 0.9179
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (best at link weight 0.15)": {
+   "w_url": 0.15,
+   "malicious": 0.215,
+   "suspicious": 0.2,
+   "accuracy": 0.9804,
+   "precision": 0.8848,
+   "recall": 0.949,
+   "f1": 0.9158,
+   "fpr": 0.0156,
+   "pr_auc": 0.961,
+   "ece": 0.0168,
+   "brier": 0.0128,
+   "false_alarms": 126,
+   "phishing_link_alone": 0.801,
+   "safe_link_alone": 0.0344,
+   "safe_mail_link_alone": 0.21,
+   "drops": {
+    "look_alike": 0.0382,
+    "zero_width": 0.0,
+    "number_letters": 0.0363,
+    "padding": 0.1078,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0041,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1078,
+   "robust_recall": 0.9238,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.7765,
+     "recall": 0.8919,
+     "accuracy": 0.9591,
+     "fpr": 0.0324,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9093,
+     "recall": 0.9698,
+     "accuracy": 0.9858,
+     "fpr": 0.0122,
+     "pr_auc": 0.9771
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.8125,
+     "recall": 0.8667,
+     "accuracy": 0.9615,
+     "fpr": 0.0261,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.8125,
+     "recall": 0.8667,
+     "accuracy": 0.9615,
+     "fpr": 0.0261,
+     "pr_auc": 0.9174
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (best at link weight 0.2)": {
+   "w_url": 0.2,
+   "malicious": 0.255,
+   "suspicious": 0.2,
+   "accuracy": 0.985,
+   "precision": 0.9376,
+   "recall": 0.9284,
+   "f1": 0.933,
+   "fpr": 0.0078,
+   "pr_auc": 0.9602,
+   "ece": 0.022,
+   "brier": 0.0142,
+   "false_alarms": 63,
+   "phishing_link_alone": 0.8001,
+   "safe_link_alone": 0.0342,
+   "safe_mail_link_alone": 0.2091,
+   "drops": {
+    "look_alike": 0.0608,
+    "zero_width": 0.0,
+    "number_letters": 0.0608,
+    "padding": 0.1657,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0041,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1657,
+   "robust_recall": 0.8894,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9254,
+     "recall": 0.8378,
+     "accuracy": 0.9742,
+     "fpr": 0.0085,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9431,
+     "recall": 0.9573,
+     "accuracy": 0.9888,
+     "fpr": 0.0073,
+     "pr_auc": 0.9764
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9077,
+     "recall": 0.7867,
+     "accuracy": 0.9661,
+     "fpr": 0.0105,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9174
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (best at link weight 0.25)": {
+   "w_url": 0.25,
+   "malicious": 0.29,
+   "suspicious": 0.2222,
+   "accuracy": 0.9849,
+   "precision": 0.9367,
+   "recall": 0.9284,
+   "f1": 0.9325,
+   "fpr": 0.0079,
+   "pr_auc": 0.9536,
+   "ece": 0.0275,
+   "brier": 0.0159,
+   "false_alarms": 64,
+   "phishing_link_alone": 0.8001,
+   "safe_link_alone": 0.0342,
+   "safe_mail_link_alone": 0.2091,
+   "drops": {
+    "look_alike": 0.0608,
+    "zero_width": 0.0,
+    "number_letters": 0.0608,
+    "padding": 0.1637,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0041,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1637,
+   "robust_recall": 0.8897,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9254,
+     "recall": 0.8378,
+     "accuracy": 0.9742,
+     "fpr": 0.0085,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9419,
+     "recall": 0.9573,
+     "accuracy": 0.9886,
+     "fpr": 0.0074,
+     "pr_auc": 0.9717
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9077,
+     "recall": 0.7867,
+     "accuracy": 0.9661,
+     "fpr": 0.0105,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9174
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (best at link weight 0.3)": {
+   "w_url": 0.3,
+   "malicious": 0.315,
+   "suspicious": 0.2222,
+   "accuracy": 0.9848,
+   "precision": 0.9358,
+   "recall": 0.9284,
+   "f1": 0.9321,
+   "fpr": 0.0081,
+   "pr_auc": 0.9524,
+   "ece": 0.0327,
+   "brier": 0.018,
+   "false_alarms": 65,
+   "phishing_link_alone": 0.8001,
+   "safe_link_alone": 0.0342,
+   "safe_mail_link_alone": 0.2091,
+   "drops": {
+    "look_alike": 0.0608,
+    "zero_width": 0.0,
+    "number_letters": 0.0608,
+    "padding": 0.1608,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0041,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1608,
+   "robust_recall": 0.8903,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9254,
+     "recall": 0.8378,
+     "accuracy": 0.9742,
+     "fpr": 0.0085,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9407,
+     "recall": 0.9573,
+     "accuracy": 0.9885,
+     "fpr": 0.0076,
+     "pr_auc": 0.9707
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9077,
+     "recall": 0.7867,
+     "accuracy": 0.9661,
+     "fpr": 0.0105,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9169
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (best at link weight 0.35)": {
+   "w_url": 0.35,
+   "malicious": 0.36,
+   "suspicious": 0.2222,
+   "accuracy": 0.9853,
+   "precision": 0.943,
+   "recall": 0.9245,
+   "f1": 0.9337,
+   "fpr": 0.0071,
+   "pr_auc": 0.9508,
+   "ece": 0.0378,
+   "brier": 0.0205,
+   "false_alarms": 57,
+   "phishing_link_alone": 0.8001,
+   "safe_link_alone": 0.0342,
+   "safe_mail_link_alone": 0.2091,
+   "drops": {
+    "look_alike": 0.0696,
+    "zero_width": 0.0,
+    "number_letters": 0.0676,
+    "padding": 0.1735,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0082,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1735,
+   "robust_recall": 0.8823,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9385,
+     "recall": 0.8243,
+     "accuracy": 0.9742,
+     "fpr": 0.0068,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9465,
+     "recall": 0.956,
+     "accuracy": 0.9891,
+     "fpr": 0.0068,
+     "pr_auc": 0.9697
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9344,
+     "recall": 0.76,
+     "accuracy": 0.9661,
+     "fpr": 0.007,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9169
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (best at link weight 0.4)": {
+   "w_url": 0.4,
+   "malicious": 0.395,
+   "suspicious": 0.2222,
+   "accuracy": 0.9791,
+   "precision": 0.893,
+   "recall": 0.9245,
+   "f1": 0.9085,
+   "fpr": 0.014,
+   "pr_auc": 0.9492,
+   "ece": 0.0429,
+   "brier": 0.0234,
+   "false_alarms": 113,
+   "phishing_link_alone": 0.8001,
+   "safe_link_alone": 0.0342,
+   "safe_mail_link_alone": 0.2091,
+   "drops": {
+    "look_alike": 0.0696,
+    "zero_width": 0.0,
+    "number_letters": 0.0676,
+    "padding": 0.1735,
+    "look_alike_host": -0.0041,
+    "at_sign": 0.0,
+    "ip_host": -0.0122,
+    "subdomains": -0.0041,
+    "shortener": -0.0204,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1735,
+   "robust_recall": 0.8838,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9385,
+     "recall": 0.8243,
+     "accuracy": 0.9742,
+     "fpr": 0.0068,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.8849,
+     "recall": 0.956,
+     "accuracy": 0.9812,
+     "fpr": 0.0156,
+     "pr_auc": 0.9688
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9344,
+     "recall": 0.76,
+     "accuracy": 0.9661,
+     "fpr": 0.007,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9169
+    }
+   }
+  },
+  "textcnn_v1 + xgboost_v1 (rule)": {
+   "w_url": 0.35,
+   "malicious": 0.36,
+   "suspicious": 0.2222,
+   "accuracy": 0.9853,
+   "precision": 0.943,
+   "recall": 0.9245,
+   "f1": 0.9337,
+   "fpr": 0.0071,
+   "pr_auc": 0.9508,
+   "ece": 0.0378,
+   "brier": 0.0205,
+   "false_alarms": 57,
+   "phishing_link_alone": 0.8001,
+   "safe_link_alone": 0.0342,
+   "safe_mail_link_alone": 0.2091,
+   "drops": {
+    "look_alike": 0.0696,
+    "zero_width": 0.0,
+    "number_letters": 0.0676,
+    "padding": 0.1735,
+    "look_alike_host": 0.0,
+    "at_sign": 0.0,
+    "ip_host": 0.0,
+    "subdomains": 0.0,
+    "shortener": -0.0082,
+    "percent_encoding": 0.0
+   },
+   "worst_drop": 0.1735,
+   "robust_recall": 0.8823,
+   "by_language": {
+    "ar": {
+     "n": 660,
+     "precision": 0.9385,
+     "recall": 0.8243,
+     "accuracy": 0.9742,
+     "fpr": 0.0068,
+     "pr_auc": 0.9073
+    },
+    "en": {
+     "n": 7127,
+     "precision": 0.9465,
+     "recall": 0.956,
+     "accuracy": 0.9891,
+     "fpr": 0.0068,
+     "pr_auc": 0.9697
+    },
+    "roman_ur": {
+     "n": 649,
+     "precision": 0.9344,
+     "recall": 0.76,
+     "accuracy": 0.9661,
+     "fpr": 0.007,
+     "pr_auc": 0.8928
+    },
+    "ur": {
+     "n": 649,
+     "precision": 0.9143,
+     "recall": 0.8533,
+     "accuracy": 0.9738,
+     "fpr": 0.0105,
+     "pr_auc": 0.9169
+    }
+   }
+  }
+ }
+}

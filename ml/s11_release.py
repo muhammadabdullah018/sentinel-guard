@@ -139,7 +139,7 @@ def main(version, accept_missed=False):
         (MODELS / f"card_{name}.md").write_text(card, encoding="utf-8", newline="\n")
     if kind == "textcnn":
         cnn = read_json(WORK / "textcnn" / "textcnn.json")
-        settings = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "epoch")}
+        settings = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "padded", "disguised", "epoch") if k in cnn}
         vocabulary = cnn["vocabulary_size"] - 2
     else:
         settings = reports["text"]["params" if kind == "tfidf_lr" else "naive_bayes_params"]

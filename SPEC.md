@@ -115,7 +115,8 @@ Features, in SRS Table 4.19 order: entropy, length, special-character count, spe
 ### 4.5 Calibration, selection, thresholds
 - Calibrate with Platt or isotonic, whichever has the lower validation Brier score (FR-71).
 - Select the highest validation PR-AUC. Within 0.01, take the faster model. It must beat the baseline, otherwise deploy the baseline (FR-72). Never change this rule after seeing results.
-- Malicious threshold: lowest composite value with validation false-positive rate at most 10%. Suspicious threshold: highest value that flags at least 95% of malicious validation items. If Suspicious is not below Malicious, set it just below and record it.
+- Link weight and Malicious threshold, from `v2` (`choose_limits` in `ml/s8_select.py`): try link weights 0.05 to 0.5 and limits 0.05 to 0.9 on validation. Keep settings with at most 2% false alarms, at least 90% recall and at least 80% of bare phishing links called Malicious, then take the best F1 of the complete verdict, where plain malicious messages and the same messages hidden in harmless text count equally. The whole table goes to `ml/reports/limit_table.csv`. `v1` used equal weights and the lowest limit with at most 10% false alarms.
+- Suspicious threshold: highest value that flags at least 95% of malicious validation items. If Suspicious is not below Malicious, set it just below and record it.
 - Out-of-vocabulary limit: 99th percentile on validation (FR-73). Minimum known words: 3.
 
 ### 4.6 Evaluation (FR-74, once per version)
