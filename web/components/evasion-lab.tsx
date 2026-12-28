@@ -60,7 +60,7 @@ export function EvasionLab({ start }: { start: string }) {
           </label>
           <div className="flex flex-col gap-5">
             {TRICKS.map((g) => (
-              <fieldset key={g.group}>
+              <fieldset key={g.group} disabled={busy}>
                 <legend className="mb-2 text-small font-bold">{g.group}</legend>
                 <div className="flex flex-wrap gap-2">
                   {g.items.map(([id, name]) => (
@@ -86,7 +86,7 @@ export function EvasionLab({ start }: { start: string }) {
         {result && (
           <div className="appear mt-8 grid gap-8 lg:grid-cols-2">
             <Panel title="Before" side={result.before} lamp={false} />
-            <Panel title="After" side={result.after} lamp={lamp} />
+            <Panel title="After" side={result.after} lamp={lamp} original={result.before.text} />
           </div>
         )}
       </div>
@@ -94,9 +94,11 @@ export function EvasionLab({ start }: { start: string }) {
   );
 }
 
-function Panel({ title, side, lamp }: { title: string; side: Side; lamp: boolean }) {
-  const text = defang(side.text.slice(0, SHOWN * 2)).slice(0, SHOWN);
-  const parts = lamp ? glow(text) : null;
+const shown = (text: string) => defang(text.slice(0, SHOWN * 2)).slice(0, SHOWN);
+
+function Panel({ title, side, lamp, original }: { title: string; side: Side; lamp: boolean; original?: string }) {
+  const text = shown(side.text);
+  const parts = lamp ? glow(text, original === undefined ? undefined : shown(original)) : null;
   const found = parts?.filter((p) => p.kind).length ?? 0;
   return (
     <div className="min-w-0">
@@ -111,7 +113,7 @@ function Panel({ title, side, lamp }: { title: string; side: Side; lamp: boolean
       <p className="mt-2 text-small text-ink-2">
         Text {score(side.nlp_score)}, link {side.url_score === null ? "none" : score(side.url_score)}{side.low_confidence && ", low confidence"}
       </p>
-      {lamp && <p className="mt-1 text-small font-bold text-accent">{found ? `${found} hidden or look-alike ${found === 1 ? "place glows" : "places glow"}.` : "Nothing hidden here. This trick is in plain sight."}</p>}
+      {lamp && <p className="mt-1 text-small font-bold text-accent">{found ? `${found} changed or hidden ${found === 1 ? "place glows" : "places glow"}.` : "Nothing hidden here. This trick is in plain sight."}</p>}
     </div>
   );
 }

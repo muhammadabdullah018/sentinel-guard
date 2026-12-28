@@ -28,18 +28,30 @@ function showResult(text, r) {
 }
 
 async function run(request) {
-  if (!request || request.at === current) return;
+  // Each selection is scanned once, by the panel of the window it came from.
+  if (!request || request.at === current || request.windowId !== (await chrome.windows.getCurrent()).id) return;
   current = request.at;
+  await chrome.storage.session.remove("request");
   show("busy");
   const { key } = await chrome.storage.local.get("key");
   const { result, problem, options } = await scan(request.text, key);
   if (request.at !== current) return; // a newer scan has started
-  if (result) return showResult(request.text, result);
+  if (result) {
+    chrome.storage.session.set({ last: { text: request.text, result, windowId: request.windowId } });
+    return showResult(request.text, result);
+  }
   $("problem").querySelector("p").textContent = problem;
   $("problem").querySelector("button").hidden = !options;
   show("problem");
 }
 
+async function start() {
+  const { request, last } = await chrome.storage.session.get(["request", "last"]);
+  if (request) return run(request);
+  // Opening the panel again shows the last result. It does not scan again.
+  if (last && last.windowId === (await chrome.windows.getCurrent()).id) showResult(last.text, last.result);
+}
+
 $("problem").querySelector("button").addEventListener("click", () => chrome.runtime.openOptionsPage());
 chrome.storage.session.onChanged.addListener((changes) => run(changes.request?.newValue));
-chrome.storage.session.get("request").then(({ request }) => run(request));
+start();

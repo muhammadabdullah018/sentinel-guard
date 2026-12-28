@@ -4,7 +4,7 @@ import { problemOf, request, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, LINK_REASONS, percent, score, script, timeOf } from "@/lib/format";
 import { defang } from "@/lib/marks";
 import type { ScanEvent, Verdict } from "@/lib/types";
-import { Exhibit, Links, Loading, Notice, ScoreBar, VerdictWord } from "./parts";
+import { Exhibit, Links, Loading, LowConfidence, Notice, ScoreBar, VerdictWord } from "./parts";
 
 const PAGE = 25;
 
@@ -46,11 +46,15 @@ export function AuditLog() {
   const fetchPage = useCallback(async (signal?: AbortSignal) => {
     try {
       const answer = await request(`events?offset=${page * PAGE}&limit=${PAGE}&${filters}`, { signal });
-      setRows(await answer.json());
-      setTotal(Number(answer.headers.get("x-total-count") ?? 0));
+      const found = Number(answer.headers.get("x-total-count") ?? 0);
+      setTotal(found);
       setProblem(null);
+      if (page > 0 && page * PAGE >= found) return setPage(Math.max(0, Math.ceil(found / PAGE) - 1));
+      setRows(await answer.json());
     } catch (error) {
       if (signal?.aborted) return;
+      setRows(null); // rows of an older filter would be wrong under the new one
+      setTotal(0);
       setProblem(problemOf(error));
     }
   }, [page, filters]);
@@ -123,9 +127,9 @@ export function AuditLog() {
                       <tr key={e.event_id} aria-selected={chosen} onClick={(x) => { opener.current = x.currentTarget.querySelector("button"); setOpen(e); }}
                         className={`group cursor-pointer border-b border-line transition-colors duration-hover last:border-0 hover:bg-ground [&>td]:px-4 [&>td]:py-2 ${chosen ? "bg-ground" : ""}`}>
                         <td className="number text-ink-2"><span className="block">{timeOf(e.created_at)}</span><span className="block text-caption">{dayOf(e.created_at)}</span></td>
-                        <td><VerdictWord verdict={e.verdict} /></td>
+                        <td><VerdictWord verdict={e.verdict} /><span className="block ps-2"><LowConfidence on={e.low_confidence} /></span></td>
                         <td>
-                          <button className="block min-h-11 w-full min-w-0 text-start" aria-expanded={chosen} aria-label={`Open the ${e.verdict} scan from ${dayOf(e.created_at)} ${timeOf(e.created_at)}`}>
+                          <button className="block min-h-11 w-full min-w-0 text-start" aria-expanded={chosen}>
                             <span lang={lang} dir={dir} className="script-line block transition-transform duration-hover ease-out group-hover:translate-x-1.5 group-focus-within:translate-x-1.5 motion-reduce:transform-none">
                               {e.payload_text === null ? "Text removed after 30 days" : defang(e.payload_text.slice(0, 300)).slice(0, 160)}
                             </span>

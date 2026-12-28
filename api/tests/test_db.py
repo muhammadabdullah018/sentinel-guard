@@ -80,6 +80,7 @@ def test_paging_and_search_work_in_urdu(store):
     assert total == 31 and len(rows) == 6
     assert store.events(ORG_A, 0, 25, q="اکاؤنٹ")[1] == 1
     assert store.events(ORG_A, 0, 25, verdict="Malicious")[1] == 1
+    assert store.events(ORG_A, 0, 25, q="malicious")[1] == 1
     assert store.events(ORG_A, 0, 25, q="' or 1=1 --")[1] == 0
 
 

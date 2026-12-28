@@ -61,10 +61,10 @@ export function ConfigDesk() {
         <section aria-labelledby="rules" className="rounded-sheet bg-sheet p-6 shadow-contact lg:p-8">
           <h2 id="rules" className="text-heading">When to raise the alarm</h2>
           <div className="mt-6 flex flex-col gap-8">
-            <Slider label="Call it Malicious above" value={draft.malicious_threshold} min={0.02} max={0.99}
-              onChange={(v) => change({ malicious_threshold: v, suspicious_threshold: Math.min(draft.suspicious_threshold, Number((Math.max(v, 0.02) - 0.01).toFixed(4))) })}
+            <Slider label="Call it Malicious above" value={draft.malicious_threshold} min={0} max={1}
+              onChange={(v) => { const m = Math.max(v, 0.01); change({ malicious_threshold: m, suspicious_threshold: Math.min(draft.suspicious_threshold, Number((m - 0.01).toFixed(4))) }); }}
               help="Lower catches more phishing and also stops more normal messages. Higher does the opposite." />
-            <Slider label="Call it Suspicious from" value={draft.suspicious_threshold} min={0.02} max={0.99}
+            <Slider label="Call it Suspicious from" value={draft.suspicious_threshold} min={0} max={1}
               onChange={(v) => change({ suspicious_threshold: Math.min(v, Number((draft.malicious_threshold - 0.01).toFixed(4))) })} help="Anything between this and the Malicious line is worth a second look. Below it, the message is Safe." />
             <Slider label="Weight of the wording" value={draft.w_nlp} min={0} max={1} onChange={(v) => change({ w_nlp: v, w_url: Number((1 - v).toFixed(4)) })}
               help={`When a message has a link, the wording counts ${two(draft.w_nlp)} and the link counts ${two(draft.w_url)}. Without a link, only the wording counts.`} />
@@ -88,7 +88,7 @@ function Slider({ label, value, min, max, onChange, help }: { label: string; val
     <div>
       <div className="flex items-baseline justify-between gap-4">
         <label htmlFor={id} className="text-lead">{label}</label>
-        <output htmlFor={id} className="number text-heading font-bold">{two(value)}</output>
+        <output htmlFor={id} className="number text-heading font-bold">{Number(value.toFixed(2)) === value ? two(value) : value.toFixed(4)}</output>
       </div>
       <input id={id} type="range" min={min} max={max} step={0.01} value={value} aria-describedby={`${id}-help`}
         onChange={(e) => onChange(Number(e.target.value))} className="mt-2 h-11 w-full cursor-pointer" style={{ accentColor: "var(--accent)" }} />
@@ -139,7 +139,7 @@ function KeyCard() {
         <button className="button button-quiet" onClick={() => dialog.current?.showModal()} disabled={busy}>Replace key</button>
         <p role="status" className="text-small text-ink-2">{note}</p>
       </div>
-      <dialog ref={dialog} aria-labelledby="replace" data-lenis-prevent className="m-auto max-w-[460px] rounded-sheet bg-sheet p-8 text-ink shadow-lift backdrop:bg-ink/60">
+      <dialog ref={dialog} aria-labelledby="replace" data-lenis-prevent className="m-auto max-w-[460px] rounded-sheet bg-sheet p-8 text-ink shadow-lift">
         <h3 id="replace" className="text-heading">Replace the API key?</h3>
         <p className="my-4">The old key stops working at once. Every program that uses it needs the new one.</p>
         <div className="flex flex-wrap gap-3">

@@ -55,3 +55,11 @@ def test_only_the_official_copy_is_followed():
     good, bad = Redirect(httpx.Response(302, headers={"location": copy})), Redirect(httpx.Response(302, headers={"location": "https://evil.test/feed"}))
     assert l.fetch_feed(client=good)[0] == ["http://a.test"] and good.asked == [l.FEED, copy]
     assert "saved" in l.fetch_feed(client=bad)[1] and bad.asked == [l.FEED]
+
+
+def test_the_test_set_is_never_sent_before_the_evaluation(monkeypatch):
+    urls = pd.DataFrame({"hash": ["a", "b", "c", "d"], "split": ["train", "val", "test", "temporal"]})
+    monkeypatch.setattr(l, "evaluated", lambda: False)
+    assert l.off_limits(urls) == {"a", "b", "c", "d"}
+    monkeypatch.setattr(l, "evaluated", lambda: True)
+    assert l.off_limits(urls) == {"a", "b"}

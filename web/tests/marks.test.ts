@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defang, glow, readable, split } from "../lib/marks.ts";
+import { defang, glow, linksIn, readable, split } from "../lib/marks.ts";
 import { scriptOf } from "../lib/format.ts";
 
 const text = (pieces: { text: string }[]) => pieces.map((p) => p.text).join("");
@@ -58,4 +58,17 @@ test("the script of a draft is guessed from its letters", () => {
   assert.equal(scriptOf("تم تعليق حسابك").lang, "ar");
   assert.equal(scriptOf("Your account").dir, "ltr");
   assert.equal(scriptOf("").dir, "ltr");
+});
+
+test("links sent beside the message are defanged even without http", () => {
+  const stored = "hello\n\nLinks submitted:\nevil.test/login\nhttps://b.test";
+  assert.equal(defang(stored), "hello\n\nLinks submitted:\nevil[.]test/login\nhxxps://b[.]test");
+  assert.deepEqual(linksIn(stored), ["evil.test/login", "https://b.test"]);
+  assert.ok(!text(split(stored, ["hello"])).includes("evil.test"));
+});
+
+test("swapped letters glow in any script when the original is known", () => {
+  assert.equal(glow("\u0440\u0435\u0430\u0441\u0435", "peace").filter((g) => g.kind).length, 1);
+  assert.deepEqual(glow("\u0643\u0627", "\u06a9\u0627").map((g) => g.kind), ["look-alike", undefined]);
+  assert.equal(glow("same", "same").some((g) => g.kind), false);
 });

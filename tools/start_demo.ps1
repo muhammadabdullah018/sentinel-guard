@@ -41,7 +41,7 @@ try {
   if (-not (Test-Path 'node_modules')) { cmd /c 'npm ci' ; if ($LASTEXITCODE) { throw 'npm ci failed.' } }
   # The Supabase address is written into the build, so build again when settings or code are newer.
   $stamp = Join-Path $env:SENTINEL_DIST 'BUILD_ID'
-  $sources = Get-ChildItem app, components, lib, middleware.ts, next.config.mjs, tailwind.config.ts, (Join-Path $root $env:SENTINEL_ENV_FILE) -Recurse -File
+  $sources = @(Get-ChildItem app, components, lib -Recurse -File) + @(Get-Item middleware.ts, next.config.mjs, tailwind.config.ts, (Join-Path $root $env:SENTINEL_ENV_FILE))
   $newest = ($sources | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime
   if (-not (Test-Path $stamp) -or ((-not $Local) -and (Get-Item $stamp).LastWriteTime -lt $newest) -or ($Local -and (Get-Item $stamp).LastWriteTime -lt ($sources | Where-Object Name -ne '.env.local-demo' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime)) {
     Write-Host 'Building the dashboard. This takes a minute or two.'
@@ -56,6 +56,7 @@ try {
   if (-not $NoBrowser) { Start-Process 'http://localhost:3000' }
   Wait-Process -Id ($started | ForEach-Object Id)
 } finally {
+  $ErrorActionPreference = 'Continue'  # one failed stop must not leave the others running
   # Stop only what this script started, with the children of each process.
   foreach ($p in $started) { if (-not $p.HasExited) { taskkill /PID $p.Id /T /F 2>$null | Out-Null } }
   Set-Location $root

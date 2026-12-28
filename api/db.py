@@ -81,7 +81,8 @@ class Store:
     def _filters(q, verdict, start, end):
         rules, values = ["true"], {}
         if q:
-            rules.append("to_tsvector('simple', coalesce(payload_text, '')) @@ websearch_to_tsquery('simple', %(q)s)")
+            rules.append("(to_tsvector('simple', coalesce(payload_text, '')) @@ websearch_to_tsquery('simple', %(q)s) "
+                         "or lower(verdict) = lower(%(q)s))")
             values["q"] = q
         if verdict:
             rules.append("verdict = %(verdict)s")

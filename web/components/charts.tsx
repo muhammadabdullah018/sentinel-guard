@@ -23,8 +23,8 @@ export function Bars({ rows, max = 1, caption }: { rows: BarRow[]; max?: number;
         <caption className="mb-2 text-left text-ink-2">{caption}</caption>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.name} title={r.note}>
-              <th scope="row" className={`w-[38%] pe-4 text-left align-middle ${r.strong ? "font-bold" : "font-normal"}`}>{r.name}</th>
+            <tr key={r.name}>
+              <th scope="row" className={`w-[38%] pe-4 text-left align-middle ${r.strong ? "font-bold" : "font-normal"}`}>{r.name}{r.note && <span className="block text-caption font-normal text-ink-2">{r.note}</span>}</th>
               <td className="align-middle">
                 <div className="flex items-center gap-3">
                   <div className="h-5 min-w-0 flex-1">
@@ -52,7 +52,7 @@ export function Intervals({ rows, target, targetName, caption, max = 1 }: { rows
       <ul className="flex flex-col gap-4">
         {rows.map((r) => (
           <li key={r.name} className="grid grid-cols-[6.5rem_minmax(0,1fr)_5.5rem] items-center gap-3 text-small" title={r.high > r.low ? `95% interval ${percent(r.low, 1)} to ${percent(r.high, 1)}, ${r.n} items` : `${r.n} items`}>
-            <span className="font-bold">{r.name}</span>
+            <span className="font-bold">{r.name}<span className="number block text-caption font-normal text-ink-2">{r.n.toLocaleString("en")} items</span></span>
             <span className="relative h-6" aria-hidden="true">
               <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
               {target !== undefined && <span className="absolute inset-y-0 w-0.5 bg-suspicious" style={{ left: at(target) }} />}

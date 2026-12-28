@@ -31,3 +31,4 @@ The big decisions are in `GOAL.md`. This page lists the smaller ones made while 
 | 2026-12-28 | The live sender may follow one redirect, to OpenPhish's own GitHub list | openphish.com sends visitors there |
 | 2026-12-28 | HTML is turned into text only when the training data is built | The app receives pasted text. Pasted HTML code is scored as it is |
 | 2026-12-28 | The skill `review-animations` was not run | It only starts when a person types `/review-animations` |
+| 2026-12-28 | **Early look at part of the newest-links test, to be disclosed** | A trial run of the live sender used the saved OpenPhish list, which is that test set. 43 of its 229 links were scored with the development version (38 called Malicious) before the official evaluation. No model, setting or threshold was changed because of it. The sender now refuses that list until a version is evaluated |

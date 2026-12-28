@@ -23,7 +23,7 @@ export type Report = {
   version: string;
   text_model: { kind: string; vocabulary: number; settings: Record<string, number> };
   evaluation: Evaluation | null;
-  robustness: { worst_drop: number; messages: number; messages_with_links: number; original: { messages: { malicious: number } }; tricks: Record<string, { name: string; changes: string; messages: { malicious: number; suspicious_or_worse: number }; messages_drop: number; links?: number; links_drop?: number }> } | null;
+  robustness: { worst_drop: number; messages: number; messages_with_links: number; links: number; original: { messages: { malicious: number }; links: number }; tricks: Record<string, { name: string; changes: string; messages: { malicious: number; suspicious_or_worse: number }; messages_drop: number; links?: number; links_drop?: number }> } | null;
   datasets: { id: string; title: string; source_url: string; licence: string; rows_in?: number; rows_out?: number }[];
   reports: {
     data: { text: Record<string, Record<string, number>>; urls: Record<string, Record<string, number>>; temporal_links: number; temporal_links_on_a_training_domain: number };

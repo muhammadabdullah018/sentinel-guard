@@ -63,7 +63,7 @@ Show the file upload being refused:
 curl.exe -s -i -F "file=@CLAUDE.md" http://localhost:8000/scan
 ```
 
-For the internal address, paste `http://169.254.169.254/latest/` into the links box of Threat Scan.
+For the internal address, press a sample button in Threat Scan, then paste `http://169.254.169.254/latest/` into the links box and scan.
 
 ## If something goes wrong
 

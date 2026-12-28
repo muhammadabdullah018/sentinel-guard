@@ -50,7 +50,9 @@ export async function middleware(request: NextRequest) {
     response.cookies.getAll().forEach((c) => target.cookies.set(c));
     response = target;
   } else if (signedIn && path === "/login") {
-    response = NextResponse.redirect(new URL("/", request.url));
+    const target = NextResponse.redirect(new URL("/", request.url));
+    response.cookies.getAll().forEach((c) => target.cookies.set(c));
+    response = target;
   }
   response.headers.set("content-security-policy", csp);
   if (request.nextUrl.protocol === "https:") {

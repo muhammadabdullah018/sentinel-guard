@@ -10,5 +10,5 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== "scan" || !tab) return;
   // Opening must come first: Chrome only allows it directly after the click.
   chrome.sidePanel.open({ windowId: tab.windowId });
-  chrome.storage.session.set({ request: { text: info.selectionText ?? "", at: Date.now() } });
+  chrome.storage.session.set({ request: { text: info.selectionText ?? "", at: Date.now(), windowId: tab.windowId } });
 });

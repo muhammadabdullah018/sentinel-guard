@@ -4,14 +4,13 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, percent, score, script, timeOf } from "@/lib/format";
+import { merge, untilTomorrow } from "@/lib/feed";
 import { defang } from "@/lib/marks";
 import type { ScanEvent, Usage, Verdict } from "@/lib/types";
-import { Loading, Notice, VerdictWord } from "./parts";
+import { Loading, LowConfidence, Notice, VerdictWord } from "./parts";
 
-const KEEP = 200;
 const PREVIEW = 140;
 type Link = "connecting" | "active" | "lost";
-type Truth = { is_malicious: boolean; event_id: string };
 
 /** Realtime sends numbers of type numeric as text. */
 const tidy = (e: ScanEvent): ScanEvent => ({
@@ -27,48 +26,43 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const fresh = useRef(new Set<string>());
-  const seen = useRef(new Map<string, Verdict>());
+  const asked = useRef(0);
   const still = useReducedMotion();
 
+  /** Counters always come from the database, so they cannot drift. An older answer never replaces a newer one. */
+  const count = useCallback(async () => {
+    const number = ++asked.current;
+    const now = await load<Usage>("usage");
+    if (number === asked.current) setUsage(now);
+  }, []);
   const refresh = useCallback(async () => {
     try {
-      const [recent, numbers] = await Promise.all([load<ScanEvent[]>("events?limit=100"), load<Usage>("usage")]);
-      recent.forEach((e) => seen.current.set(e.event_id, e.verdict));
-      setEvents(recent);
-      setUsage(numbers);
+      const [recent] = await Promise.all([load<ScanEvent[]>("events?limit=100"), count()]);
+      setEvents((all) => merge(all ?? [], recent));
       setProblem(null);
     } catch (error) {
       setProblem(problemOf(error));
     }
-  }, []);
+  }, [count]);
 
   useEffect(() => {
     if (!url) return setLink("lost");
     const supabase = createBrowserClient(url, publishableKey);
     let closed = false;
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    let midnight: ReturnType<typeof setTimeout> | undefined;
+    // One count for a burst of events, half a second after the last one.
+    const countSoon = () => { clearTimeout(soon); soon = setTimeout(() => count().catch(() => undefined), 500); };
+    const nextDay = () => { midnight = setTimeout(() => { countSoon(); nextDay(); }, untilTomorrow(Date.now()) + 1000); };
+    nextDay();
     const channel = supabase.channel("live-events")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "scan_events" }, ({ new: row }) => {
         const e = tidy(row as ScanEvent);
-        if (seen.current.has(e.event_id)) return;
-        seen.current.set(e.event_id, e.verdict);
         fresh.current.add(e.event_id);
-        setEvents((all) => [e, ...(all ?? [])].slice(0, KEEP));
-        setUsage((u) => u && { ...u, today: {
-          total: u.today.total + 1,
-          flagged: u.today.flagged + (e.verdict === "Safe" ? 0 : 1),
-          mean_score: ((u.today.mean_score ?? 0) * u.today.total + e.composite_score) / (u.today.total + 1),
-        } });
+        setEvents((all) => merge(all ?? [], [e]));
+        countSoon();
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "stream_truth" }, ({ new: row }) => {
-        const t = row as Truth;
-        const flagged = seen.current.get(t.event_id);
-        if (!flagged) return;
-        // Only Malicious counts, as in the API: a link sent alone is always at least Suspicious.
-        const hit = flagged === "Malicious" ? 1 : 0;
-        setUsage((u) => u && { ...u, stream: t.is_malicious
-          ? { ...u.stream, malicious: u.stream.malicious + 1, caught: u.stream.caught + hit }
-          : { ...u.stream, safe: u.stream.safe + 1, false_alarms: u.stream.false_alarms + hit } });
-      });
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "stream_truth" }, countSoon);
     // The socket needs the operator's token, or the row rules hide every event.
     supabase.auth.getSession().then(({ data }) => {
       if (closed) return;
@@ -82,13 +76,19 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
     });
     refresh();
     const offline = () => setLink("lost");
+    // If the socket survived a short break, no new status arrives, so look at the channel itself.
+    const online = () => { refresh(); setLink(channel.state === "joined" ? "active" : "connecting"); };
     addEventListener("offline", offline);
+    addEventListener("online", online);
     return () => {
       closed = true;
+      clearTimeout(soon);
+      clearTimeout(midnight);
       removeEventListener("offline", offline);
+      removeEventListener("online", online);
       supabase.removeChannel(channel);
     };
-  }, [url, publishableKey, refresh]);
+  }, [url, publishableKey, refresh, count]);
 
   const shown = useMemo(() => (events ?? []).filter((e) =>
     (!verdict || e.verdict === verdict) && (!from || e.created_at.slice(0, 10) >= from) && (!to || e.created_at.slice(0, 10) <= to),
@@ -147,7 +147,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
                   className="relative grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-5 gap-y-1 border-b border-line py-3 xl:grid-cols-[84px_112px_104px_minmax(0,1fr)_auto]">
                   {isNew && e.verdict === "Malicious" && <span aria-hidden="true" className="pulse-once pointer-events-none absolute inset-0 bg-malicious-tint" />}
                   <time dateTime={e.created_at} title={dayOf(e.created_at)} className="number relative text-small text-ink-2">{timeOf(e.created_at)}</time>
-                  <span className="relative"><VerdictWord verdict={e.verdict} /></span>
+                  <span className="relative"><VerdictWord verdict={e.verdict} /><span className="block ps-2"><LowConfidence on={e.low_confidence} /></span></span>
                   <span className="relative col-start-2 text-small text-ink-2 xl:col-start-auto">{LANGUAGES[e.language] ?? e.language}</span>
                   <span lang={lang} dir={dir} className="script-line relative col-start-2 min-w-0 xl:col-start-auto">{text ?? "Text removed after 30 days"}</span>
                   <span className="number relative col-start-2 text-small text-ink-2 xl:col-start-auto">

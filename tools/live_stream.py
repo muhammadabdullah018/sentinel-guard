@@ -7,6 +7,7 @@ pace. It stores the true answer in stream_truth, so the dashboard can show a run
 Usage: .venv/Scripts/python tools/live_stream.py [--minutes 5] [--per-minute 12] [--offline]
 """
 import argparse
+import json
 import os
 import random
 import sys
@@ -47,6 +48,18 @@ def fetch_feed(offline=False, client=httpx):
     return SNAPSHOT.read_text(encoding="utf-8").split(), f"the saved OpenPhish list of {SNAPSHOT.stem[-10:]} (the live list was not used)"
 
 
+def evaluated():
+    """True once the released models have their test results."""
+    report = ROOT / "models" / "report.json"
+    return report.exists() and json.loads(report.read_text(encoding="utf-8")).get("evaluation") is not None
+
+
+def off_limits(urls):
+    """Links that must not be sent: training data always, and the newest-links test set until the
+    released version has been evaluated (BR-22). The saved OpenPhish list is that test set."""
+    return set(urls[urls.split.isin(["train", "val"] if evaluated() else ["train", "val", "test", "temporal"])].hash)
+
+
 def build_queue(feed, known_hashes, messages, seed=None):
     """Half fresh links, half messages. Links that are in the training data are left out."""
     links = [u for u in dict.fromkeys(feed) if is_valid(u) and digest(canonical(split_url(u))) not in known_hashes]
@@ -81,7 +94,9 @@ def main():
     urls = pd.read_parquet(ROOT / "ml" / "data" / "clean" / "urls.parquet", columns=["hash", "split"])
     text = pd.read_parquet(ROOT / "ml" / "data" / "clean" / "text.parquet")
     feed, source = fetch_feed(args.offline)
-    queue, skipped = build_queue(feed, set(urls[urls.split.isin(["train", "val"])].hash), text[text.split == "stream"])
+    queue, skipped = build_queue(feed, off_limits(urls), text[text.split == "stream"])
+    if not any(origin == "openphish" for *_, origin in queue):
+        raise SystemExit("No link may be sent: the saved list is the test set, and these models are not evaluated yet.")
     print(f"Using {source}: {len(feed)} links, {skipped} left out (invalid, repeated or seen in training).", flush=True)
 
     sent = errors = 0

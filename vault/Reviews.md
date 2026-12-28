@@ -67,3 +67,21 @@ No critical findings, 2 high, 5 medium, 9 low. All 16 fixed, each with a test wh
 > Another Claude session was open in this folder and made some of these fixes at the same time: counting failed sign-ins, streaming the export, a body limit in the dashboard server, and counting only Malicious in the live test. They were read and kept.
 
 **Second look at the high fixes:** the API fixes hold. Two more points came up and were fixed: two language test files were still read after the unlock, and valid requests sent in parallel could be mistaken for failed ones.
+
+## Phases 5, 7 and 8, 2026-12-28
+
+No critical findings, 3 high, 9 medium, 12 low. All fixed.
+
+| Severity | Finding | What we did |
+|---|---|---|
+| High | Model Lab would stop on a report from an older release | Error screen added, and a test checks the released report |
+| High | Model Lab showed the wrong count of added safe links | Reads the Common Crawl count from the report |
+| High | The live sender could send the newest-links test set before the evaluation, and did once | It refuses now. The early look is recorded in [[Decisions]] |
+| Medium | Live feed could lose an event or count one twice | Events are merged by id, counters always come from the database |
+| Medium | Indicator could stay "Disconnected" after a short break | Checks again when the network returns |
+| Medium | "Low confidence" was missing in three places | Shown wherever a verdict is shown |
+| Medium | Links without `http` were not defanged | Fixed for links sent beside the message |
+| Medium | The lamp missed fully swapped words and Urdu letters | It compares with the original |
+| Medium | Opening the extension panel scanned the last text again | Each selection is scanned once |
+| Medium | Scrolling inside a long message, a demo step, clean-up of the start script | Fixed |
+| Low | Slider range, cookies on redirect, time-outs, midnight reset, page limits, hover-only facts and others | Fixed |

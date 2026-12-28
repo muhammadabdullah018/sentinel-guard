@@ -28,6 +28,7 @@
   input, textarea, select, button { font: inherit; color: inherit; }
   option { background: var(--surface); color: var(--text); }
   a, button, label, summary { touch-action: manipulation; }
+  dialog::backdrop { background: color-mix(in srgb, var(--ink) 60%, transparent); }
   dialog, [data-lenis-prevent] { overscroll-behavior: contain; }
   textarea::placeholder, input::placeholder { color: var(--text-2); opacity: 1; }
 }

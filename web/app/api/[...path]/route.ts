@@ -55,7 +55,7 @@ async function forward(request: NextRequest, { params }: { params: { path: strin
     let access: Record<string, string> = bearer;
     if (kind === "key") {
       // The browser never sees this key.
-      const answer = await fetch(`${API}/keys/active`, { headers: bearer, cache: "no-store" });
+      const answer = await fetch(`${API}/keys/active`, { headers: bearer, cache: "no-store", signal: AbortSignal.timeout(20_000) });
       if (!answer.ok) return relay(answer);
       access = { "x-api-key": (await answer.json()).key };
     }
@@ -65,6 +65,7 @@ async function forward(request: NextRequest, { params }: { params: { path: strin
       headers: { ...access, ...(hasBody ? { "content-type": request.headers.get("content-type") ?? "" } : {}) },
       body: hasBody ? await readLimited(request) : undefined,
       cache: "no-store",
+      signal: AbortSignal.timeout(path === "events/export" ? 180_000 : 20_000),
     });
     return relay(answer);
   } catch (error) {

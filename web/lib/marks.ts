@@ -7,14 +7,29 @@ const GAP = "[^\\p{L}\\p{N}]{0,20}";
 const LETTER = /[\p{L}\p{N}]/u;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
-export const linksIn = (text: string) => [...new Set([...text.matchAll(LINK)].map((m) => m[0]))];
+/** How the API stores links that were sent beside the message. */
+const SUBMITTED = "\n\nLinks submitted:\n";
+
+function parts(text: string): { message: string; submitted: string[] } {
+  const at = text.lastIndexOf(SUBMITTED);
+  return at < 0 ? { message: text, submitted: [] } : { message: text.slice(0, at), submitted: text.slice(at + SUBMITTED.length).split("\n").filter(Boolean) };
+}
+
+export function linksIn(text: string) {
+  const { message, submitted } = parts(text);
+  return [...new Set([...[...message.matchAll(LINK)].map((m) => m[0]), ...submitted])];
+}
+
+export function defangLink(link: string) {
+  const [, scheme, host, rest] = /^(\w+:\/\/)?([^/?#]*)(.*)$/s.exec(link)!;
+  return (scheme ?? "").replace(/^http/i, "hxxp") + host.replace(/\./g, "[.]") + rest;
+}
 
 /** Written so that it cannot be clicked or copied as a working address (FR-48). */
 export function defang(text: string) {
-  return text.replace(LINK, (link) => {
-    const [, scheme, host, rest] = /^(\w+:\/\/)?([^/?#]*)(.*)$/s.exec(link)!;
-    return (scheme ?? "").replace(/^http/i, "hxxp") + host.replace(/\./g, "[.]") + rest;
-  });
+  const { message, submitted } = parts(text);
+  const plain = message.replace(LINK, defangLink);
+  return submitted.length ? plain + SUBMITTED + submitted.map(defangLink).join("\n") : plain;
 }
 
 function pattern(reason: string) {
@@ -23,9 +38,10 @@ function pattern(reason: string) {
   return words.map((w) => (w === "<NUM>" ? "\\p{N}[\\p{N}.,:]{0,30}" : escape(w))).join(GAP);
 }
 
-export function split(message: string, reasons: string[], limit = 60): Piece[] {
-  const parts = reasons.map((r) => pattern(r) ?? "(?!)");
-  const words = parts.length ? new RegExp(parts.map((p) => `(${p})`).join("|"), "giu") : null;
+export function split(text: string, reasons: string[], limit = 60): Piece[] {
+  const { message, submitted } = parts(text);
+  const patterns = reasons.map((r) => pattern(r) ?? "(?!)");
+  const words = patterns.length ? new RegExp(patterns.map((p) => `(${p})`).join("|"), "giu") : null;
   const linkReason = reasons.indexOf("<URL>");
   const out: Piece[] = [];
   let marks = 0;
@@ -53,10 +69,11 @@ export function split(message: string, reasons: string[], limit = 60): Piece[] {
   let last = 0;
   for (const m of message.matchAll(LINK)) {
     plain(message.slice(last, m.index));
-    out.push({ text: defang(m[0]), link: true, ...(linkReason >= 0 ? { reason: linkReason } : {}) });
+    out.push({ text: defangLink(m[0]), link: true, ...(linkReason >= 0 ? { reason: linkReason } : {}) });
     last = m.index + m[0].length;
   }
   plain(message.slice(last));
+  if (submitted.length) out.push({ text: SUBMITTED }, ...submitted.map((link) => ({ text: `${defangLink(link)}\n`, link: true })));
   return out;
 }
 
@@ -76,13 +93,18 @@ const LOOK_ALIKE = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
 
 export type Glow = { text: string; kind?: "hidden" | "look-alike" };
 
-export function glow(text: string): Glow[] {
+/** With the original at hand, every letter that was swapped glows, in any script. */
+export function glow(text: string, original?: string): Glow[] {
   const out: Glow[] = [];
   const push = (t: string, kind?: Glow["kind"]) => {
     const previous = out[out.length - 1];
     if (previous && previous.kind === kind && kind !== "hidden") previous.text += t;
     else out.push(kind ? { text: t, kind } : { text: t });
   };
+  if (original !== undefined && original.length === text.length) {
+    [...Array(text.length).keys()].forEach((i) => push(text[i], text[i] === original[i] ? undefined : "look-alike"));
+    return out;
+  }
   // A look-alike letter only counts inside a word that also has Latin letters.
   for (const word of text.split(/(\s+)/)) {
     const mixed = LATIN.test(word) && LOOK_ALIKE.test(word);

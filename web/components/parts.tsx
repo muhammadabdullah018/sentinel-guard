@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Problem } from "@/lib/client";
 import { script, score, tone } from "@/lib/format";
-import { defang, linksIn, split } from "@/lib/marks";
+import { defangLink, linksIn, split } from "@/lib/marks";
 import type { Verdict } from "@/lib/types";
 
 export function Notice({ problem, retry }: { problem: Problem; retry?: () => void }) {
@@ -19,6 +19,11 @@ export function Notice({ problem, retry }: { problem: Problem; retry?: () => voi
 
 export function VerdictWord({ verdict, className = "" }: { verdict: Verdict; className?: string }) {
   return <span className={`inline-block rounded-sheet px-2 py-0.5 text-small font-bold ${tone[verdict].text} ${tone[verdict].tint} ${className}`}>{verdict}</span>;
+}
+
+/** Shown wherever a verdict is shown (SRS UI-7). */
+export function LowConfidence({ on }: { on: boolean }) {
+  return on ? <span className="whitespace-nowrap text-caption text-ink-2">Low confidence</span> : null;
 }
 
 const BAR: Record<string, string> = {
@@ -52,7 +57,7 @@ export function Exhibit({ message, reasons, language, lit, onLight, className = 
   const { lang, dir } = script(language);
   let count = 0;
   return (
-    <div lang={lang} dir={dir} className={`script ${className}`}>
+    <div lang={lang} dir={dir} data-lenis-prevent className={`script ${className}`}>
       {split(message, reasons).map((p, i) =>
         p.reason === undefined ? (
           p.link ? <bdi key={i} dir="ltr" className="number text-small">{p.text}</bdi> : <span key={i}>{p.text}</span>
@@ -69,8 +74,8 @@ export function Exhibit({ message, reasons, language, lit, onLight, className = 
 }
 
 /** Links shown so they cannot be clicked. The original can only be copied, as text (FR-48). */
-export function Links({ text }: { text: string }) {
-  const links = linksIn(text).slice(0, 20);
+export function Links({ text, submitted = [] }: { text: string; submitted?: string[] }) {
+  const links = [...new Set([...linksIn(text), ...submitted])].slice(0, 20);
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -79,8 +84,8 @@ export function Links({ text }: { text: string }) {
     <ul className="flex flex-col gap-2">
       {links.map((link) => (
         <li key={link} className="flex items-center justify-between gap-3">
-          <bdi dir="ltr" className="number min-w-0 break-all text-caption">{defang(link)}</bdi>
-          <button className="button button-quiet shrink-0" aria-label={`Copy the original link ${defang(link)}`}
+          <bdi dir="ltr" className="number min-w-0 break-all text-caption">{defangLink(link)}</bdi>
+          <button className="button button-quiet shrink-0" aria-label={`Copy the original link ${defangLink(link)}`}
             onClick={async () => {
               await navigator.clipboard.writeText(link).catch(() => undefined);
               setCopied(link);

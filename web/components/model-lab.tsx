@@ -92,6 +92,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
   const languages = test?.by_language ?? pick.validation_by_language;
   const set = test ? "test" : "validation";
   const order = ["en", "roman_ur", "ur", "ar"].filter((l) => languages[l]);
+  const worst = Object.values(robustness?.tricks ?? {}).reduce((a, b) => (Math.max(b.messages_drop, b.links_drop ?? 0) > Math.max(a.messages_drop, a.links_drop ?? 0) ? b : a), { name: "", messages_drop: -1, links_drop: -1 } as { name: string; messages_drop: number; links_drop?: number });
   const goals: [string, string, string, boolean][] = [
     ["Accuracy", percent(overall.accuracy, 1), "at least 80%", overall.accuracy >= 0.8],
     ["Recall on malicious messages", percent(overall.recall, 1), "at least 75%", overall.recall >= 0.75],
@@ -99,7 +100,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
     ...(test ? [
       ["Calibration gap, text model", test.text.models[test.text.selected].ece.toFixed(4), "at most 0.10", test.text.models[test.text.selected].ece <= 0.1],
       ["Calibration gap, link model", test.url.models[test.url.selected].ece.toFixed(4), "at most 0.10", test.url.models[test.url.selected].ece <= 0.1]] as [string, string, string, boolean][] : []),
-    ...(robustness ? [["Largest recall loss from a trick", `${(robustness.worst_drop * 100).toFixed(1)} points`, "at most 10 points", robustness.worst_drop <= 0.1]] as [string, string, string, boolean][] : []),
+    ...(robustness ? [[`Largest recall loss from a trick (${worst.name})`, `${(robustness.worst_drop * 100).toFixed(1)} points`, "at most 10 points", robustness.worst_drop <= 0.1]] as [string, string, string, boolean][] : []),
   ];
   return (
     <>
@@ -138,7 +139,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
               <ul className="flex list-disc flex-col gap-1.5 ps-5 text-small">
                 <li>Urdu and Arabic messages are machine translations. Roman Urdu is converted from that Urdu. Real messages will differ.</li>
                 <li>For SMS, spam stands in for phishing. English also has real phishing mail.</li>
-                <li>Every safe link in one set began with https://www and had no path. We added {count(r.data.urls["0"]?.train ?? 0)} varied safe links for training so the model could not use that shortcut alone.</li>
+                <li>Every safe link in one set began with https://www and had no path. We added {count(report.datasets.find((d) => d.id === "commoncrawl")?.rows_out ?? 0)} safe links from Common Crawl, most of them with a path, so the model could not rely on that shortcut.</li>
               </ul>
             </Sheet>
           </div>
@@ -158,7 +159,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
       <Chapter id="winner" title="Which model won" lead="The rule was written before any result was seen: the best validation score wins, a tie within 0.01 goes to the faster model, and the winner must beat the simple baseline.">
         <div className="grid gap-6 lg:grid-cols-2">
           <Sheet>
-            <Bars caption="Text models, validation PR-AUC (higher is better)" rows={Object.entries(pick.text_candidates).sort((a, b) => b[1].val_pr_auc - a[1].val_pr_auc).map(([id, c]) => ({ name: MODEL_NAMES[id] ?? id, value: c.val_pr_auc, strong: id === pick.text_selected, note: `95% of messages scored within ${c.p95_ms} ms` }))} />
+            <Bars caption="Text models, validation PR-AUC (higher is better)" rows={Object.entries(pick.text_candidates).sort((a, b) => b[1].val_pr_auc - a[1].val_pr_auc).map(([id, c]) => ({ name: MODEL_NAMES[id] ?? id, value: c.val_pr_auc, strong: id === pick.text_selected, note: `95% scored within ${c.p95_ms} ms` }))} />
           </Sheet>
           <Sheet>
             <Bars caption="Link models, validation PR-AUC. The grey rows below use only one fact, to check for shortcuts." rows={[
@@ -221,7 +222,9 @@ function Chapters({ report, start }: { report: Report; start: string }) {
             <Sheet className="xl:col-span-2">
               <h3 className="text-lead">Recall after each trick</h3>
               <Bars caption={`Share of malicious messages still caught. Without a trick: ${percent(robustness.original.messages.malicious, 1)}. Link tricks use the ${robustness.messages_with_links} messages that have a link.`}
-                rows={Object.values(robustness.tricks).map((t) => ({ name: t.name, value: t.messages.malicious, label: percent(t.messages.malicious, 1), note: `Drop: ${(t.messages_drop * 100).toFixed(1)} points` }))} />
+                rows={Object.values(robustness.tricks).map((t) => ({ name: t.name, value: t.messages.malicious, label: percent(t.messages.malicious, 1), note: `${t.messages_drop > 0 ? "Drop" : "Rise"} of ${Math.abs(t.messages_drop * 100).toFixed(1)} points` }))} />
+              <div className="mt-6"><Bars caption={`Share of ${count(robustness.links)} phishing links still caught by the link model alone. Without a trick: ${percent(robustness.original.links, 1)}.`}
+                rows={Object.values(robustness.tricks).filter((t) => t.links !== undefined).map((t) => ({ name: t.name, value: t.links!, label: percent(t.links!, 1) }))} /></div>
             </Sheet>
           )}
           <Sheet className="xl:col-span-2">
