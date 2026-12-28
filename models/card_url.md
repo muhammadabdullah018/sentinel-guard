@@ -1,4 +1,4 @@
-# URL model url-v0
+# URL model url-v1
 
 **Model:** XGBoost on 20 features of the link's characters, trained by the team (seed 231154). The link is never opened.
 
@@ -6,7 +6,11 @@
 
 ## Test results
 
-Not evaluated on the test sets yet. This is a development version.
+| Set | Rows | Accuracy | Precision | Recall | False-positive rate | PR-AUC | Calibration error |
+|---|---|---|---|---|---|---|---|
+| majority class | 31258 | 0.5237 | 0.0 | 0.0 | 0.0 | 0.4763 | 0.4763 |
+| logistic_regression | 31258 | 0.8354 | 0.8761 | 0.7624 | 0.0981 | 0.8734 | 0.0911 |
+| xgboost | 31258 | 0.9061 | 0.9111 | 0.8898 | 0.079 | 0.9511 | 0.0076 |
 
 ## Known limits
 

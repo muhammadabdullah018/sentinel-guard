@@ -1,0 +1,97 @@
+{
+ "scored_with": {
+  "nlp_model_version": "text-v0",
+  "url_model_version": "url-v0"
+ },
+ "release": "v0",
+ "thresholds": {
+  "malicious": 0.2827,
+  "suspicious": 0.2167
+ },
+ "messages": [
+  {
+   "language": "en",
+   "name": "English",
+   "message": "Dear SSA Client, Sorry for the interruption, but we are having trouble authorising your Online Banking/Visa Account. As a result of that, some failures may take place through Online transactions or online payments. https://www.SSA.com/signin/#settings",
+   "nlp_score": 0.69,
+   "url_score": 0.5604,
+   "composite_score": 0.6252,
+   "verdict": "Malicious",
+   "low_confidence": false,
+   "detected": "en",
+   "language_confidence": 0.9999,
+   "indicators": {
+    "text": [
+     "dear",
+     "your",
+     "account"
+    ],
+    "url": [
+     "path_length",
+     "special_count",
+     "digit_ratio"
+    ]
+   }
+  },
+  {
+   "language": "ur",
+   "name": "Urdu",
+   "message": "آپ کو ایک گارنٹی £ 1000 نقد یا £ 2000 انعام ہے.آپ کی ادائیگی کے لئے yr انعام ہماری گاہکوں کی خدمت کے نمائندے سے رابطہ کریں",
+   "nlp_score": 1.0,
+   "url_score": null,
+   "composite_score": 1.0,
+   "verdict": "Malicious",
+   "low_confidence": false,
+   "detected": "ur",
+   "language_confidence": 1.0,
+   "indicators": {
+    "text": [
+     "انعام",
+     "نقد",
+     "آپ کی"
+    ],
+    "url": []
+   }
+  },
+  {
+   "language": "roman_ur",
+   "name": "Roman Urdu",
+   "message": "aap ko jeet gaya hai! aik qabil qader Vodafone gahak ke tor par hamaray computer ne aap ko jeetnay ke liye muntakhib kya hai £ 150 inaam. jama karne ke liye aasaan hai.",
+   "nlp_score": 0.9979,
+   "url_score": null,
+   "composite_score": 0.9979,
+   "verdict": "Malicious",
+   "low_confidence": false,
+   "detected": "roman_ur",
+   "language_confidence": 1.0,
+   "indicators": {
+    "text": [
+     "jeet",
+     "inaam",
+     "hai"
+    ],
+    "url": []
+   }
+  },
+  {
+   "language": "ar",
+   "name": "Arabic",
+   "message": "يمكنك الحصول على مكافأة نقدية تضمنها 1000 جنيه إسترليني أو مكافأة 2000 جنيه إسترليني.إذا كنت ترغب في الحصول على مكافأة، اتصل بممثل خدمة العملاء لدينا على",
+   "nlp_score": 1.0,
+   "url_score": null,
+   "composite_score": 1.0,
+   "verdict": "Malicious",
+   "low_confidence": false,
+   "detected": "ar",
+   "language_confidence": 1.0,
+   "indicators": {
+    "text": [
+     "جنيه",
+     "إسترليني",
+     "خدمة"
+    ],
+    "url": []
+   }
+  }
+ ]
+}

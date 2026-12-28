@@ -1,4 +1,4 @@
-# Language detector language-v0
+# Language detector language-v1
 
 **Model:** character 1 to 4-letter TF-IDF with logistic regression, trained by the team (seed 231154).
 
@@ -6,7 +6,20 @@
 
 ## Test results
 
-Not evaluated on the test sets yet. This is a development version.
+{
+ "n": 47521,
+ "accuracy_full_text": 0.9938,
+ "accuracy_3_to_12_words": 0.9811,
+ "recall_by_language": {
+  "en": 0.9812,
+  "ur": 0.9821,
+  "roman_ur": 0.9886,
+  "ar": 0.9948,
+  "other": 0.992
+ },
+ "supported_flagged_unsure": 0.0516,
+ "other_languages_flagged_unsure": 0.9977
+}
 
 ## Known limits
 

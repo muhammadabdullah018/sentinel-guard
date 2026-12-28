@@ -16,6 +16,9 @@ def pct(v):
 
 
 def ci(m, key):
+    """The value with its 95% interval. A set with one class has no false-alarm rate, so it shows "–"."""
+    if key not in m.get("ci95", {}):
+        return pct(m.get(key))
     low, high = m["ci95"][key]
     return f"{pct(m[key])} ({pct(low)} to {pct(high)})"
 
@@ -113,7 +116,7 @@ Recall on malicious messages is {pct(r['original']['messages']['malicious'])} wi
 
 ## Settings
 
-- Malicious above {s['thresholds']['malicious']}, Suspicious from {s['thresholds']['suspicious']}, both weights 0.5.
+- Malicious above {s['thresholds']['malicious']}, Suspicious from {s['thresholds']['suspicious']}, text weight {s['thresholds']['w_nlp']}, link weight {s['thresholds']['w_url']}.
 - Text model settings: `{json.dumps(manifest['hyperparameters']['text'])}`
 - Link model settings: `{json.dumps(manifest['hyperparameters']['url'])}`
 - Approval by the second team member (FR-77): {manifest['second_member_approval']}

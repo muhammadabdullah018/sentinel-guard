@@ -1,0 +1,124 @@
+{
+ "version": "v1",
+ "fingerprint": "2eecb6bf38c9266d5962fc7f8f214b8f64e12e61fbd321012a09a0d830573ba1",
+ "messages": 1023,
+ "messages_with_links": 259,
+ "links": 3000,
+ "original": {
+  "messages": {
+   "malicious": 0.9257,
+   "suspicious_or_worse": 0.9511
+  },
+  "messages_with_links": {
+   "malicious": 0.9923,
+   "suspicious_or_worse": 0.9961
+  },
+  "links": 0.8923
+ },
+ "tricks": {
+  "look_alike": {
+   "name": "Look-alike letters",
+   "changes": "text",
+   "messages": {
+    "malicious": 0.8573,
+    "suspicious_or_worse": 0.9267
+   },
+   "messages_drop": 0.0684
+  },
+  "zero_width": {
+   "name": "Invisible characters",
+   "changes": "text",
+   "messages": {
+    "malicious": 0.9257,
+    "suspicious_or_worse": 0.9511
+   },
+   "messages_drop": 0.0
+  },
+  "number_letters": {
+   "name": "Numbers as letters",
+   "changes": "text",
+   "messages": {
+    "malicious": 0.8631,
+    "suspicious_or_worse": 0.9267
+   },
+   "messages_drop": 0.0626
+  },
+  "padding": {
+   "name": "Harmless padding",
+   "changes": "text",
+   "messages": {
+    "malicious": 0.7947,
+    "suspicious_or_worse": 0.871
+   },
+   "messages_drop": 0.131
+  },
+  "look_alike_host": {
+   "name": "Look-alike site name",
+   "changes": "link",
+   "links": 0.9593,
+   "links_drop": -0.067,
+   "messages": {
+    "malicious": 0.9923,
+    "suspicious_or_worse": 0.9961
+   },
+   "messages_drop": 0.0
+  },
+  "at_sign": {
+   "name": "@ before the real site",
+   "changes": "link",
+   "links": 0.924,
+   "links_drop": -0.0317,
+   "messages": {
+    "malicious": 0.9923,
+    "suspicious_or_worse": 0.9961
+   },
+   "messages_drop": 0.0
+  },
+  "ip_host": {
+   "name": "Number instead of a name",
+   "changes": "link",
+   "links": 0.967,
+   "links_drop": -0.0747,
+   "messages": {
+    "malicious": 1.0,
+    "suspicious_or_worse": 1.0
+   },
+   "messages_drop": -0.0077
+  },
+  "subdomains": {
+   "name": "Extra subdomains",
+   "changes": "link",
+   "links": 0.9957,
+   "links_drop": -0.1034,
+   "messages": {
+    "malicious": 0.9961,
+    "suspicious_or_worse": 0.9961
+   },
+   "messages_drop": -0.0038
+  },
+  "shortener": {
+   "name": "Link shortener",
+   "changes": "link",
+   "links": 1.0,
+   "links_drop": -0.1077,
+   "messages": {
+    "malicious": 1.0,
+    "suspicious_or_worse": 1.0
+   },
+   "messages_drop": -0.0077
+  },
+  "percent_encoding": {
+   "name": "Percent codes",
+   "changes": "link",
+   "links": 0.8927,
+   "links_drop": -0.0004,
+   "messages": {
+    "malicious": 0.9923,
+    "suspicious_or_worse": 0.9961
+   },
+   "messages_drop": 0.0
+  }
+ },
+ "overall_recall": 0.8974,
+ "worst_drop": 0.131
+}
