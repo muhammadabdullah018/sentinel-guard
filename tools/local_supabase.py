@@ -39,7 +39,7 @@ from setup_db import migrate  # noqa: E402
 
 ENV, DATA, PORT = ROOT / ".env.local-demo", ROOT / ".local" / "pg", 54321
 TABLES = ("scan_events", "stream_truth")
-HOUR = 3600
+SESSION = 12 * 3600  # a demo day, so nobody is signed out in the middle of a presentation
 # Not a secret: this server only answers on 127.0.0.1 and holds demo data. Real sign-in is Supabase Auth.
 OPERATOR = ("operator@sentinel.test", "local-demo-only")
 
@@ -102,13 +102,13 @@ class Stand:
         return b64(hmac.new(self.env["LOCAL_JWT_SECRET"].encode(), text.encode(), hashlib.sha256).digest())
 
     def session(self):
-        expires = int(time.time()) + HOUR
+        expires = int(time.time()) + SESSION
         claims = {"sub": self.user["id"], "aud": "authenticated", "role": "authenticated", "exp": expires,
                   "email": self.user["email"], "app_metadata": self.user["app_metadata"]}
         head = b64(b'{"alg":"HS256","typ":"JWT"}') + "." + b64(json.dumps(claims).encode())
         refresh = secrets.token_urlsafe(16)
         self.refresh_tokens.add(refresh)
-        return {"access_token": f"{head}.{self._sign(head)}", "token_type": "bearer", "expires_in": HOUR, "expires_at": expires,
+        return {"access_token": f"{head}.{self._sign(head)}", "token_type": "bearer", "expires_in": SESSION, "expires_at": expires,
                 "refresh_token": refresh, "user": self.user}
 
     def claims(self, token):
