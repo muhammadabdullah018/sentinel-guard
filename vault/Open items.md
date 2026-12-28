@@ -31,4 +31,4 @@ tags:
 - Everyday Roman Urdu scams can be missed.
 - Next.js 14 has critical security notices that are fixed only from version 15.5.29, one of them for Windows servers. The SRS fixes version 14, so the dashboard answers on this laptop only. **Before any public hosting, move to a fixed version** and tell the supervisor why.
 - Not built, as planned: public hosting, GitHub Actions, load tests, user tests.
-- The public landing page in `web/` is being made in another Claude session.
+- The public website in `web/` was made in another Claude session. It builds and passes the type check, but its text has not had a full review.

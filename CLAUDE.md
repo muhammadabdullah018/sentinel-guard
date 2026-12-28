@@ -48,7 +48,7 @@ The user plans to run this with permission prompts bypassed, so apply these limi
 | OS | Windows 11, PowerShell 5.1 and Git Bash |
 | Hardware | i7-8550U (4 cores, 8 threads), 16 GB RAM, about 549 GB free, 930MX 2 GB (do not rely on it) |
 | Python | 3.11 in `.venv` (made with `uv`). Run `.venv/Scripts/python` |
-| Install | `uv pip install --python .venv -r requirements.txt` |
+| Install | `uv pip install --python .venv -r requirements.txt --index-strategy unsafe-best-match` |
 | Node | v24.19.0 |
 | Missing | Docker, local PostgreSQL, Ollama |
 | Encoding | Set `PYTHONUTF8=1`. The Windows console garbles Urdu and Arabic, so check text in a UTF-8 file, not in console output |

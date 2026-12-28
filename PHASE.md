@@ -10,7 +10,8 @@ Work from the first unchecked task. Tick a task only after its check has passed.
 | Current phase | 9. Everything that does not need Abdullah is done |
 | Code written | Data pipeline, training, API, database rules, dashboard, Model Lab, live sender, extension |
 | Models trained | `v1` released, tested once. Results in `vault/Models.md` |
-| Commits | Local, on `master`. Nothing pushed |
+| Commits | On `master`. Published on GitHub from 2026-12-28, at the user's request |
+| Handoff | `HANDOFF.md` (what is left) and `WORKFLOW.md` (how to run, connect and change it) |
 | Blocked on the user | Supabase project (phase 4 live checks), real Roman Urdu messages, loading the extension in Chrome |
 
 Already on disk: project folders, `.git`, `.gitignore`, `requirements.txt`, `docs/FYP_SRS_1.3.pdf`, an empty Python 3.11 `.venv` (package install was stopped), and some datasets (see the table in `PLAN.md`).

@@ -77,7 +77,7 @@ Approved by the user on 2026-12-28, **not yet by the supervisor**. They go into 
 | Dashboard access | One operator login through Supabase Auth (TBD-14) |
 | Key header | `X-API-Key` (TBD-17) |
 | Key storage | Encrypted for reveal, hashed for lookup (TBD-18) |
-| Git | Local commits, nothing pushed |
+| Git | Local commits. Published on GitHub from 2026-12-28, at the user's request |
 
 ## Out of scope
 
