@@ -200,7 +200,7 @@ export function MailGuard() {
                 onYes={async () => { await act("erase", "mail/cleanup"); setErase(false); eraser.current?.focus(); }} onNo={() => { setErase(false); eraser.current?.focus(); }} />
             )}
             {!state.test_mails && (
-              <div className="mt-4 rounded-sheet bg-sheet p-5 shadow-contact">
+              <div className="mt-4 card p-5">
                 <h2 className="text-lead">There are no test mails</h2>
                 <p className="mt-1 text-small">Run this in the project folder, then press {running ? "Stop and Start" : "Start"}:</p>
                 <p className="number mt-2 break-all rounded-control bg-ground px-3 py-2 text-small">.venv/Scripts/python tools/make_test_mails.py</p>
@@ -218,7 +218,7 @@ export function MailGuard() {
             <Reader key={reading.mail_id} mail={reading} waiting={here ? waiting : null} running={running} busy={busy} act={act} onClose={close} />
           ) : (
             <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-1">
-              <section aria-labelledby="changed" className="rounded-sheet bg-sheet p-6 shadow-contact">
+              <section aria-labelledby="changed" className="card p-6">
                 <h2 id="changed" className="text-lead">If a link is added on the way</h2>
                 <p className="mt-2 text-small">
                   A signed mail carries a hash of its text. Mail Guard computes it again, so a later change shows. It also compares the address a link shows with its real
@@ -282,7 +282,7 @@ function MailList({ state, open, fresh, onOpen }: { state: MailState; open: stri
   const still = Boolean(useReducedMotion());
   if (!state.items.length) {
     return (
-      <div className="rounded-sheet bg-sheet p-12 text-center shadow-contact">
+      <div className="card p-12 text-center">
         <h2 className="text-lead">{state.running ? "No mail yet" : "Mail Guard is not started"}</h2>
         <p className="mt-1 text-ink-2">
           {!state.running ? (state.test_mails ? "Press Start. The first test mail then arrives here." : "Make the test mails first, then press Start.")
@@ -292,13 +292,13 @@ function MailList({ state, open, fresh, onOpen }: { state: MailState; open: stri
     );
   }
   return (
-    <ol aria-label="Mails, newest first" className="overflow-hidden rounded-sheet bg-sheet shadow-contact">
+    <ol aria-label="Mails, newest first" className="overflow-hidden card">
       {state.items.map((m) => {
         const isNew = fresh.has(m.mail_id);
         const { lang } = scriptOf(m.subject);
         return (
           <motion.li key={m.mail_id} layout={still ? false : "position"} initial={isNew && !still ? { opacity: 0, x: -28 } : false} animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.28, ease: EASE }} className="relative border-b border-line last:border-0">
+            transition={{ duration: 0.28, ease: EASE }} className="row border-b border-line last:border-0">
             {isNew && m.verdict === "Malicious" && <span aria-hidden="true" className="pulse-once pointer-events-none absolute inset-0 bg-malicious-tint opacity-0" />}
             <button aria-expanded={open === m.mail_id} onClick={(e) => onOpen(m, e.currentTarget)}
               className={`group relative grid w-full grid-cols-[88px_minmax(0,1fr)_128px] items-center gap-4 px-4 py-3 text-start transition-colors duration-hover -outline-offset-2 hover:bg-ground ${open === m.mail_id ? "bg-ground" : ""}`}>
@@ -406,7 +406,7 @@ function Protect({ gmail, running, on, busy, onChange }: { gmail: boolean; runni
   const button = useRef<HTMLButtonElement>(null);
   const done = () => { setAsking(false); button.current?.focus(); };
   return (
-    <section aria-label="Real mail" className="rounded-sheet bg-sheet p-6 shadow-contact">
+    <section aria-label="Real mail" className="card p-6">
       <button ref={button} role="switch" aria-checked={on} aria-describedby="protect" disabled={!gmail} aria-disabled={busy}
         onClick={() => { if (on) onChange(false); else setAsking(true); }} className="flex min-h-11 w-full items-center justify-between gap-4 text-start font-display text-lead font-bold disabled:cursor-not-allowed">
         <span style={{ fontStretch: "115%" }}>Protect all new mail</span>
@@ -451,7 +451,7 @@ function Connect({ busy, onSend, onCancel }: { busy: boolean; onSend: (address: 
 
   return (
     <form id="connect" onSubmit={send} noValidate aria-labelledby="connect-title" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }}
-      className="appear mt-6 grid gap-x-12 gap-y-6 rounded-sheet bg-sheet p-6 shadow-contact lg:grid-cols-2 lg:p-8">
+      className="appear mt-6 grid gap-x-12 gap-y-6 card p-6 lg:grid-cols-2 lg:p-8">
       <div className="flex flex-col gap-4">
         <h2 id="connect-title" className="text-lead">Connect Gmail</h2>
         <label className="flex flex-col gap-1 text-small font-bold">Gmail address

@@ -4,7 +4,7 @@ import { problemOf, request, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, LINK_REASONS, percent, score, script, timeOf } from "@/lib/format";
 import { defang } from "@/lib/marks";
 import type { ScanEvent, Verdict } from "@/lib/types";
-import { Exhibit, Links, Loading, LowConfidence, Notice, ScoreBar, VerdictWord } from "./parts";
+import { Exhibit, Links, Loading, LowConfidence, Notice, PageHead, ScoreBar, VerdictWord } from "./parts";
 
 const PAGE = 25;
 
@@ -88,7 +88,7 @@ export function AuditLog() {
   const last = Math.max(0, Math.ceil(total / PAGE) - 1);
   return (
     <div className="mx-auto max-w-[1500px] p-6 lg:p-8">
-      <h1 className="text-title">Audit Log</h1>
+      <PageHead title="Audit Log">Every scan that was made, with its scores and reasons. Open a row to see why.</PageHead>
       <div className="mb-6 mt-6 flex flex-wrap items-end gap-4 text-small">
         <label className="flex min-w-[240px] flex-1 flex-col gap-1 font-bold sm:max-w-[420px]">Search the messages
           <input type="search" className="field font-normal" value={typed} maxLength={200} dir="auto" onChange={(e) => setTyped(e.target.value)} placeholder="Whole words, in any language" />
@@ -105,9 +105,9 @@ export function AuditLog() {
       <div className={`grid items-start gap-6 ${open ? "xl:grid-cols-[minmax(0,1fr)_420px]" : ""}`}>
         <div className="min-w-0">
           {!rows && !problem && <Loading rows={10} />}
-          {rows && !rows.length && <p className="rounded-sheet bg-sheet p-12 text-center text-ink-2 shadow-contact">{q || verdict ? "Nothing matches. Try other words or another verdict." : "No scans are stored yet. Run one on the Threat Scan screen."}</p>}
+          {rows && !rows.length && <p className="card p-12 text-center text-ink-2">{q || verdict ? "Nothing matches. Try other words or another verdict." : "No scans are stored yet. Run one on the Threat Scan screen."}</p>}
           {rows && rows.length > 0 && (
-            <div className="rounded-sheet bg-sheet shadow-contact">
+            <div className="card">
               <table className="w-full table-fixed border-collapse text-small">
                 <caption className="sr-only">Stored scans, newest first. Times are in UTC.</caption>
                 <thead className="sticky top-0 z-10 bg-sheet text-left">
@@ -125,7 +125,7 @@ export function AuditLog() {
                     const chosen = open?.event_id === e.event_id;
                     return (
                       <tr key={e.event_id} aria-selected={chosen} onClick={(x) => { opener.current = x.currentTarget.querySelector("button"); setOpen(e); }}
-                        className={`group cursor-pointer border-b border-line transition-colors duration-hover last:border-0 hover:bg-ground [&>td]:px-4 [&>td]:py-2 ${chosen ? "bg-ground" : ""}`}>
+                        className={`row group cursor-pointer border-b border-line transition-colors duration-hover last:border-0 hover:bg-ground [&>td]:px-4 [&>td]:py-2 ${chosen ? "bg-ground" : ""}`}>
                         <td className="number text-ink-2"><span className="block">{timeOf(e.created_at)}</span><span className="block text-caption">{dayOf(e.created_at)}</span></td>
                         <td><VerdictWord verdict={e.verdict} /><span className="block ps-2"><LowConfidence on={e.low_confidence} /></span></td>
                         <td>

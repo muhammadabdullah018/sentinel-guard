@@ -5,6 +5,15 @@ import { script, score, tone } from "@/lib/format";
 import { defangLine, linksIn, split } from "@/lib/marks";
 import type { Verdict } from "@/lib/types";
 
+export function PageHead({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
+  return (
+    <div>
+      <h1 id={id} className="text-title">{title}</h1>
+      <p className="mt-1.5 max-w-[62ch] text-ink-2">{children}</p>
+    </div>
+  );
+}
+
 export function Notice({ problem, retry }: { problem: Problem; retry?: () => void }) {
   return (
     <div role="alert" className="appear flex flex-wrap items-center justify-between gap-4 rounded-sheet bg-suspicious-tint p-4 text-ink">

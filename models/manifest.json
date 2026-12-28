@@ -508,7 +508,7 @@
   "recall at least 0.75 (NFR-28)": true,
   "robust recall not more than 2 points lower": false
  },
- "second_member_approval": "pending (FR-77 c)",
+ "second_member_approval": "approved by Hammas Javed on 2026-12-29, as reported by M. A. Mushtaq (FR-77 c)",
  "files": {
   "card_language.md": {
    "sha256": "b9ee26d2e3b3459de91191d4d3e21cfaebfac511e042319951730c328f652eb2",

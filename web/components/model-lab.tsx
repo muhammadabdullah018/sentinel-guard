@@ -69,7 +69,7 @@ function Chapter({ id, title, lead, children }: { id: string; title: string; lea
   );
 }
 
-const Sheet = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => <div className={`min-w-0 rounded-sheet bg-sheet p-6 shadow-contact ${className}`}>{children}</div>;
+const Sheet = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => <div className={`min-w-0 card p-6 ${className}`}>{children}</div>;
 
 function Scores({ models, selected }: { models: Record<string, Metrics>; selected: string }) {
   const cell = (v?: number) => (v === undefined ? "–" : percent(v, 1));

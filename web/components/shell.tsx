@@ -15,9 +15,19 @@ const SCREENS = [
   { href: "/live", name: "Live Dashboard", icon: icon("M3 12h4l3-7 4 14 3-7h4") },
   { href: "/mail", name: "Mail Guard", icon: icon("M3 6h18v13H3zM3 7l9 7 9-7") },
   { href: "/log", name: "Audit Log", icon: icon("M5 4h14v16H5zM9 8h6M9 12h6M9 16h3") },
+  { href: "/reports", name: "Reports", icon: icon("M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4") },
   { href: "/config", name: "System Config", icon: icon("M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4") },
   { href: "/lab", name: "Model Lab", icon: icon("M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8") },
 ];
+
+/** The card under the pointer learns where the pointer is. CSS draws the light (.card in globals.css). */
+function light(event: React.PointerEvent) {
+  const card = (event.target as Element).closest<HTMLElement>(".card");
+  if (!card) return;
+  const box = card.getBoundingClientRect();
+  card.style.setProperty("--x", `${event.clientX - box.left}px`);
+  card.style.setProperty("--y", `${event.clientY - box.top}px`);
+}
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -40,9 +50,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
               return (
                 <li key={s.href}>
                   <Link href={s.href} aria-current={here ? "page" : undefined} title={s.name}
-                    className={`relative flex min-h-12 items-center gap-3 rounded-control px-3 text-small transition-colors duration-hover hover:text-ink ${here ? "font-bold text-ink" : "text-ink-2"}`}>
+                    className={`relative flex min-h-12 items-center gap-3 rounded-control px-3 text-small transition-colors duration-hover hover:text-ink ${here ? "font-bold text-ink" : "text-ink-2 hover:bg-sheet/60"}`}>
                     {here && <motion.span layoutId={still ? undefined : "screen"} transition={{ type: "spring", stiffness: 520, damping: 42 }} className="absolute inset-0 rounded-control bg-sheet" />}
-                    <span className={`relative ${here ? "text-accent" : ""}`}>{s.icon}</span>
+                    <span className={`nav-icon relative ${here ? "text-accent" : ""}`}>{s.icon}</span>
                     <span className="relative"><span className="sr-only lg:not-sr-only">{s.name}</span></span>
                   </Link>
                 </li>
@@ -57,7 +67,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </button>
         </form>
       </aside>
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">{children}</main>
+      <main id="main" tabIndex={-1} onPointerMove={light} className="min-w-0 flex-1 outline-none">{children}</main>
     </div>
   );
 }

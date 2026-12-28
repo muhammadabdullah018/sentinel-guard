@@ -7,7 +7,7 @@ import { dayOf, LANGUAGES, percent, score, script, timeOf } from "@/lib/format";
 import { merge, untilTomorrow } from "@/lib/feed";
 import { defang } from "@/lib/marks";
 import type { ScanEvent, Usage, Verdict } from "@/lib/types";
-import { Loading, LowConfidence, Notice, VerdictWord } from "./parts";
+import { Loading, LowConfidence, Notice, PageHead, VerdictWord } from "./parts";
 
 const PREVIEW = 140;
 type Link = "connecting" | "active" | "lost";
@@ -99,15 +99,15 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
   return (
     <div data-world="night" className="flex min-h-dvh flex-col bg-ground px-6 pt-6 text-ink lg:px-8 lg:pt-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-title">Live Dashboard</h1>
+        <PageHead title="Live Dashboard">New scans appear here on their own.</PageHead>
         <Status link={link} />
       </header>
 
-      <dl className="mt-6 grid grid-cols-2 border-y border-line lg:grid-cols-4">
-        <Figure name="Total scans today" value={today ? String(today.total) : "–"} />
-        <Figure name="Flagged" value={today ? String(today.flagged) : "–"} />
-        <Figure name="Detection rate" value={today?.total ? percent(today.flagged / today.total, 1) : "–"} />
-        <Figure name="Composite risk score" value={today?.mean_score != null ? score(today.mean_score) : "–"} />
+      <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <Figure name="Total scans today" value={today ? String(today.total) : "–"} note="Last 14 days" days={usage?.daily.map((d) => d.calls)} />
+        <Figure name="Flagged" value={today ? String(today.flagged) : "–"} note="Suspicious or Malicious" />
+        <Figure name="Detection rate" value={today?.total ? percent(today.flagged / today.total, 1) : "–"} note="Flagged out of all scans" share={today?.total ? today.flagged / today.total : 0} />
+        <Figure name="Composite risk score" value={today?.mean_score != null ? score(today.mean_score) : "–"} note="Average of today, 0 to 1" share={today?.mean_score ?? 0} />
       </dl>
       {/* Always one line, so the feed below does not jump when the numbers arrive. */}
       <p className="mt-4 text-small">
@@ -144,7 +144,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
               return (
                 <motion.li key={e.event_id} layout={still ? false : "position"} initial={isNew ? (still ? { opacity: 0 } : { opacity: 0, x: -28 }) : false}
                   animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-5 gap-y-1 border-b border-line py-3 xl:grid-cols-[84px_112px_104px_minmax(0,1fr)_auto]">
+                  className="row grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-5 gap-y-1 border-b border-line py-3 ps-4 transition-colors duration-hover hover:bg-sheet xl:grid-cols-[84px_112px_104px_minmax(0,1fr)_auto]">
                   {isNew && e.verdict === "Malicious" && <span aria-hidden="true" className="pulse-once pointer-events-none absolute inset-0 bg-malicious-tint opacity-0" />}
                   <time dateTime={e.created_at} title={dayOf(e.created_at)} className="number relative text-small text-ink-2">{timeOf(e.created_at)}</time>
                   <span className="relative"><VerdictWord verdict={e.verdict} /><span className="block ps-2"><LowConfidence on={e.low_confidence} /></span></span>
@@ -164,7 +164,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
 }
 
 function Status({ link }: { link: Link }) {
-  const words = { connecting: "Connecting…", active: "Active: new scans appear on their own", lost: "Disconnected: new scans are not shown. Trying again" }[link];
+  const words = { connecting: "Connecting…", active: "Live", lost: "Disconnected: new scans are not shown. Trying again" }[link];
   return (
     <p role="status" className={`flex items-center gap-2.5 text-small font-bold ${link === "active" ? "text-accent" : link === "lost" ? "text-malicious" : "text-ink-2"}`}>
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
@@ -176,11 +176,20 @@ function Status({ link }: { link: Link }) {
   );
 }
 
-function Figure({ name, value }: { name: string; value: string }) {
+function Figure({ name, value, note, days, share }: { name: string; value: string; note: string; days?: number[]; share?: number }) {
+  const most = Math.max(1, ...(days ?? []));
   return (
-    <div className="border-line py-4 pe-4 lg:border-e lg:ps-6 lg:first:ps-0 lg:last:border-e-0">
+    <div className="card lift flex flex-col p-4 lg:p-5">
       <dt className="text-small text-ink-2">{name}</dt>
-      <dd className="number text-title font-bold">{value}</dd>
+      <dd className="number mt-1 text-title font-bold">{value}</dd>
+      <dd className="mt-auto pt-3">
+        {/* Pictures of the number beside them, so a screen reader can skip them. */}
+        <span aria-hidden="true" className="flex h-7 items-end gap-[3px]">
+          {days ? days.map((n, i) => <span key={i} className={`flex-1 rounded-t-[2px] ${i === days.length - 1 ? "bg-accent" : "bg-edge"}`} style={{ height: `${Math.max(6, (n / most) * 100)}%` }} />)
+            : share !== undefined && <span className="h-1.5 w-full overflow-hidden rounded-full bg-line"><span className="block h-full origin-left rounded-full bg-accent transition-transform duration-reveal ease-out" style={{ transform: `scaleX(${share})` }} /></span>}
+        </span>
+        <span className="mt-1.5 block text-caption text-ink-2">{note}</span>
+      </dd>
     </div>
   );
 }

@@ -1,0 +1,29 @@
+{
+ "counted": "2026-12-29",
+ "source": "docs/AUDIT.md",
+ "requirements": {
+  "done": 100,
+  "partly": 33,
+  "missing": 3
+ },
+ "done": [
+  "Three models trained by the team from zero, tested on messages they never saw",
+  "Scan in English, Urdu, Roman Urdu and Arabic, with reasons",
+  "Live Dashboard, Audit Log with CSV, System Config and Model Lab",
+  "Mail Guard: moves dangerous mail to Spam and the Bin, and finds mail changed on the way",
+  "Database rules that keep organisations apart, tested on PostgreSQL",
+  "Chrome extension, public website and automatic checks on GitHub"
+ ],
+ "partly": [
+  "Harmless padding costs 13.78 points of recall. The limit is 10",
+  "Urdu, Roman Urdu and Arabic training text is translated or converted, not collected from people",
+  "Speed and memory were measured on a laptop with v1, not on a public server",
+  "Mail Guard was tested with a practice inbox. A first run with a real Gmail account is not recorded yet",
+  "The additions to the SRS are written down. The supervisor has not approved them yet"
+ ],
+ "missing": [
+  "Public hosting (the code is ready for it)",
+  "Availability, which needs that hosting to be measured",
+  "A test with real users"
+ ]
+}
