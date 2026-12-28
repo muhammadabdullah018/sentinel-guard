@@ -1,0 +1,16 @@
+numpy
+scipy
+scikit-learn
+pandas
+pyarrow
+xgboost>=2.1
+tldextract
+idna
+fastapi>=0.110
+uvicorn
+psycopg[binary,pool]
+python-dotenv
+httpx
+pytest
+matplotlib
+cryptography
