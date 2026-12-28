@@ -80,7 +80,7 @@ If there is no time for Supabase, show the project with `-Local` and say that it
 |---|---|---|
 | 10 | Collect about 100 real Roman Urdu messages, half of them labelled independently by Hammas, then make a new version | The biggest open question about the models |
 | 11 | Reduce the loss from harmless padding below 10 points | The one missed target |
-| 12 | Reduce false alarms on normal mail. CEAS mail causes 466 of the 798 on the test set | Precision |
+| 12 | Reduce false alarms on normal mail: a new weight and limit for `v2`, without new training | Precision. Measured options are in `REPORT.md`, section 6 |
 | 13 | Move from Next.js 14 to 15.5.29 or later, with the supervisor's agreement | Version 14 has critical security notices. **Required before any public hosting** |
 | 14 | Review the public website text against the measured results | It has not had a full review |
 | 15 | Test with five people, in other browsers, and with reduced motion | NFR-21, NFR-22 and accessibility |
@@ -101,6 +101,7 @@ If there is no time for Supabase, show the project with `-Local` and say that it
 | Question | File |
 |---|---|
 | How do I run, connect or change it? | `WORKFLOW.md` |
+| How good is it, in plain words, and how can it improve? | `REPORT.md` |
 | What was built and changed? | `CHANGES.md` |
 | What is ticked and what is not? | `PHASE.md` |
 | What must each part do exactly? | `SPEC.md` |
