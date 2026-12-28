@@ -58,13 +58,18 @@ def fingerprint(selection):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def p95_ms(call, items):
-    times = []
-    for item in items:
-        start = time.perf_counter()
-        call(item)
-        times.append((time.perf_counter() - start) * 1000)
-    return round(float(np.percentile(times, 95)), 2)
+def p95_ms(call, items, passes=5):
+    """95th percentile time of one call, as the median of several passes. Run it on a quiet machine:
+    when two models tie, this number decides (FR-72)."""
+    results = []
+    for _ in range(passes):
+        times = []
+        for item in items:
+            start = time.perf_counter()
+            call(item)
+            times.append((time.perf_counter() - start) * 1000)
+        results.append(np.percentile(times, 95))
+    return round(float(np.median(results)), 2)
 
 
 def main():
