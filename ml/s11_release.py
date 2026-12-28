@@ -63,7 +63,7 @@ def cards(version, selection, evaluation, robustness):
 
 - SMS spam stands in for phishing, because no phishing SMS set exists in these languages.
 - Translated text is cleaner than real messages, so real accuracy may be lower.
-- The mail is mostly from 1998 to 2008.
+- The legitimate English mail is from 2008 or earlier, so newer styles of mail may be misjudged.
 - Attachments, pictures, sender details and the page behind a link are not seen.
 """
     yield "url", f"""# URL model url-{version}

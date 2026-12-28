@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Sentinel-Guard options</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="options.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <h1>Sentinel-Guard options</h1>
+      <form>
+        <label for="key">API key</label>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="help">
+        <p id="help">Copy it from System Config in the dashboard. It is stored in this browser only.</p>
+        <button type="submit">Save key</button>
+        <button type="button" id="remove" class="quiet">Remove key</button>
+        <p id="note" role="status"></p>
+      </form>
+    </main>
+  </body>
+</html>

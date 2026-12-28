@@ -2,7 +2,7 @@
 !.env.example
 .venv/
 node_modules/
-.next/
+.next*/
 __pycache__/
 .pytest_cache/
 ml/data/

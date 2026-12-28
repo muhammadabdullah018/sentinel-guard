@@ -61,6 +61,7 @@ def main(email):
             print("API database user ready.")
         org = c.execute("select org_id from public.organizations order by created_at limit 1").fetchone()
         org = org[0] if org else c.execute("insert into public.organizations (name) values ('Sentinel-Guard') returning org_id").fetchone()[0]
+        set_key(ENV, "ORG_ID", str(org))  # not a secret; the live sender needs it
         t = json.loads((ROOT / "models" / "manifest.json").read_text(encoding="utf-8"))["thresholds"]
         c.execute("insert into public.detection_settings (org_id, malicious_threshold, suspicious_threshold, w_nlp, w_url) "
                   "values (%s, %s, %s, %s, %s) on conflict (org_id) do nothing",

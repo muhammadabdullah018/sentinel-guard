@@ -72,9 +72,12 @@ def settings(admin):
         "IP_HASH_SECRET": old.get("IP_HASH_SECRET") or secrets.token_urlsafe(32),
         "LOCAL_JWT_SECRET": old.get("LOCAL_JWT_SECRET") or secrets.token_urlsafe(32),
     }
+    return env
+
+
+def save(env):
     ENV.write_text("# Written by tools/local_supabase.py. For the local stand-in only.\n"
                    + "".join(f"{k}={v}\n" for k, v in env.items()), encoding="utf-8")
-    return env
 
 
 def b64(data):
@@ -224,6 +227,7 @@ def main():
             time.sleep(3)
     env = settings(admin)
     org = prepare(admin, env)
+    save(env | {"ORG_ID": org})
     print(f"Local stand-in ready on http://127.0.0.1:{PORT}. This is not Supabase.\nSign in as {OPERATOR[0]}; the password is in this script.", flush=True)
     uvicorn.run(build(Stand(admin, env, org)), host="127.0.0.1", port=PORT, log_level="warning")
 

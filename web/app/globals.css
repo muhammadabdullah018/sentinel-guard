@@ -98,3 +98,23 @@
   .mark::after, .stamp, .bar, .appear { animation-name: fade; }
   .sweep, .pulse-once { animation: none; opacity: 0; }
 }
+
+/* Charts wait for their chapter, then draw once. */
+.reveal[data-seen="false"] .bar { animation: none; transform: scaleX(0); }
+.trace { stroke-dasharray: 1; animation: trace var(--d-reveal) var(--ease-in-out) both; }
+.reveal[data-seen="false"] .trace { animation: none; stroke-dashoffset: 1; }
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* The UV lamp (DESIGN.md). Night grows out of the switch; hidden characters glow. */
+.lamp-night { position: absolute; border-radius: 9999px; width: 40px; height: 40px; background: var(--night); transform: scale(0); transition: transform var(--d-lamp) var(--ease-in-out); }
+[data-lamp="on"] .lamp-night { transform: scale(var(--reach, 120)); }
+.lamp-content { transition: color 240ms linear 160ms; }
+.uv { color: var(--glow); text-shadow: 0 0 6px var(--glow), 0 0 18px var(--luminol); font-weight: 700; }
+.uv-hidden { display: inline-block; width: 3px; height: 1.05em; margin-inline: 1.5px; vertical-align: -0.15em; border-radius: 2px; background: var(--glow); box-shadow: 0 0 6px var(--glow), 0 0 18px var(--luminol); }
+[data-lamp="on"] .uv, [data-lamp="on"] .uv-hidden { animation: fade 500ms var(--ease-out) 500ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-seen="false"] .bar { transform: none; }
+  .reveal .trace { animation: none; stroke-dashoffset: 0; }
+  .lamp-night { transition: none; }
+}

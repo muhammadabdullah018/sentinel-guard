@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Sentinel-Guard</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <main aria-live="polite">
+      <h1>Sentinel-Guard</h1>
+      <p id="hint">Select text on a page, right-click it and choose “Scan with Sentinel-Guard”.</p>
+      <p id="busy" role="status" hidden>Checking the text…</p>
+      <div id="problem" class="notice" role="alert" hidden><p></p><button type="button" class="quiet" hidden>Open options</button></div>
+      <section id="result" aria-label="Result" hidden>
+        <p id="verdict" class="stamp"></p>
+        <p id="flags"></p>
+        <dl>
+          <div><dt>Composite score</dt><dd id="composite"></dd></div>
+          <div><dt>NLP Threat Score</dt><dd id="nlp"></dd></div>
+          <div><dt>URL Risk Score</dt><dd id="url"></dd></div>
+          <div><dt>Language</dt><dd id="language"></dd></div>
+        </dl>
+        <h2>What pushed the scores up</h2>
+        <ul id="reasons"></ul>
+        <h2>Scanned text</h2>
+        <p id="text" dir="auto"></p>
+      </section>
+    </main>
+  </body>
+</html>
