@@ -26,19 +26,33 @@ class LinearText:
         # joblib can run code, so callers must check the file hash first (FR-58).
         saved = joblib.load(Path(folder) / "text.joblib")
         self.vectorizers, self.coef, self.intercept = saved["vectorizers"], saved["coef"], saved["intercept"]
-        self.vocabulary = saved["vocabulary"]
+        self.vocabulary, self.window = saved["vocabulary"], saved.get("window")
         self.names = np.concatenate([v.get_feature_names_out() for v in self.vectorizers])
 
-    def _matrix(self, texts):
-        ready = [prepare(t) for t in texts]
+    def _parts(self, text):
+        """The whole message, or overlapping windows if it is long. The highest window counts, so
+        harmless padding cannot dilute a phishing part (FR-34, BR-06)."""
+        words = prepare(text).split()
+        if not self.window or len(words) <= self.window:
+            return [" ".join(words)]
+        last = len(words) - self.window
+        return [" ".join(words[s: s + self.window]) for s in [*range(0, last, self.window * 7 // 8), last]]
+
+    def _matrix(self, ready):
         return sp.hstack([v.transform(ready) for v in self.vectorizers], format="csr")
 
     def probabilities(self, texts):
-        return 1 / (1 + np.exp(-np.clip(self._matrix(texts) @ self.coef + self.intercept, -500, 500)))
+        parts = [self._parts(t) for t in texts]
+        owner = np.repeat(np.arange(len(parts)), [len(p) for p in parts])
+        logit = self._matrix([w for p in parts for w in p]) @ self.coef + self.intercept
+        best = np.full(len(parts), -np.inf)
+        np.maximum.at(best, owner, logit)
+        return 1 / (1 + np.exp(-np.clip(best, -500, 500)))
 
     def reasons(self, text, count=3):
         """n-grams that pushed the score up most: coefficient times value (FR-56)."""
-        row = self._matrix([text])
+        rows = self._matrix(self._parts(text))
+        row = rows[int(np.argmax(rows @ self.coef))]
         push = row.data * self.coef[row.indices]
         found = []
         for i in np.argsort(-push):

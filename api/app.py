@@ -1,5 +1,6 @@
 """Sentinel-Guard API (SPEC section 5). Run: uvicorn api.app:app --port 8000"""
 import asyncio
+import functools
 import hashlib
 import json
 import logging
@@ -11,13 +12,14 @@ from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from typing import Annotated, Literal
 
+import anyio
 import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.exceptions import HTTPException
 
 from api import security
@@ -30,6 +32,7 @@ from urlfeat import is_valid  # noqa: E402
 
 MAX_BODY, MAX_MESSAGE, MAX_URL = 256 * 1024, 50_000, 2048
 MAX_EXPORT = 50_000
+DATABASE_SECONDS = 10
 
 
 class ApiError(Exception):
@@ -115,7 +118,7 @@ async def storage_error(request, error):
 @app.exception_handler(RequestValidationError)
 async def invalid_request(request, error):
     # Name the field only. The submitted value must not come back (FR-61).
-    fields = sorted({".".join(str(p) for p in e["loc"][1:] if isinstance(p, str)) or "body" for e in error.errors()})
+    fields = sorted({str(e["loc"][-1]) for e in error.errors() if e["loc"] and e["loc"][0] == "query"}) or ["the request"]
     return error_response(request, ApiError(422, "invalid_parameters", "Check these fields: " + ", ".join(fields)))
 
 
@@ -229,6 +232,15 @@ def need_store(request):
     return request.app.state.store
 
 
+async def database(call, *args):
+    """Run a database call in a thread, but never wait for a stalled network longer than this."""
+    try:
+        with anyio.fail_after(DATABASE_SECONDS):
+            return await anyio.to_thread.run_sync(functools.partial(call, *args), abandon_on_cancel=True)
+    except TimeoutError:
+        raise StorageError("timed out") from None
+
+
 def need_scorer(request):
     if request.app.state.scorer is None:
         raise ApiError(503, "analysis_unavailable", "The request could not be analysed.", "models not loaded")
@@ -242,10 +254,19 @@ async def key_org(request: Request):
     if wait:
         raise ApiError(429, "too_many_failed_keys", "Too many failed attempts. Wait and try again.", retry_after=wait)
     key = request.headers.get("x-api-key", "")
-    org = await run_in_threadpool(need_store(request).org_for_key, security.hash_key(key)) if 0 < len(key) <= 200 else None
+    refused = ApiError(401, "invalid_api_key", "The API key is missing or not valid.")
+    # Count it as a failure before looking, so many requests at once cannot all slip through.
+    state.failure_limit.add(caller)
+    if not 0 < len(key) <= 200:
+        raise refused
+    try:
+        org = await database(need_store(request).org_for_key, security.hash_key(key))
+    except StorageError:
+        state.failure_limit.undo(caller)
+        raise
     if not org:
-        state.failure_limit.add(caller)
-        raise ApiError(401, "invalid_api_key", "The API key is missing or not valid.")
+        raise refused
+    state.failure_limit.undo(caller)
     return org
 
 
@@ -265,22 +286,23 @@ async def operator_org(request: Request):
     state.operators = {k: v for k, v in state.operators.items() if v[1] > now}
     if digest in state.operators:
         return state.operators[digest][0]
+    unavailable = ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.")
+    state.failure_limit.add(caller)  # counted first, as for keys
     try:
         answer = await state.http.get(f"{state.config.supabase_url}/auth/v1/user",
                                       headers={"Authorization": f"Bearer {token}", "apikey": state.config.supabase_key})
-    except (httpx.HTTPError, UnicodeError):
-        raise ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.") from None
-    if answer.status_code >= 500:
-        raise ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.")
-    try:
         user = answer.json() if answer.status_code == 200 else {}
-    except ValueError:
-        raise ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.") from None
+    except (httpx.HTTPError, ValueError):  # ValueError covers a broken answer and a token that is not plain text
+        state.failure_limit.undo(caller)
+        raise unavailable from None
+    if answer.status_code not in (200, 401, 403):
+        state.failure_limit.undo(caller)
+        raise unavailable
     try:
         org = str(uuid.UUID((user.get("app_metadata") or {}).get("org_id")))
     except (ValueError, TypeError, AttributeError):
-        state.failure_limit.add(caller)
         raise refused from None
+    state.failure_limit.undo(caller)
     state.operators[digest] = (org, now + 30)  # shortcut: a sign-out takes up to 30 s to count here
     return org
 
@@ -301,7 +323,7 @@ async def analyse(request, message, urls):
 @app.get("/health")
 async def health(request: Request):
     scorer = request.app.state.scorer
-    return {"status": "ready", **scorer.versions} if scorer else JSONResponse({"status": "not_ready"}, 503)
+    return {"status": "ready", **scorer.versions} if scorer and not scorer.stuck() else JSONResponse({"status": "not_ready"}, 503)
 
 
 @app.post("/scan")
@@ -318,7 +340,7 @@ async def scan(request: Request):
     message, urls = check_message(data.get("message")), check_urls(data.get("urls"))
     store = need_store(request)
     result = await analyse(request, message, urls)
-    limits = await run_in_threadpool(store.settings, org)
+    limits = await database(store.settings, org)
     composite = composite_score(result["nlp_score"], result["url_score"], limits["w_nlp"], limits["w_url"])
     verdict = decide(composite, limits["malicious_threshold"], limits["suspicious_threshold"],
                      result["low_confidence"], result["urls_truncated"])
@@ -331,7 +353,7 @@ async def scan(request: Request):
         "payload_hash": hashlib.sha256("\n".join([normalise(message), *urls]).encode()).hexdigest(),
         "payload_text": message + ("\n\nLinks submitted:\n" + "\n".join(urls) if urls else "")}
     # Stored before it is returned: a verdict that is not in the log is never given (TBD-09).
-    await run_in_threadpool(store.add_event, org, stored)
+    await database(store.add_event, org, stored)
     return event | {"processing_time_ms": round((time.perf_counter() - start) * 1000)}
 
 
@@ -343,7 +365,7 @@ async def events(request: Request, response: Response, org: KeyOrg, offset: Anno
                  limit: Annotated[int, Query(ge=1, le=100)] = 25, q: Annotated[str | None, Query(max_length=200)] = None,
                  verdict: Verdict | None = None, start: Annotated[datetime | None, Query(alias="from")] = None,
                  end: Annotated[datetime | None, Query(alias="to")] = None):
-    rows, total = await run_in_threadpool(need_store(request).events, org, offset, limit, clean_text(q) if q else None,
+    rows, total = await database(need_store(request).events, org, offset, limit, clean_text(q) if q else None,
                                           verdict, start, end)
     response.headers["X-Total-Count"] = str(total)
     return rows
@@ -354,7 +376,7 @@ async def export(request: Request, org: KeyOrg, q: Annotated[str | None, Query(m
                  verdict: Verdict | None = None, start: Annotated[datetime | None, Query(alias="from")] = None,
                  end: Annotated[datetime | None, Query(alias="to")] = None):
     store, filters = need_store(request), (clean_text(q) if q else None, verdict, start, end)
-    _, total = await run_in_threadpool(store.events, org, 0, 1, *filters)
+    _, total = await database(store.events, org, 0, 1, *filters)
     if total > MAX_EXPORT:
         raise ApiError(422, "export_too_large", "More than 50,000 events match. Choose a shorter period.")
     # Streamed in batches, so a large export never sits in memory at once (NFR-33).
@@ -373,7 +395,7 @@ class Settings(BaseModel):
 
 @app.get("/settings")
 async def get_settings(request: Request, org: OperatorOrg):
-    values = await run_in_threadpool(need_store(request).settings, org)
+    values = await database(need_store(request).settings, org)
     scorer = request.app.state.scorer
     defaults = {k: scorer.manifest["thresholds"][n] for k, n in
                 (("malicious_threshold", "malicious"), ("suspicious_threshold", "suspicious"), ("w_nlp", "w_nlp"), ("w_url", "w_url"))} if scorer else None
@@ -381,13 +403,21 @@ async def get_settings(request: Request, org: OperatorOrg):
 
 
 @app.put("/settings")
-async def put_settings(request: Request, org: OperatorOrg, values: Settings):
+async def put_settings(request: Request, org: OperatorOrg):
+    body = await read_body(request)
+    require_json(request)
+    try:
+        values = Settings.model_validate(parse_json(body))
+    except ValidationError as error:
+        # Only names of our own fields come back, never what the caller sent (FR-61).
+        known = sorted({str(e["loc"][0]) for e in error.errors() if e["loc"] and e["loc"][0] in SETTINGS})
+        raise ApiError(422, "invalid_parameters", f"Check these fields: {', '.join(known)}." if known else "There is a field that is not known.") from None
     v = {k: round(getattr(values, k), 4) for k in SETTINGS}
     if v["suspicious_threshold"] >= v["malicious_threshold"]:
         raise ApiError(422, "threshold_order", "The Suspicious threshold must be below the Malicious threshold.")
     if round(v["w_nlp"] + v["w_url"], 4) != 1:
         raise ApiError(422, "weights_sum", "The two weights must add up to 1.")
-    await run_in_threadpool(need_store(request).save_settings, org, v)
+    await database(need_store(request).save_settings, org, v)
     return v
 
 
@@ -402,7 +432,7 @@ def need_key_secret(request):
 
 @app.get("/keys/active")
 async def active_key(request: Request, org: OperatorOrg):
-    row = await run_in_threadpool(need_store(request).active_key, org)
+    row = await database(need_store(request).active_key, org)
     if not row:
         raise ApiError(404, "no_active_key", "There is no active key. Create one.")
     key = security.decrypt_key(row["key_encrypted"], need_key_secret(request))
@@ -415,13 +445,13 @@ async def active_key(request: Request, org: OperatorOrg):
 async def regenerate_key(request: Request, org: OperatorOrg):
     key = security.new_api_key()
     encrypted = security.encrypt_key(key, need_key_secret(request))
-    await run_in_threadpool(need_store(request).replace_key, org, security.hash_key(key), encrypted)
+    await database(need_store(request).replace_key, org, security.hash_key(key), encrypted)
     return {"key": key}
 
 
 @app.get("/usage")
 async def usage(request: Request, org: OperatorOrg):
-    return await run_in_threadpool(need_store(request).usage, org)
+    return await database(need_store(request).usage, org)
 
 
 @app.get("/lab/report")
@@ -439,7 +469,7 @@ async def evade(request: Request, org: OperatorOrg):
     if not isinstance(trick, str) or trick not in TRICKS:
         raise ApiError(422, "unknown_trick", "Choose one of the listed tricks.")
     message = check_message(data.get("message"))
-    limits = await run_in_threadpool(need_store(request).settings, org)
+    limits = await database(need_store(request).settings, org)
     changed = apply(trick, message)
     if len(changed) > MAX_MESSAGE:
         raise ApiError(422, "message_length", "The message is too long for this trick.")

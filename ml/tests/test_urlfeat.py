@@ -101,3 +101,14 @@ def test_trailing_dot_and_encoded_letters_in_the_host_change_nothing():
     assert f("http://bit.ly./a") == base and f("http://%62it.ly/a") == base
     assert u.is_valid("http://%62it.ly/a")
     assert u.registered_domain("http://10.0.0.1./x") == "10.0.0.1"
+
+
+def test_a_huge_foreign_host_is_quick():
+    import time
+    import inference
+    url = "http://" + "".join(chr(0x4E00 + i % 20_000) for i in range(45_000))
+    start = time.perf_counter()
+    assert not u.is_valid(url[:2048])
+    found, _ = inference.collect_urls(url)
+    u.features(found[0], frozenset())
+    assert time.perf_counter() - start < 1

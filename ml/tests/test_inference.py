@@ -31,3 +31,46 @@ def test_many_messages_at_once_score_like_one_at_a_time():
     url = i.UrlBranch(folder, config["url"])
     groups = [["http://a.test/login", "https://www.example.com"], [], ["http://10.0.0.1/x"]]
     assert url.highest(groups) == [url.score(g)["score"] for g in groups]
+
+
+@pytest.fixture
+def small_model(tmp_path):
+    """A tiny real TF-IDF model, trained here on made-up words."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    import joblib
+    texts = ["win cash prize now", "claim cash prize", "lunch at noon", "notes from the meeting"] * 5
+    v = TfidfVectorizer(token_pattern=r"\S+", lowercase=False).fit(texts)
+    m = LogisticRegression(C=100).fit(v.transform(texts), [1, 1, 0, 0] * 5)
+    joblib.dump({"vectorizers": [v], "coef": m.coef_[0], "intercept": float(m.intercept_[0]), "window": 10,
+                 "vocabulary": frozenset(v.vocabulary_)}, tmp_path / "text.joblib")
+    return i.LinearText(tmp_path), v, m
+
+
+def test_short_text_scores_like_scikit_learn(small_model):
+    model, v, m = small_model
+    assert model.probabilities(["Win CASH now"])[0] == pytest.approx(m.predict_proba(v.transform(["win cash now"]))[0, 1])
+
+
+def test_padding_cannot_hide_a_phishing_part(small_model):
+    model, *_ = small_model
+    model.window = 4
+    phishing, filler = "win cash prize now", " notes from the meeting" * 50
+    whole = model.probabilities([phishing])[0]
+    assert model.probabilities([phishing + filler])[0] == pytest.approx(whole) and whole > 0.5
+    assert model.probabilities([filler + " " + phishing])[0] == pytest.approx(whole)  # the last window reaches the end
+    padded = phishing + filler
+    assert set(model.reasons(padded)) <= {"win", "cash", "prize", "now"} and model.reasons(padded)
+
+
+def test_reasons_are_the_largest_coefficient_times_value(small_model):
+    model, v, m = small_model
+    row = v.transform(["claim cash prize"]).toarray()[0] * m.coef_[0]
+    names = list(v.get_feature_names_out())
+    pushes = [row[names.index(r)] for r in model.reasons("claim cash prize")]
+    assert len(pushes) == 3 and pushes == sorted(pushes, reverse=True) and pushes[0] == row.max()
+
+
+def test_empty_text_has_a_score_and_no_reasons(small_model):
+    model, *_ = small_model
+    assert 0 <= model.probabilities([""])[0] <= 1 and model.reasons("") == []

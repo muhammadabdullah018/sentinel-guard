@@ -431,3 +431,66 @@ def test_unreadable_answer_from_sign_in_is_503(operator):
 def test_unreadable_key_secret_is_503_not_500(operator):
     operator.app.state.config.key_secret = "not-a-fernet-key"
     assert code(operator.post("/keys/regenerate")) == (503, "storage_unavailable")
+
+
+# ---- findings of the phase 3 review
+
+def test_settings_check_size_and_sign_in_before_reading_the_body(operator):
+    big = {"content-type": "application/json"}
+    assert operator.put("/settings", content=b"a" * 300_000, headers=big).status_code == 413
+    operator.headers.pop("Authorization")
+    assert operator.put("/settings", content=b"{", headers=big).status_code == 401
+
+
+def test_names_of_unknown_fields_are_not_echoed(operator):
+    r = operator.put("/settings", json=GOOD | {"MY-SECRET": 1})
+    assert r.status_code == 422 and "MY-SECRET" not in r.text
+
+
+def test_bad_keys_sent_at_the_same_time_are_all_counted(client):
+    from concurrent.futures import ThreadPoolExecutor
+    looked_up = []
+    slow = client.app.state.store.org_for_key
+    client.app.state.store.org_for_key = lambda h: looked_up.append(h) or time.sleep(0.05) or slow(h)
+    with ThreadPoolExecutor(40) as pool:
+        codes = list(pool.map(lambda _: client.post("/scan", json={"message": "a"}, headers={"X-API-Key": "bad"}).status_code, range(60)))
+    assert codes.count(401) == 20 and codes.count(429) == 40 and len(looked_up) == 20
+
+
+def test_good_keys_do_not_use_up_the_failure_limit(client):
+    for _ in range(30):
+        assert client.post("/scan", json={"message": "a"}, headers=H).status_code == 200
+    assert client.post("/scan", json={"message": "a"}, headers={"X-API-Key": "bad"}).status_code == 401
+
+
+def test_a_busy_sign_in_service_is_not_the_users_fault(operator):
+    operator.app.state.http.status = 429
+    for _ in range(25):
+        assert code(operator.get("/settings")) == (503, "sign_in_unavailable")
+    assert operator.post("/scan", json={"message": "a"}, headers=H).status_code == 200
+
+
+def test_health_says_not_ready_when_scoring_is_stuck(client, scorer):
+    stop = threading.Event()
+    scorer.abandoned = [threading.Thread(target=stop.wait, daemon=True) for _ in range(scoring.MAX_ABANDONED)]
+    [t.start() for t in scorer.abandoned]
+    assert client.get("/health").status_code == 503
+    stop.set()
+    [t.join() for t in scorer.abandoned]
+    assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize("branch", ["text", "url"])
+def test_a_score_that_is_not_a_number_gives_no_verdict(client, scorer, branch):
+    broken = {"score": float("nan"), "reasons": [], "low_confidence": False}
+    setattr(getattr(scorer, branch), "score", lambda *_: broken)
+    r = client.post("/scan", json={"message": "a http://a.test"}, headers=H)
+    assert code(r) == (503, "analysis_unavailable")
+
+
+def test_a_stalled_database_does_not_hold_the_request(client, monkeypatch):
+    monkeypatch.setattr(module, "DATABASE_SECONDS", 0.3)
+    client.app.state.store.org_for_key = lambda h: time.sleep(3)
+    start = time.perf_counter()
+    assert code(client.post("/scan", json={"message": "a"}, headers=H)) == (503, "storage_unavailable")
+    assert time.perf_counter() - start < 2

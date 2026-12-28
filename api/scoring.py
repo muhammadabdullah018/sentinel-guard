@@ -1,5 +1,6 @@
 """Load verified models, score a message in two parallel branches and decide the verdict."""
 import hashlib
+import math
 import sys
 import threading
 import time
@@ -64,10 +65,14 @@ class Scorer:
         thread.start()
         return future, thread
 
+    def stuck(self):
+        """Too many threads never came back, so no more work is taken on."""
+        self.abandoned = [t for t in self.abandoned if t.is_alive()]
+        return len(self.abandoned) >= MAX_ABANDONED
+
     def score(self, message, urls):
         """Both branches at the same time, 5 seconds each (FR-29, FR-52)."""
-        self.abandoned = [t for t in self.abandoned if t.is_alive()]
-        if len(self.abandoned) >= MAX_ABANDONED:
+        if self.stuck():
             raise AnalysisUnavailable("too many stuck branches")
         checked, truncated = collect_urls(message, urls)
         jobs = {"text": self._start(self._text_branch, message), "url": self._start(self.url.score, checked)}
@@ -85,6 +90,8 @@ class Scorer:
         if problem:
             raise AnalysisUnavailable(problem)
         (nlp, language), url = results["text"], results["url"]
+        if not all(math.isfinite(s) for s in (nlp["score"], url["score"]) if s is not None) or nlp["score"] is None:
+            raise AnalysisUnavailable("a score is not a number")
         return {"nlp_score": nlp["score"], "url_score": url["score"], "urls": checked, "urls_truncated": truncated,
                 "low_confidence": bool(nlp["low_confidence"] or language["low_confidence"]),
                 "language": language["language"], "language_confidence": language["confidence"],

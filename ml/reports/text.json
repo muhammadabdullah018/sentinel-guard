@@ -4,10 +4,10 @@
   "word_ngrams": 2,
   "char_features": 100000
  },
- "val_pr_auc": 0.9759,
+ "val_pr_auc": 0.9698,
  "by_language": {
   "ar": 0.94,
-  "en": 0.987,
+  "en": 0.9815,
   "roman_ur": 0.9304,
   "ur": 0.9286
  },
@@ -176,5 +176,7 @@
   "ü",
   "<NUM> minute",
   "haan"
- ]
+ ],
+ "window": 128,
+ "val_pr_auc_without_window": 0.9759
 }

@@ -50,7 +50,7 @@ create table public.scan_events (
   source_ip_hash text not null,
   check (verdict <> 'Safe' or not (low_confidence or urls_truncated))
 );
-create index scan_events_newest on public.scan_events (org_id, created_at desc, event_id);
+create index scan_events_newest on public.scan_events (org_id, created_at desc, event_id desc);
 create index scan_events_verdict on public.scan_events (org_id, verdict);
 -- 'simple' keeps words as they are, so search also works for Urdu and Arabic.
 create index scan_events_words on public.scan_events

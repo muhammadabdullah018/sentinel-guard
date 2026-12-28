@@ -1,6 +1,7 @@
 """All database access. Every query runs as sentinel_api with row-level security (SPEC section 6)."""
 import csv
 import io
+import json
 from contextlib import contextmanager
 
 import psycopg
@@ -8,6 +9,9 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
+FIELDS = ["event_id", "org_id", "created_at", "payload_hash", "payload_text", "nlp_score", "url_score", "composite_score", "verdict",
+          "low_confidence", "urls_truncated", "language", "language_confidence", "indicators", "nlp_model_version",
+          "url_model_version", "source_ip_hash"]
 EVENT_COLUMNS = ("event_id, created_at, payload_text, payload_hash, nlp_score::float8, url_score::float8, "
                  "composite_score::float8, verdict, low_confidence, urls_truncated, language, "
                  "language_confidence::float8, indicators, nlp_model_version, url_model_version")
@@ -22,8 +26,9 @@ class Store:
     def __init__(self, url):
         # prepare_threshold=None: the Supabase pooler does not keep prepared statements.
         self.pool = ConnectionPool(url, min_size=1, max_size=5, timeout=4, open=False,
+                                   check=ConnectionPool.check_connection,  # replaces connections the network dropped
                                    kwargs={"row_factory": dict_row, "prepare_threshold": None, "connect_timeout": 4,
-                                           "options": "-c statement_timeout=5000"})
+                                           "keepalives": 1, "keepalives_idle": 10, "keepalives_interval": 3, "keepalives_count": 3})
 
     def open(self):
         self.pool.open(wait=False)
@@ -35,8 +40,9 @@ class Store:
     def _transaction(self, org=None):
         try:
             with self.pool.connection() as connection:
-                if org:
-                    connection.execute("select set_config('app.org_id', %s, true)", (str(org),))
+                # Set per transaction, because a pooler may ignore settings given when connecting.
+                connection.execute("select set_config('statement_timeout', '5000', true), set_config('timezone', 'GMT', true), "
+                                   "set_config('app.org_id', %s, true)", (str(org or ""),))
                 yield connection
         except (psycopg.Error, PoolTimeout) as error:
             raise StorageError(type(error).__name__) from error
@@ -93,18 +99,24 @@ class Store:
         with self._transaction(org) as c:
             total = c.execute(f"select count(*) as n from public.scan_events where {where}", values).fetchone()["n"]
             rows = c.execute(f"select {EVENT_COLUMNS} from public.scan_events where {where} "
-                             "order by created_at desc, event_id limit %(limit)s offset %(offset)s",
+                             "order by created_at desc, event_id desc limit %(limit)s offset %(offset)s",
                              values | {"limit": limit, "offset": offset}).fetchall()
         return rows, total
 
     def export_rows(self, org, q=None, verdict=None, start=None, end=None):
-        """Every matching event, read 500 at a time with a server-side cursor."""
+        """Every matching event, 500 at a time. No connection is held between batches, so a slow
+        download cannot use up the pool."""
         where, values = self._filters(q, verdict, start, end)
-        with self._transaction(org) as c, c.cursor(name="export") as cursor:
-            cursor.itersize = 500
-            cursor.execute(f"select {EVENT_COLUMNS} from public.scan_events where {where} "
-                           "order by created_at desc, event_id", values)
-            yield from cursor
+        after = "true"
+        while True:
+            with self._transaction(org) as c:
+                rows = c.execute(f"select {', '.join(FIELDS)} from public.scan_events where {where} and {after} "
+                                 "order by created_at desc, event_id desc limit 500", values).fetchall()
+            yield from rows
+            if len(rows) < 500:
+                return
+            after = "(created_at, event_id) < (%(last_time)s, %(last_id)s)"
+            values |= {"last_time": rows[-1]["created_at"], "last_id": rows[-1]["event_id"]}
 
     def active_key(self, org):
         with self._transaction(org) as c:
@@ -113,6 +125,8 @@ class Store:
     def replace_key(self, org, key_hash, key_encrypted):
         """Revoke and create in one transaction, so there is never a moment with two keys or none."""
         with self._transaction(org) as c:
+            # Two replacements at the same time wait for each other here.
+            c.execute("select 1 from public.detection_settings for update")
             c.execute("update public.api_keys set status = 'revoked', revoked_at = now() where status = 'active'")
             c.execute("insert into public.api_keys (org_id, key_hash, key_encrypted) values (%s, %s, %s)",
                       (org, key_hash, key_encrypted))
@@ -146,26 +160,27 @@ class Store:
                       (event_id, org, is_malicious, source))
 
 
-CSV_COLUMNS = ["event_id", "created_at", "verdict", "composite_score", "nlp_score", "url_score", "language",
-               "low_confidence", "urls_truncated", "nlp_model_version", "url_model_version", "payload_hash", "payload_text"]
+FORMULA_STARTS = tuple("=+-@\t\r\n\uff1d\uff0b\uff0d\uff20")  # the last four are the full-width forms
 
 
 def safe_cell(value):
     """Spreadsheets run cells that start with these characters as formulas (FR-16)."""
-    text = "" if value is None else value.isoformat() if hasattr(value, "isoformat") else str(value)
-    return "'" + text if text.lstrip(" ")[:1] in ("=", "+", "-", "@", "\t", "\r", "\n") else text
+    if value is None:
+        return ""
+    text = value.isoformat() if hasattr(value, "isoformat") else json.dumps(value, ensure_ascii=False) if isinstance(value, dict) else str(value)
+    return "'" + text if text.lstrip(" ").startswith(FORMULA_STARTS) else text
 
 
 def csv_lines(rows):
     """CSV text one row at a time. The first piece starts with the mark that tells Excel it is UTF-8."""
     out = io.StringIO()
-    writer = csv.writer(out)
-    writer.writerow(CSV_COLUMNS)
+    writer = csv.writer(out, quoting=csv.QUOTE_ALL)
+    writer.writerow(FIELDS)
     yield "\ufeff" + out.getvalue()
     for row in rows:
         out.seek(0)
         out.truncate()
-        writer.writerow([safe_cell(row[c]) for c in CSV_COLUMNS])
+        writer.writerow([safe_cell(row.get(c)) for c in FIELDS])
         yield out.getvalue()
 
 

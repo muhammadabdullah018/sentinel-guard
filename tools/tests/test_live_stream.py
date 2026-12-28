@@ -42,3 +42,16 @@ def test_saved_list_is_used_and_named_when_the_feed_fails():
     for broken in (httpx.ConnectError("x"), httpx.Response(403, text="blocked")):
         links, source = l.fetch_feed(client=Net(broken))
         assert len(links) > 100 and "saved" in source and "2026-12-28" in source
+
+
+def test_only_the_official_copy_is_followed():
+    copy = "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt"
+
+    class Redirect(Net):
+        def get(self, url, **_):
+            self.asked.append(url)
+            return httpx.Response(200, text="http://a.test") if url == copy else self.answer
+
+    good, bad = Redirect(httpx.Response(302, headers={"location": copy})), Redirect(httpx.Response(302, headers={"location": "https://evil.test/feed"}))
+    assert l.fetch_feed(client=good)[0] == ["http://a.test"] and good.asked == [l.FEED, copy]
+    assert "saved" in l.fetch_feed(client=bad)[1] and bad.asked == [l.FEED]

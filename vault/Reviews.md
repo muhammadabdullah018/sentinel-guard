@@ -28,3 +28,40 @@ No critical findings, 2 high, 10 medium, 8 low. All 20 were fixed or, where note
 | 13 to 20 | Low | Arabic punctuation on links, HTML edge cases, placeholders, uncounted rows, `.env` variants, encoded hosts | Fixed. Links found inside a message that are not valid will be handled in the API |
 
 **Second look at the fixes:** both high findings confirmed fixed. It found a gap in the accent fix (a character that splits into two accents) and two odd link forms. All fixed, with tests.
+
+## Phase 2 and the evaluation scripts, 2026-12-28
+
+No critical findings, 1 high, 9 medium, 11 low. Done before any test set was opened.
+
+| Severity | Finding | What we did |
+|---|---|---|
+| High | A crash after the test was unlocked would have used up the one try | Everything is loaded and checked first. A rehearsal runs the same steps on validation rows |
+| Medium | Scores were rounded in one script and not in another | One rounding rule, in one place |
+| Medium | An old evaluation could be released with new models | A fingerprint of models and settings must match |
+| Medium | Saved progress could come from older data | Older files are refused |
+| Medium | "Suspicious or worse" ignored low confidence | The same rules as the app are used |
+| Medium | Percent-encoding trick also added a path; look-alike site names were missing | Fixed and added |
+| Medium | "Recall by source" was not recall for safe sources | Split into recall and false alarms |
+| Medium | No release gate | Accuracy, false alarms, recall and robustness are checked. Approval by the second member is marked pending |
+| Medium | One number had no source | Reworded |
+| Low | Intervals too narrow, release details, weak tests | Fixed. Intervals now draw whole groups |
+
+The rehearsal then found the padding weakness, which led to scoring in windows.
+
+## Phases 3 and 4, 2026-12-28
+
+No critical findings, 2 high, 5 medium, 9 low. All 16 fixed, each with a test where it can be tested.
+
+| Severity | Finding | What we did |
+|---|---|---|
+| High | A very long foreign site name froze the service | Names over 253 characters are not converted |
+| High | `PUT /settings` read any body before checking the sign-in | Size, type and sign-in are checked in order |
+| Medium | Many bad keys sent at once slipped past the limit | Each attempt is counted before the check |
+| Medium | CSV missed full-width formula signs, quotes and columns | Follows FR-16 now |
+| Medium | Slow downloads could use up all database connections | Read in batches, no connection held between them |
+| Medium | `setup_db.py` could save a password the database never accepted | `.env` is written after the database has accepted everything |
+| Medium | A stalled database could hold requests | 10 second limit and keep-alive checks |
+| Low | Sign-in service errors, echoed field names, forwarded addresses, time zone, stuck scoring still "ready", password in server logs, not-a-number scores | Fixed |
+
+> [!note] A second session
+> Another Claude session was open in this folder and made some of these fixes at the same time: counting failed sign-ins, streaming the export, a body limit in the dashboard server, and counting only Malicious in the live test. They were read and kept.

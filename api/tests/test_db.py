@@ -141,7 +141,7 @@ def test_unreachable_database_is_a_storage_error():
     s.close()
 
 
-@pytest.mark.parametrize("value", ["=1+1", "+1", "-1", "@x", "\t=1", "  =1+1"])
+@pytest.mark.parametrize("value", ["=1+1", "+1", "-1", "@x", "\t=1", "  =1+1", "\uff1d1", "\uff0b1", "\uff0d1", "\uff20x"])
 def test_formula_cells_stay_text(value):
     assert safe_cell(value) == "'" + value
     assert safe_cell("hello") == "hello"
@@ -150,8 +150,8 @@ def test_formula_cells_stay_text(value):
 def test_csv_quotes_line_breaks(store):
     store.add_event(ORG_A, event(payload_text='=cmd|"x"\nsecond, line'))
     import csv, io
-    rows = list(csv.reader(io.StringIO(to_csv(store.events(ORG_A, 0, 5)[0]).lstrip("\ufeff"))))
-    assert rows[1][-1] == '\'=cmd|"x"\nsecond, line'
+    rows = list(csv.reader(io.StringIO(to_csv(store.export_rows(ORG_A)).lstrip("\ufeff"))))
+    assert dict(zip(rows[0], rows[1]))["payload_text"] == '\'=cmd|"x"\nsecond, line'
 
 
 def test_export_reads_every_matching_row_in_batches(store):
@@ -173,3 +173,41 @@ def test_live_accuracy_counts_only_malicious_verdicts(store):
         store.add_event(ORG_A, e)
         store.add_truth(ORG_A, e["event_id"], bad, "openphish" if bad else "stream")
     assert store.usage(ORG_A)["stream"] == {"malicious": 1, "caught": 0, "safe": 1, "false_alarms": 0}
+
+
+def test_csv_has_one_column_per_saved_field_and_quotes_everything(store, database):
+    with psycopg.connect(database["admin"]) as c:
+        saved = {r[0] for r in c.execute("select column_name from information_schema.columns where table_schema = 'public' "
+                                         "and table_name = 'scan_events'")}
+    store.add_event(ORG_A, event())
+    lines = to_csv(store.export_rows(ORG_A)).lstrip("\ufeff").splitlines()
+    assert {h.strip('"') for h in lines[0].split(",")} == saved
+    assert all(cell.startswith('"') and cell.endswith('"') for cell in lines[0].split(","))
+
+
+def test_an_unfinished_export_holds_no_connection(store):
+    for i in range(3):
+        store.add_event(ORG_A, event(payload_text=f"m{i}"))
+    open_exports = [store.export_rows(ORG_A) for _ in range(8)]  # more than the pool has
+    [next(e) for e in open_exports]
+    assert store.org_for_key("hash-A") == ORG_A
+
+
+def test_two_key_replacements_at_once_leave_one_active_key(store, database):
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda i: store.replace_key(ORG_B, f"hash-race-{uuid.uuid4()}", "enc"), range(8)))
+    with psycopg.connect(database["admin"]) as c:
+        assert c.execute("select count(*) from api_keys where org_id = %s and status = 'active'", (ORG_B,)).fetchone()[0] == 1
+
+
+def test_times_come_back_in_utc(store, database):
+    with psycopg.connect(database["admin"], autocommit=True) as c:
+        c.execute("alter role sentinel_api set timezone = '<+05>-5'")
+    fresh = type(store)(database["api"])
+    fresh.open()
+    fresh.add_event(ORG_A, event())
+    assert fresh.events(ORG_A, 0, 1)[0][0]["created_at"].utcoffset().total_seconds() == 0
+    fresh.close()
+    with psycopg.connect(database["admin"], autocommit=True) as c:
+        c.execute("alter role sentinel_api reset timezone")

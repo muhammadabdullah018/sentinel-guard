@@ -77,3 +77,5 @@
 {"time": "2026-12-28T07:37:33Z", "seed": 231154, "model": "langid", "params": {"C": 1}, "val_macro_f1": 0.9896}
 {"time": "2026-12-28T07:38:01Z", "seed": 231154, "model": "langid", "params": {"C": 10}, "val_macro_f1": 0.9907}
 {"time": "2026-12-28T07:40:53Z", "seed": 231154, "selected": "tfidf_lr", "candidates": {"tfidf_lr": {"val_pr_auc": 0.9759, "p95_ms": 37.9}, "naive_bayes": {"val_pr_auc": 0.946, "p95_ms": 10.68}, "textcnn": {"val_pr_auc": 0.9682, "p95_ms": 43.53}}, "thresholds": {"malicious": 0.2827, "suspicious": 0.2167, "suspicious_moved_below_malicious": false, "w_nlp": 0.5, "w_url": 0.5}}
+{"time": "2026-12-28T08:03:25Z", "seed": 231154, "model": "textcnn", "params": {"embedding": 128, "filters": 128, "dropout": 0.3, "lr": 0.0005}, "val_pr_auc": 0.9699, "epochs": 12, "stopped_by_time_limit": false, "seconds": 2580, "trials_planned_in_srs": 30, "trials_run": 4}
+{"time": "2026-12-28T08:12:34Z", "seed": 231154, "model": "tfidf_lr", "params": {"C": 10, "word_ngrams": 2, "char_features": 100000, "window": 128}, "val_pr_auc": 0.9698, "by_language": {"ar": 0.94, "en": 0.9815, "roman_ur": 0.9304, "ur": 0.9286}}

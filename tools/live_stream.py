@@ -1,6 +1,6 @@
 """Live sender: posts fresh phishing links and set-aside messages to the API (SPEC section 8).
 
-It downloads the OpenPhish list (the list only, never a site on it), mixes those links with the
+It downloads the OpenPhish list from openphish.com or its GitHub copy (the list only, never a site on it), mixes those links with the
 'stream' messages that were kept out of training and testing, and sends them to /scan at a set
 pace. It stores the true answer in stream_truth, so the dashboard can show a running accuracy.
 
@@ -25,6 +25,8 @@ from s3_clean_split import digest  # noqa: E402
 from urlfeat import canonical, is_valid, split_url  # noqa: E402
 
 FEED = "https://openphish.com/feed.txt"
+# openphish.com sends visitors to its own list on GitHub. No other redirect is followed.
+FEED_COPY = "https://raw.githubusercontent.com/openphish/public_feed/"
 SNAPSHOT = ROOT / "ml" / "data" / "raw" / "openphish_2026-12-28.txt"
 MAX_PER_MINUTE = 20
 # A link needs a message around it. This neutral line adds no phishing words of its own.
@@ -35,6 +37,9 @@ def fetch_feed(offline=False, client=httpx):
     if not offline:
         try:
             answer = client.get(FEED, timeout=15, follow_redirects=False)
+            target = answer.headers.get("location", "")
+            if answer.is_redirect and target.startswith(FEED_COPY):
+                answer = client.get(target, timeout=15, follow_redirects=False)
             if answer.status_code == 200 and "http" in answer.text:
                 return answer.text.split(), "the live OpenPhish list"
         except httpx.HTTPError:

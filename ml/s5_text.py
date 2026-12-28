@@ -1,5 +1,6 @@
 """Train the text baselines and TF-IDF with logistic regression (SPEC 4.3, Table 4.17)."""
 import json
+import sys
 import time
 from itertools import product
 
@@ -16,10 +17,13 @@ from sklearn.naive_bayes import MultinomialNB
 
 from common import prepare
 from evaluation import development, log
+from inference import LinearText
 from s1_manifest import ROOT
 
 WORK = ROOT / "data" / "work"
 WORDS = 50_000
+WINDOW = 128
+REPORT = ROOT / "reports" / "text.json"
 
 
 def cell_weights(d):
@@ -52,6 +56,26 @@ def save(name, vectorizers, coef, intercept, vocabulary, p):
     joblib.dump({"vectorizers": vectorizers, "coef": coef, "intercept": float(intercept), "vocabulary": vocabulary},
                 folder / "text.joblib", compress=3)
     np.save(folder / "val.npy", p)
+
+
+def rescore():
+    """Give the released TF-IDF model its window and store the validation scores it then has.
+
+    128 words was chosen on validation data. Without windows, 2,000 harmless words after a phishing
+    message cut recall from 94% to 48%; with 128 it stays at 82%. The cost is about 0.006 PR-AUC."""
+    file = WORK / "tfidf_lr" / "text.joblib"
+    joblib.dump(joblib.load(file) | {"window": WINDOW}, file, compress=3)
+    d = development(pd.read_parquet(ROOT / "data" / "clean" / "text.parquet"))
+    val = d[d.split == "val"].reset_index(drop=True)
+    p = LinearText(file.parent).probabilities(val.text)
+    np.save(file.parent / "val.npy", p)
+    score = round(float(average_precision_score(val.label, p)), 4)
+    report = json.loads(REPORT.read_text(encoding="utf-8"))
+    report |= {"window": WINDOW, "val_pr_auc": score, "by_language": by_language(val, p),
+               "val_pr_auc_without_window": report.get("val_pr_auc_without_window", report["val_pr_auc"])}
+    REPORT.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    log(model="tfidf_lr", params=report["params"] | {"window": WINDOW}, val_pr_auc=score, by_language=by_language(val, p))
+    print("with windows of", WINDOW, "words:", score, by_language(val, p))
 
 
 def main():
@@ -114,9 +138,10 @@ def main():
               "vocabulary": len(vocabulary), "seconds": round(time.time() - start),
               "strongest_malicious": [str(names[i]) for i in order[::-1][:80]],
               "strongest_legitimate": [str(names[i]) for i in order[:80]]}
-    (ROOT / "reports" / "text.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    REPORT.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    rescore()
     cache.unlink()
 
 
 if __name__ == "__main__":
-    main()
+    rescore() if "--rescore" in sys.argv else main()

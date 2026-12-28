@@ -71,6 +71,11 @@ class SlidingWindow:
         self._recent(key)
         self.events[key].append(self.clock())
 
+    def undo(self, key):
+        """Take back the newest entry. Lets a caller count first and forgive a success afterwards."""
+        if self.events.get(key):
+            self.events[key].pop()
+
 
 def log_event(reason, status, endpoint, ip_hash):
     """One JSON line. Never message text, links or keys."""

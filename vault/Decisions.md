@@ -24,3 +24,10 @@ The big decisions are in `GOAL.md`. This page lists the smaller ones made while 
 | 2026-12-28 | TF-IDF uses the `lbfgs` solver | `liblinear` copies the matrix and ran out of memory |
 | 2026-12-28 | `tools/local_supabase.py`: a local stand-in for sign-in, database and live feed | The Supabase project does not exist yet. It allows real tests now and is a fallback without internet. It is not Supabase and says so |
 | 2026-12-28 | The live numbers come from `/usage`, then grow with each live event | Supabase returns at most 1,000 rows, so counting in the browser would be wrong on a busy day |
+| 2026-12-28 | Long messages are scored in overlapping windows of 128 words, highest window wins, also for TF-IDF | The SRS asks for windows only in fixed-length models. A rehearsal on validation data showed that 2,000 harmless words cut recall from 94% to 48%. With windows it stays at 82%. The cost is 0.006 PR-AUC |
+| 2026-12-28 | `s9` and `s10` can be rehearsed on validation rows | A mistake in the evaluation script can no longer use up the one allowed test |
+| 2026-12-28 | The data was not rebuilt after a stricter copy rule was added | The rule finds 1 of 42,450 training rows. Rebuilding would mean retraining everything |
+| 2026-12-28 | In the live test only "Malicious" counts as caught | A link sent alone is always at least Suspicious, because there are no words to judge |
+| 2026-12-28 | The live sender may follow one redirect, to OpenPhish's own GitHub list | openphish.com sends visitors there |
+| 2026-12-28 | HTML is turned into text only when the training data is built | The app receives pasted text. Pasted HTML code is scored as it is |
+| 2026-12-28 | The skill `review-animations` was not run | It only starts when a person types `/review-animations` |

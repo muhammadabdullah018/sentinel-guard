@@ -47,7 +47,8 @@ _SCHEME = re.compile(r"([a-z][a-z0-9+.-]*)://", re.I)
 
 def _ascii_host(host):
     host = host.lower()
-    if host.isascii():
+    # Converting takes quadratic time, and no real host has more than 253 characters.
+    if host.isascii() or len(host) > 253:
         return host
     try:
         return idna.encode(host, uts46=True, transitional=False).decode()

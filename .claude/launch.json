@@ -16,7 +16,7 @@
       "runtimeExecutable": "cmd",
       "runtimeArgs": [
         "/c",
-        "set SENTINEL_ENV_FILE=.env.local-demo&& set PYTHONUTF8=1&& .venv\\Scripts\\python.exe -m uvicorn api.app:app --port 8000 --log-level warning"
+        "set SENTINEL_ENV_FILE=.env.local-demo&& set PYTHONUTF8=1&& .venv\\Scripts\\python.exe -m uvicorn api.app:app --port 8000 --log-level warning --no-server-header --no-proxy-headers"
       ],
       "port": 8000
     },
@@ -34,7 +34,7 @@
       "runtimeExecutable": "cmd",
       "runtimeArgs": [
         "/c",
-        "set SENTINEL_ENV_FILE=.env.local-demo&& cd web && npm run start"
+        "set SENTINEL_ENV_FILE=.env.local-demo&& set SENTINEL_DIST=.next-local&& cd web && npm run start"
       ],
       "port": 3000
     }
