@@ -8,12 +8,13 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 from joblib import Parallel, delayed
+from joblib.externals.loky import get_reusable_executor
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score
 from sklearn.naive_bayes import MultinomialNB
 
-from common import SEED, prepare
+from common import prepare
 from evaluation import development, log
 from s1_manifest import ROOT
 
@@ -81,7 +82,11 @@ def main():
 
     options = [word_vectorizer(1, sublinear_tf=True, dtype=np.float32), word_vectorizer(2, sublinear_tf=True, dtype=np.float32),
                char_vectorizer(50_000), char_vectorizer(100_000)]
-    w1, w2, c50, c100 = Parallel(2)(delayed(fit)(v, x, xv) for v in options)
+    cache = WORK / "text_features.joblib"  # lets a stopped run continue; removed at the end
+    if not cache.exists():
+        joblib.dump(Parallel(2)(delayed(fit)(v, x, xv) for v in options), cache)
+        get_reusable_executor().shutdown()  # the workers hold several GB
+    w1, w2, c50, c100 = joblib.load(cache)
     print("features ready", round(time.time() - start), "s", flush=True)
     grids = {(n, size): (w, ch) for (n, w), (size, ch) in product([(1, w1), (2, w2)], [(50_000, c50), (100_000, c100)])}
     best = None
@@ -89,11 +94,12 @@ def main():
         a, av = sp.hstack([w[1], ch[1]], format="csr"), sp.hstack([w[2], ch[2]], format="csr")
 
         def one(strength):
-            model = LogisticRegression(C=strength, solver="liblinear", max_iter=1000, random_state=SEED)
+            # lbfgs reads the matrix in place. liblinear copies it for every fit and ran out of memory.
+            model = LogisticRegression(C=strength, solver="lbfgs", max_iter=1000)
             model.fit(a, y, sample_weight=weight)
             return strength, model, model.predict_proba(av)[:, 1]
 
-        for strength, model, p in Parallel(4, prefer="threads")(delayed(one)(s) for s in (0.01, 0.1, 1, 10)):
+        for strength, model, p in Parallel(2, prefer="threads")(delayed(one)(s) for s in (0.01, 0.1, 1, 10)):
             score = average_precision_score(yv, p)
             params = {"C": strength, "word_ngrams": n, "char_features": size}
             log(model="tfidf_lr", params=params, val_pr_auc=round(score, 4), by_language=by_language(val, p))
@@ -109,7 +115,7 @@ def main():
               "strongest_malicious": [str(names[i]) for i in order[::-1][:80]],
               "strongest_legitimate": [str(names[i]) for i in order[:80]]}
     (ROOT / "reports" / "text.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
-    val[["hash"]].to_parquet(WORK / "val_order.parquet")
+    cache.unlink()
 
 
 if __name__ == "__main__":

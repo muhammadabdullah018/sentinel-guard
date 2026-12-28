@@ -38,11 +38,11 @@ Rows per split. 1 is malicious, 0 is legitimate.
 | Common Crawl pages | 0 | 30,935 | 6,758 | 6,725 |
 | Links in legitimate training mail | 0 | 10,216 | 2,033 | 2,124 |
 
-OpenPhish: 229 links from 2026-12-28, kept apart as the newest-attack test. 107 of them use a domain that also appears in training (mostly free website hosts), so we report results with and without those.
+OpenPhish: 229 links from 2026-12-28, kept apart as the newest-attack test. 107 of them use a domain that also appears in training (mostly free website hosts), so results will be reported with and without those.
 
 - **Labels:** in PhiUSIIL, 1 means legitimate. We invert it.
 - **Shortcut found:** every safe PhiUSIIL link starts with `https://www.` and has no path. A model could learn that instead of phishing. We capped those at 50,000, added 44,418 Common Crawl pages with paths, and ignore `www.` when computing features.
-- **Mirror:** UCI's server was too slow, so the PhiUSIIL file comes from a Hugging Face mirror. `ml/check_mirror.py` compares it with the official rows downloaded so far: 161,428 rows, none missing, no label differences. The result is in `ml/reports/mirror_check.json`.
+- **Mirror:** UCI's server was too slow, so the PhiUSIIL file comes from a Hugging Face mirror. `ml/check_mirror.py` compares it with the official file: 235,795 rows, none missing, no label differences. The mirror only lacks repeated links. The result is in `ml/reports/mirror_check.json`.
 - Common Crawl pages are assumed safe. Nobody checked them one by one.
 
 ## Transliterator

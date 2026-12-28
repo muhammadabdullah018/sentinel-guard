@@ -79,7 +79,8 @@ def test_valid_urls(url):
 
 
 @pytest.mark.parametrize("url", ["ht!tp:/bad", "", "hello", "http://", "http:///x", "ftp://x.test/a", "javascript:alert(1)",
-                                 "http://a b.test/", "http://x.test:99999/", "http://exa<mple.com", "http://..."])
+                                 "http://a b.test/", "http://x.test:99999/", "http://exa<mple.com", "http://...",
+                                 "my.site_x://evil", "http://%ff.com/", "http://a%00b.com/"])
 def test_invalid_urls(url):
     assert not u.is_valid(url)
 

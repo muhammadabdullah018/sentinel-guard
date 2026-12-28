@@ -1,0 +1,141 @@
+"""Write the released model files, their hashes and the model cards (FR-76).
+
+Usage: python ml/s11_release.py v1
+"""
+import json
+import shutil
+import sys
+
+from common import SEED
+from evaluation import log
+from inference import read_json
+from s1_manifest import ROOT, read, sha256
+from s8_select import WORK
+
+MODELS = ROOT.parent / "models"
+MAX_BYTES = 200 * 1024 * 1024
+TEXT_FILES = {"tfidf_lr": ["text.joblib"], "naive_bayes": ["text.joblib"], "textcnn": ["textcnn.pt", "textcnn.json"]}
+TEXT_NAMES = {"tfidf_lr": "TF-IDF with logistic regression", "naive_bayes": "Multinomial Naive Bayes", "textcnn": "TextCNN"}
+
+
+def optional(name):
+    path = ROOT / "reports" / name
+    return read_json(path) if path.exists() else None
+
+
+def line(name, m):
+    return (f"| {name} | {m['n']} | {m['accuracy']} | {m['precision']} | {m['recall']} | {m.get('fpr', '-')} | "
+            f"{m.get('pr_auc', '-')} | {m['ece']} |")
+
+
+TABLE = "| Set | Rows | Accuracy | Precision | Recall | False-positive rate | PR-AUC | Calibration error |\n|---|---|---|---|---|---|---|---|"
+
+
+def cards(version, selection, evaluation, robustness):
+    done = evaluation is not None
+    pending = "Not evaluated on the test sets yet. This is a development version."
+    text_metrics = "\n".join([TABLE] + [line(k, m) for k, m in evaluation["text"]["models"].items()]) if done else pending
+    by_language = "\n".join([TABLE] + [line(k, m) for k, m in evaluation["by_language"].items()]) if done else pending
+    url_metrics = "\n".join([TABLE] + [line(k, m) for k, m in evaluation["url"]["models"].items()]) if done else pending
+    tricks = "\n".join(["| Trick | Recall on messages | Drop |", "|---|---|---|"] + [
+        f"| {r['name']} | {r['messages']['malicious']} | {r['messages_drop']} |" for r in robustness["tricks"].values()]) if robustness else pending
+    yield "text", f"""# Text model text-{version}
+
+**Model:** {TEXT_NAMES[selection['text']['kind']]}, trained by the team from default or random values (seed {SEED}).
+
+**Use:** gives the probability that a message is phishing, in English, Urdu, Roman Urdu or Arabic. It supports a person's decision. It is not a security boundary.
+
+**Data:** English mail (Nazario, Nigerian fraud, Enron, SpamAssassin, Ling, CEAS 2008) and SMS in four languages. Urdu and Arabic are machine translations. Roman Urdu is converted from that Urdu.
+
+## Test results
+
+{text_metrics}
+
+## Complete verdict by language
+
+{by_language}
+
+## Evasion tricks
+
+{tricks}
+
+## Known limits
+
+- SMS spam stands in for phishing, because no phishing SMS set exists in these languages.
+- Translated text is cleaner than real messages, so real accuracy may be lower.
+- The mail is mostly from 1998 to 2008.
+- Attachments, pictures, sender details and the page behind a link are not seen.
+"""
+    yield "url", f"""# URL model url-{version}
+
+**Model:** XGBoost on {len(selection['url']['features'])} features of the link's characters, trained by the team (seed {SEED}). The link is never opened.
+
+**Data:** PhiUSIIL, Common Crawl page addresses, and links from legitimate training mail. OpenPhish of 2026-12-28 is used only for testing.
+
+## Test results
+
+{url_metrics}
+
+## Known limits
+
+- Common Crawl pages are assumed safe. They were not checked one by one.
+- A phishing page on a well-known website looks safe, because only the address is read.
+- The target of a shortened link is unknown, because links are never opened.
+"""
+    yield "language", f"""# Language detector language-{version}
+
+**Model:** character 1 to 4-letter TF-IDF with logistic regression, trained by the team (seed {SEED}).
+
+**Classes:** English, Urdu, Roman Urdu, Arabic, other.
+
+## Test results
+
+{json.dumps(evaluation['language_detector'], indent=1) if done else pending}
+
+## Known limits
+
+- "Other" was learned from 17 languages. A language outside those may be misread.
+- Very short messages and messages that mix languages are harder.
+"""
+
+
+def main(version):
+    selection = read_json(WORK / "selection.json")
+    evaluation, robustness = optional(f"evaluation_{version}.json"), optional(f"robustness_{version}.json")
+    if evaluation and evaluation["threshold"] != selection["thresholds"]["malicious"]:
+        raise SystemExit("The selection changed after the evaluation. Evaluate a new version first.")
+    MODELS.mkdir(exist_ok=True)
+    kind = selection["text"]["kind"]
+    sources = [WORK / kind / f for f in TEXT_FILES[kind]] + [WORK / "xgboost" / "url.json", WORK / "langid.joblib"]
+    for old in MODELS.glob("*"):
+        if old.suffix in {".joblib", ".json", ".pt", ".md"}:
+            old.unlink()
+    for source in sources:
+        shutil.copyfile(source, MODELS / source.name)
+    for name, card in cards(version, selection, evaluation, robustness):
+        (MODELS / f"card_{name}.md").write_text(card, encoding="utf-8", newline="\n")
+    reports = {n: optional(f"{n}.json") for n in ("text", "url", "langid", "selection", "data", "translit")}
+    lab = {"version": version, "evaluation": evaluation, "robustness": robustness, "reports": reports,
+           "datasets": [{k: v for k, v in s.items() if k != "files"} for s in read()["sources"].values()]}
+    (MODELS / "report.json").write_text(json.dumps(lab, ensure_ascii=False), encoding="utf-8")
+    files = {p.name: {"sha256": sha256(p), "bytes": p.stat().st_size} for p in sorted(MODELS.glob("*")) if p.name != "manifest.json" and p.suffix != ".gitkeep"}
+    if sum(f["bytes"] for f in files.values()) > MAX_BYTES:
+        raise SystemExit("release is over 200 MB")
+    manifest = {
+        "version": version, "text_model_version": f"text-{version}", "url_model_version": f"url-{version}",
+        "language_model_version": f"language-{version}", "seed": SEED, "initialisation": "random or default values; nothing pretrained",
+        "datasets": list(read()["sources"]), "hyperparameters": {"text": (reports["text"] or {}).get("params"), "url": reports["url"]["params"]},
+        "text": selection["text"], "url": selection["url"], "langid": selection["langid"], "thresholds": selection["thresholds"],
+        "metrics": {k: evaluation["composite"][k] for k in ("accuracy", "precision", "recall", "fpr", "f1", "pr_auc", "ece")} if evaluation else None,
+        "files": files,
+    }
+    if kind == "textcnn":
+        cnn = read_json(WORK / "textcnn" / "textcnn.json")
+        manifest["hyperparameters"]["text"] = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "epoch")}
+    (MODELS / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
+    log(released=version, files={k: v["sha256"][:12] for k, v in files.items()})
+    print(version, "released:", ", ".join(f"{k} ({v['bytes'] / 1e6:.1f} MB)" for k, v in files.items()))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

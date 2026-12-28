@@ -1,5 +1,28 @@
-{"time": "2026-12-28T06:09:22Z", "seed": 231154, "model": "majority", "params": {}, "val_pr_auc": 0.1121}
-{"time": "2026-12-28T06:09:38Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.01}, "val_pr_auc": 0.9451, "by_language": {"ar": 0.8439, "en": 0.9686, "roman_ur": 0.8239, "ur": 0.8534}}
-{"time": "2026-12-28T06:09:39Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.1}, "val_pr_auc": 0.9501, "by_language": {"ar": 0.8698, "en": 0.9714, "roman_ur": 0.8354, "ur": 0.8662}}
-{"time": "2026-12-28T06:09:39Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.5}, "val_pr_auc": 0.951, "by_language": {"ar": 0.8915, "en": 0.9711, "roman_ur": 0.8407, "ur": 0.8701}}
-{"time": "2026-12-28T06:09:39Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 1.0}, "val_pr_auc": 0.9488, "by_language": {"ar": 0.8984, "en": 0.9682, "roman_ur": 0.8429, "ur": 0.871}}
+{"time": "2026-12-28T06:10:53Z", "seed": 231154, "model": "langid", "params": {"C": 1}, "val_macro_f1": 0.9892}
+{"time": "2026-12-28T06:11:16Z", "seed": 231154, "model": "langid", "params": {"C": 10}, "val_macro_f1": 0.9902}
+{"time": "2026-12-28T06:12:54Z", "seed": 231154, "model": "url_majority", "params": {}, "val_pr_auc": 0.4786}
+{"time": "2026-12-28T06:12:56Z", "seed": 231154, "model": "url_one_feature", "params": {"feature": "length"}, "val_pr_auc": 0.5218}
+{"time": "2026-12-28T06:12:57Z", "seed": 231154, "model": "url_one_feature", "params": {"feature": "https"}, "val_pr_auc": 0.708}
+{"time": "2026-12-28T06:12:58Z", "seed": 231154, "model": "url_one_feature", "params": {"feature": "path_length"}, "val_pr_auc": 0.5589}
+{"time": "2026-12-28T06:12:59Z", "seed": 231154, "model": "url_one_feature", "params": {"feature": "subdomains"}, "val_pr_auc": 0.5691}
+{"time": "2026-12-28T06:13:02Z", "seed": 231154, "model": "url_lr", "params": {"C": 0.01}, "val_pr_auc": 0.8539}
+{"time": "2026-12-28T06:13:02Z", "seed": 231154, "model": "url_lr", "params": {"C": 0.1}, "val_pr_auc": 0.8544}
+{"time": "2026-12-28T06:13:03Z", "seed": 231154, "model": "url_lr", "params": {"C": 1}, "val_pr_auc": 0.8545}
+{"time": "2026-12-28T06:13:04Z", "seed": 231154, "model": "url_lr", "params": {"C": 10}, "val_pr_auc": 0.8545}
+{"time": "2026-12-28T06:13:58Z", "seed": 231154, "model": "url_xgb_ablation", "params": {"without": "host dots and hyphens"}, "val_pr_auc": 0.9548}
+{"time": "2026-12-28T06:14:20Z", "seed": 231154, "model": "url_xgb_ablation", "params": {"without": "digit ratio"}, "val_pr_auc": 0.9528}
+{"time": "2026-12-28T06:14:47Z", "seed": 231154, "model": "url_xgb_ablation", "params": {"without": "path and query"}, "val_pr_auc": 0.9481}
+{"time": "2026-12-28T06:15:48Z", "seed": 231154, "model": "url_xgb_ablation", "params": {"without": "@ before host"}, "val_pr_auc": 0.9561}
+{"time": "2026-12-28T06:16:25Z", "seed": 231154, "model": "url_xgb_ablation", "params": {"without": "punycode"}, "val_pr_auc": 0.9564}
+{"time": "2026-12-28T06:19:02Z", "seed": 231154, "model": "url_xgb_ablation", "params": {"without": "port"}, "val_pr_auc": 0.9567}
+{"time": "2026-12-28T06:19:42Z", "seed": 231154, "model": "url_xgb_ablation", "params": {"without": "keywords"}, "val_pr_auc": 0.9558}
+{"time": "2026-12-28T06:20:14Z", "seed": 231154, "model": "url_xgb_ablation", "params": {"without": "shortener"}, "val_pr_auc": 0.9553}
+{"time": "2026-12-28T06:20:44Z", "seed": 231154, "model": "xgboost", "params": {"max_depth": 8, "learning_rate": 0.1, "subsample": 0.9, "colsample_bytree": 0.7, "min_child_weight": 1, "trees": 339}, "val_pr_auc": 0.9569}
+{"time": "2026-12-28T06:21:16Z", "seed": 231154, "model": "majority", "params": {}, "val_pr_auc": 0.1121}
+{"time": "2026-12-28T06:21:39Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.01}, "val_pr_auc": 0.9451, "by_language": {"ar": 0.8439, "en": 0.9686, "roman_ur": 0.8239, "ur": 0.8534}}
+{"time": "2026-12-28T06:21:39Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.1}, "val_pr_auc": 0.9501, "by_language": {"ar": 0.8698, "en": 0.9714, "roman_ur": 0.8354, "ur": 0.8662}}
+{"time": "2026-12-28T06:21:40Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.5}, "val_pr_auc": 0.951, "by_language": {"ar": 0.8915, "en": 0.9711, "roman_ur": 0.8407, "ur": 0.8701}}
+{"time": "2026-12-28T06:21:40Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 1.0}, "val_pr_auc": 0.9488, "by_language": {"ar": 0.8984, "en": 0.9682, "roman_ur": 0.8429, "ur": 0.871}}
+{"time": "2026-12-28T06:22:02Z", "seed": 231154, "model": "xgboost", "params": {"max_depth": 6, "learning_rate": 0.1, "subsample": 0.7, "colsample_bytree": 0.7, "min_child_weight": 5, "trees": 451}, "val_pr_auc": 0.9552}
+{"time": "2026-12-28T06:24:03Z", "seed": 231154, "model": "xgboost", "params": {"max_depth": 4, "learning_rate": 0.2, "subsample": 0.9, "colsample_bytree": 0.7, "min_child_weight": 5, "trees": 643}, "val_pr_auc": 0.9551}
+{"time": "2026-12-28T06:25:36Z", "seed": 231154, "model": "xgboost", "params": {"max_depth": 6, "learning_rate": 0.2, "subsample": 1.0, "colsample_bytree": 0.7, "min_child_weight": 1, "trees": 378}, "val_pr_auc": 0.9568}

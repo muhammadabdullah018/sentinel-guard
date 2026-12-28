@@ -93,9 +93,11 @@ def test_letters_only_leaves_no_links_or_numbers():
 
 
 def test_normalise_is_fast_on_long_runs_of_accents():
-    start = time.perf_counter()
-    common.normalise("a" + "\u0301\u0316" * 25_000)
-    assert time.perf_counter() - start < 0.3
+    # U+0F73 counts as a base character but turns into two accents.
+    for unit in ("\u0301\u0316", "\u0f73", "\u0301\u200b\u0316"):
+        start = time.perf_counter()
+        common.normalise("a" + (unit * 50_000)[:50_000])
+        assert time.perf_counter() - start < 0.5, ascii(unit)
 
 
 def test_arabic_question_mark_is_not_part_of_a_link():

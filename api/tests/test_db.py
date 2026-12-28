@@ -1,0 +1,149 @@
+"""Database rules, on a real local PostgreSQL. Supabase Auth and Realtime are not covered here."""
+import uuid
+
+import psycopg
+import pytest
+
+from api.db import StorageError, safe_cell, to_csv
+from api.tests.conftest import ORG_A, ORG_B
+
+
+def event(**changes):
+    return {"event_id": str(uuid.uuid4()), "payload_hash": "h", "payload_text": "hello world", "nlp_score": 0.2,
+            "url_score": None, "composite_score": 0.2, "verdict": "Safe", "low_confidence": False, "urls_truncated": False,
+            "language": "en", "language_confidence": 0.99, "indicators": {"text": ["hello"], "url": []},
+            "nlp_model_version": "text-t", "url_model_version": "url-t", "source_ip_hash": "ip"} | changes
+
+
+def test_key_resolves_to_its_own_organisation_only(store):
+    assert store.org_for_key("hash-A") == ORG_A and store.org_for_key("hash-B") == ORG_B
+    assert store.org_for_key("nothing") is None
+
+
+def test_organisation_a_cannot_read_rows_of_b(store):
+    store.add_event(ORG_A, event())
+    store.add_event(ORG_B, event(payload_text="secret of b"))
+    rows, total = store.events(ORG_A, 0, 25)
+    assert total == 1 and rows[0]["payload_text"] == "hello world"
+
+
+def test_organisation_a_cannot_insert_a_row_for_b(store, database):
+    with psycopg.connect(database["api"]) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        c.execute("select set_config('app.org_id', %s, true)", (ORG_A,))
+        c.execute("insert into scan_events (event_id, org_id, payload_hash, nlp_score, composite_score, verdict, low_confidence, "
+                  "urls_truncated, language, language_confidence, indicators, nlp_model_version, url_model_version, source_ip_hash) "
+                  "values (gen_random_uuid(), %s, 'h', 0, 0, 'Safe', false, false, 'en', 1, '{}', 't', 'u', 'i')", (ORG_B,))
+
+
+def test_without_an_organisation_nothing_is_visible(store, database):
+    store.add_event(ORG_A, event())
+    with psycopg.connect(database["api"]) as c:
+        for table in ("scan_events", "api_keys", "detection_settings", "stream_truth"):
+            assert c.execute(f"select count(*) from {table}").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("statement", ["update scan_events set verdict = 'Safe'", "delete from scan_events",
+                                       "select * from organizations", "update api_keys set key_hash = 'x'"])
+def test_the_api_role_cannot_change_history(store, database, statement):
+    with psycopg.connect(database["api"]) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        c.execute("select set_config('app.org_id', %s, true)", (ORG_A,))
+        c.execute(statement)
+
+
+def as_operator(database, org, statement):
+    with psycopg.connect(database["admin"]) as c:
+        c.execute("set local role authenticated")
+        c.execute("select set_config('request.jwt.claims', %s, true)", (f'{{"app_metadata": {{"org_id": "{org}"}}}}',))
+        return c.execute(statement).fetchall()
+
+
+def test_operator_sees_own_events_and_no_keys(store, database):
+    store.add_event(ORG_A, event())
+    store.add_event(ORG_B, event())
+    assert len(as_operator(database, ORG_A, "select * from scan_events")) == 1
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        as_operator(database, ORG_A, "select * from api_keys")
+
+
+def test_anonymous_role_gets_nothing(database):
+    with psycopg.connect(database["admin"]) as c:
+        c.execute("set local role anon")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            c.execute("select * from scan_events")
+
+
+def test_paging_and_search_work_in_urdu(store):
+    for i in range(30):
+        store.add_event(ORG_A, event(payload_text=f"message number{i}"))
+    store.add_event(ORG_A, event(payload_text="آپ کا اکاؤنٹ بند ہو گیا", verdict="Malicious", composite_score=0.9))
+    rows, total = store.events(ORG_A, 25, 25)
+    assert total == 31 and len(rows) == 6
+    assert store.events(ORG_A, 0, 25, q="اکاؤنٹ")[1] == 1
+    assert store.events(ORG_A, 0, 25, verdict="Malicious")[1] == 1
+    assert store.events(ORG_A, 0, 25, q="' or 1=1 --")[1] == 0
+
+
+def test_replacing_a_key_stops_the_old_one_at_once(store):
+    store.replace_key(ORG_B, "hash-B2", "enc")
+    assert store.org_for_key("hash-B") is None and store.org_for_key("hash-B2") == ORG_B
+    store.replace_key(ORG_B, "hash-B3", "enc")
+    assert store.active_key(ORG_B)["key_encrypted"] == "enc"
+
+
+def test_settings_are_saved_and_bad_ones_refused(store):
+    good = {"malicious_threshold": 0.7, "suspicious_threshold": 0.4, "w_nlp": 0.7, "w_url": 0.3}
+    store.save_settings(ORG_A, good)
+    assert {k: store.settings(ORG_A)[k] for k in good} == good
+    with pytest.raises(StorageError):
+        store.save_settings(ORG_A, good | {"suspicious_threshold": 0.9})
+    assert store.settings(ORG_A)["suspicious_threshold"] == 0.4
+
+
+def test_a_low_confidence_event_can_never_be_stored_as_safe(store):
+    with pytest.raises(StorageError):
+        store.add_event(ORG_A, event(low_confidence=True))
+
+
+def test_usage_counts_today(store):
+    store.add_event(ORG_A, event())
+    usage = store.usage(ORG_A)
+    assert usage["calls_this_month"] == 1 and len(usage["daily"]) == 14 and usage["daily"][-1]["calls"] == 1
+
+
+def test_old_text_is_wiped_and_scores_stay(store, database):
+    store.add_event(ORG_A, event())
+    store.add_event(ORG_A, event(payload_text="new"))
+    with psycopg.connect(database["admin"], autocommit=True) as c:
+        c.execute("update scan_events set created_at = now() - interval '31 days' where payload_text = 'hello world'")
+        assert c.execute("select private.wipe_old_payloads()").fetchone()[0] == 1
+    rows, _ = store.events(ORG_A, 0, 25)
+    assert [r["payload_text"] for r in rows] == ["new", None] and rows[1]["nlp_score"] == 0.2
+
+
+def test_new_events_are_published_for_the_live_feed(database):
+    with psycopg.connect(database["admin"]) as c:
+        tables = {r[0] for r in c.execute("select tablename from pg_publication_tables where pubname = 'supabase_realtime'")}
+    assert tables == {"scan_events", "stream_truth"}
+
+
+def test_unreachable_database_is_a_storage_error():
+    from api.db import Store
+    s = Store("postgresql://nobody@127.0.0.1:1/none")
+    s.pool.timeout = 0.3
+    s.open()
+    with pytest.raises(StorageError):
+        s.org_for_key("x")
+    s.close()
+
+
+@pytest.mark.parametrize("value", ["=1+1", "+1", "-1", "@x", "\t=1", "  =1+1"])
+def test_formula_cells_stay_text(value):
+    assert safe_cell(value) == "'" + value
+    assert safe_cell("hello") == "hello"
+
+
+def test_csv_quotes_line_breaks(store):
+    store.add_event(ORG_A, event(payload_text='=cmd|"x"\nsecond, line'))
+    import csv, io
+    rows = list(csv.reader(io.StringIO(to_csv(store.events(ORG_A, 0, 5)[0]).lstrip("\ufeff"))))
+    assert rows[1][-1] == '\'=cmd|"x"\nsecond, line'

@@ -1,0 +1,439 @@
+"""Sentinel-Guard API (SPEC section 5). Run: uvicorn api.app:app --port 8000"""
+import asyncio
+import hashlib
+import json
+import logging
+import os
+import time
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
+from typing import Annotated, Literal
+
+import httpx
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, Query, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
+from starlette.exceptions import HTTPException
+
+from api import security
+from api.db import SETTINGS, StorageError, Store, to_csv
+from api.scoring import MAX_URLS, ROOT, AnalysisUnavailable, Scorer, composite_score, decide
+
+from common import normalise  # noqa: E402  (ml/ is on the path after api.scoring is imported)
+from evasion import TRICKS, apply  # noqa: E402
+from urlfeat import is_valid  # noqa: E402
+
+MAX_BODY, MAX_MESSAGE, MAX_URL = 256 * 1024, 50_000, 2048
+MAX_EXPORT = 50_000
+
+
+class ApiError(Exception):
+    def __init__(self, status, code, message, reason=None, retry_after=None):
+        self.status, self.code, self.message = status, code, message
+        self.reason, self.retry_after = reason or code, retry_after
+
+
+class Config:
+    def __init__(self, env):
+        self.database = env.get("DATABASE_URL_API", "")
+        self.supabase_url = env.get("SUPABASE_URL", "").rstrip("/")
+        self.supabase_key = env.get("SUPABASE_PUBLISHABLE_KEY", "")
+        self.key_secret = env.get("KEY_ENCRYPTION_SECRET", "")
+        self.ip_secret = env.get("IP_HASH_SECRET", "")
+
+
+def set_up_logging():
+    if not security.security_log.handlers:
+        for handler in (logging.StreamHandler(),
+                        RotatingFileHandler(ROOT / "api" / "security.log", maxBytes=5_000_000, backupCount=3, encoding="utf-8")):
+            handler.setFormatter(logging.Formatter("%(message)s"))
+            security.security_log.addHandler(handler)
+        security.security_log.propagate = False
+
+
+@asynccontextmanager
+async def lifespan(app):
+    set_up_logging()
+    if app.state.config is None:
+        load_dotenv(ROOT / ".env")
+        app.state.config = Config(os.environ)
+    config = app.state.config
+    if app.state.scorer is None:
+        try:
+            app.state.scorer = await run_in_threadpool(Scorer)
+        except Exception as error:  # stay up but not ready, and say why in the log only
+            security.log_event(f"models not loaded: {type(error).__name__}: {error}", 503, "startup", "")
+    if app.state.store is None and config.database and config.ip_secret:
+        app.state.store = Store(config.database)
+        app.state.store.open()
+    app.state.http = httpx.AsyncClient(timeout=5, follow_redirects=False)
+    yield
+    await app.state.http.aclose()
+    if app.state.store:
+        app.state.store.close()
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.state.scorer = app.state.store = app.state.config = None
+app.state.key_limit = security.SlidingWindow(60)
+app.state.failure_limit = security.SlidingWindow(20)
+app.state.operators = {}
+
+
+# ---------------------------------------------------------------- errors and headers
+
+def ip_hash(request):
+    config = request.app.state.config
+    host = request.client.host if request.client else "unknown"
+    return security.hash_ip(host, config.ip_secret) if config and config.ip_secret else "no secret set"
+
+
+def error_response(request, error):
+    if error.status in (401, 413, 415, 422, 429, 503):
+        security.log_event(error.reason, error.status, request.url.path, ip_hash(request))
+    headers = {"Retry-After": str(error.retry_after)} if error.retry_after else {}
+    return JSONResponse({"error_code": error.code, "message": error.message}, error.status, headers)
+
+
+@app.exception_handler(ApiError)
+async def api_error(request, error):
+    return error_response(request, error)
+
+
+@app.exception_handler(StorageError)
+async def storage_error(request, error):
+    return error_response(request, ApiError(503, "storage_unavailable", "The database is not available. Try again shortly.",
+                                            f"storage: {error}"))
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, error):
+    # Name the field only. The submitted value must not come back (FR-61).
+    fields = sorted({".".join(str(p) for p in e["loc"][1:] if isinstance(p, str)) or "body" for e in error.errors()})
+    return error_response(request, ApiError(422, "invalid_parameters", "Check these fields: " + ", ".join(fields)))
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request, error):
+    names = {404: ("not_found", "There is nothing at this address."), 405: ("method_not_allowed", "This method is not supported here.")}
+    code, message = names.get(error.status_code, ("request_failed", "The request could not be completed."))
+    return error_response(request, ApiError(error.status_code, code, message))
+
+
+class Shell:
+    """Outermost layer: security headers on every answer, and a plain 500 if something unexpected breaks."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.inner(scope, receive, send)
+        started = False
+
+        async def send_with_headers(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+                extra = [(b"x-frame-options", b"DENY"), (b"x-content-type-options", b"nosniff"), (b"cache-control", b"no-store")]
+                if scope["scheme"] == "https":
+                    extra.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
+                message = message | {"headers": [*message.get("headers", []), *extra]}
+            await send(message)
+
+        try:
+            await self.inner(scope, receive, send_with_headers)
+        except Exception as error:
+            logging.getLogger("sentinel").error("unexpected %s at %s", type(error).__name__, scope["path"])
+            if not started:
+                body = JSONResponse({"error_code": "internal_error", "message": "Something went wrong on our side."}, 500)
+                await body(scope, receive, send_with_headers)
+
+
+app.add_middleware(Shell)
+
+
+# ---------------------------------------------------------------- shared checks
+
+async def read_body(request):
+    """Stop at 256 KB, by the header or while reading (FR-50)."""
+    too_large = ApiError(413, "body_too_large", "The request is larger than 256 KB.")
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_BODY:
+        raise too_large
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BODY:
+            raise too_large
+    return bytes(body)
+
+
+def require_json(request):
+    kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if kind != "application/json" or request.headers.get("content-encoding", "identity").strip().lower() != "identity":
+        raise ApiError(415, "unsupported_media_type", "Send uncompressed JSON. Files are not accepted.")
+
+
+def parse_json(body):
+    try:
+        data = json.loads(body)
+    except (ValueError, RecursionError):
+        raise ApiError(400, "malformed_json", "The request body is not valid JSON.") from None
+    if not isinstance(data, dict):
+        raise ApiError(422, "invalid_body", "Send a JSON object with a message.")
+    return data
+
+
+def clean_text(text):
+    """Drop what PostgreSQL cannot store: NUL and half of a surrogate pair."""
+    return text.replace("\0", "").encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def check_message(message):
+    if not isinstance(message, str):
+        raise ApiError(422, "invalid_message", "message is required and must be text.")
+    message = clean_text(message)
+    # Some characters expand when normalised, so the limit holds before and after.
+    if not 1 <= len(message) <= MAX_MESSAGE or not 1 <= len(normalise(message)) <= MAX_MESSAGE:
+        raise ApiError(422, "message_length", "message must have 1 to 50,000 visible characters.")
+    return message
+
+
+def check_urls(urls):
+    if urls is None:
+        return []
+    if not isinstance(urls, list) or not all(isinstance(u, str) for u in urls):
+        raise ApiError(422, "invalid_urls", "urls must be a list of text values.")
+    if len(urls) > MAX_URLS:
+        raise ApiError(422, "too_many_urls", f"urls can have at most {MAX_URLS} entries.")
+    urls = [clean_text(u) for u in urls]
+    long = [str(i + 1) for i, u in enumerate(urls) if len(u) > MAX_URL]
+    if long:
+        raise ApiError(422, "url_too_long", f"A URL can have at most 2,048 characters. Check entry {', '.join(long)}.")
+    bad = [str(i + 1) for i, u in enumerate(urls) if not is_valid(u)]
+    if bad:
+        raise ApiError(422, "malformed_url", f"Not a valid URL: entry {', '.join(bad)}.")
+    return urls
+
+
+def need_store(request):
+    if request.app.state.store is None:
+        raise StorageError("not configured")
+    return request.app.state.store
+
+
+def need_scorer(request):
+    if request.app.state.scorer is None:
+        raise ApiError(503, "analysis_unavailable", "The request could not be analysed.", "models not loaded")
+    return request.app.state.scorer
+
+
+async def key_org(request: Request):
+    """Too many bad keys, then the key itself (SPEC 5.1 steps 3 and 4)."""
+    state, caller = request.app.state, ip_hash(request)
+    wait = state.failure_limit.wait(caller)
+    if wait:
+        raise ApiError(429, "too_many_failed_keys", "Too many failed attempts. Wait and try again.", retry_after=wait)
+    key = request.headers.get("x-api-key", "")
+    org = await run_in_threadpool(need_store(request).org_for_key, security.hash_key(key)) if 0 < len(key) <= 200 else None
+    if not org:
+        state.failure_limit.add(caller)
+        raise ApiError(401, "invalid_api_key", "The API key is missing or not valid.")
+    return org
+
+
+async def operator_org(request: Request):
+    """The signed-in operator's organisation. Supabase Auth checks the token."""
+    state = request.app.state
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token or len(token) > 8192 or not state.config.supabase_url:
+        raise ApiError(401, "not_signed_in", "Sign in again.")
+    digest, now = hashlib.sha256(token.encode("utf-8", "replace")).hexdigest(), time.monotonic()
+    state.operators = {k: v for k, v in state.operators.items() if v[1] > now}
+    if digest in state.operators:
+        return state.operators[digest][0]
+    try:
+        answer = await state.http.get(f"{state.config.supabase_url}/auth/v1/user",
+                                      headers={"Authorization": f"Bearer {token}", "apikey": state.config.supabase_key})
+    except (httpx.HTTPError, UnicodeError):
+        raise ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.") from None
+    if answer.status_code >= 500:
+        raise ApiError(503, "sign_in_unavailable", "The sign-in service is not available. Try again shortly.")
+    org = (answer.json().get("app_metadata") or {}).get("org_id") if answer.status_code == 200 else None
+    try:
+        org = str(uuid.UUID(org))
+    except (ValueError, TypeError, AttributeError):
+        raise ApiError(401, "not_signed_in", "Sign in again.") from None
+    state.operators[digest] = (org, now + 30)  # shortcut: a sign-out takes up to 30 s to count here
+    return org
+
+
+KeyOrg = Annotated[str, Depends(key_org)]
+OperatorOrg = Annotated[str, Depends(operator_org)]
+
+
+async def analyse(request, message, urls):
+    try:
+        return await run_in_threadpool(need_scorer(request).score, message, urls)
+    except AnalysisUnavailable as error:
+        raise ApiError(503, "analysis_unavailable", "The request could not be analysed.", str(error)) from None
+
+
+# ---------------------------------------------------------------- endpoints
+
+@app.get("/health")
+async def health(request: Request):
+    scorer = request.app.state.scorer
+    return {"status": "ready", **scorer.versions} if scorer else JSONResponse({"status": "not_ready"}, 503)
+
+
+@app.post("/scan")
+async def scan(request: Request):
+    start = time.perf_counter()
+    body = await read_body(request)
+    require_json(request)
+    org = await key_org(request)
+    limiter = request.app.state.key_limit
+    if wait := limiter.wait(org):  # one active key per organisation, so this is per key
+        raise ApiError(429, "rate_limited", "This key has reached 60 scans a minute.", retry_after=wait)
+    limiter.add(org)
+    data = parse_json(body)
+    message, urls = check_message(data.get("message")), check_urls(data.get("urls"))
+    store = need_store(request)
+    result = await analyse(request, message, urls)
+    limits = await run_in_threadpool(store.settings, org)
+    composite = composite_score(result["nlp_score"], result["url_score"], limits["w_nlp"], limits["w_url"])
+    verdict = decide(composite, limits["malicious_threshold"], limits["suspicious_threshold"],
+                     result["low_confidence"], result["urls_truncated"])
+    shown = {k: result[k] for k in ("nlp_score", "url_score", "low_confidence", "urls_truncated", "language",
+                                    "language_confidence", "indicators")}
+    event = {"event_id": str(uuid.uuid4()), "verdict": verdict, "composite_score": composite, **shown,
+             **request.app.state.scorer.versions}
+    stored = event | {
+        "created_at": datetime.now(timezone.utc), "source_ip_hash": ip_hash(request),
+        "payload_hash": hashlib.sha256("\n".join([normalise(message), *urls]).encode()).hexdigest(),
+        "payload_text": message + ("\n\nLinks submitted:\n" + "\n".join(urls) if urls else "")}
+    # Stored before it is returned: a verdict that is not in the log is never given (TBD-09).
+    await run_in_threadpool(store.add_event, org, stored)
+    return event | {"processing_time_ms": round((time.perf_counter() - start) * 1000)}
+
+
+Verdict = Literal["Safe", "Suspicious", "Malicious"]
+
+
+@app.get("/events")
+async def events(request: Request, response: Response, org: KeyOrg, offset: Annotated[int, Query(ge=0, le=10_000_000)] = 0,
+                 limit: Annotated[int, Query(ge=1, le=100)] = 25, q: Annotated[str | None, Query(max_length=200)] = None,
+                 verdict: Verdict | None = None, start: Annotated[datetime | None, Query(alias="from")] = None,
+                 end: Annotated[datetime | None, Query(alias="to")] = None):
+    rows, total = await run_in_threadpool(need_store(request).events, org, offset, limit, clean_text(q) if q else None,
+                                          verdict, start, end)
+    response.headers["X-Total-Count"] = str(total)
+    return rows
+
+
+@app.get("/events/export")
+async def export(request: Request, org: KeyOrg, q: Annotated[str | None, Query(max_length=200)] = None,
+                 verdict: Verdict | None = None, start: Annotated[datetime | None, Query(alias="from")] = None,
+                 end: Annotated[datetime | None, Query(alias="to")] = None):
+    rows, total = await run_in_threadpool(need_store(request).events, org, 0, MAX_EXPORT, clean_text(q) if q else None,
+                                          verdict, start, end)
+    if total > MAX_EXPORT:
+        raise ApiError(422, "export_too_large", "More than 50,000 events match. Choose a shorter period.")
+    return Response(to_csv(rows), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="sentinel-guard-events.csv"', "X-Total-Count": str(total)})
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    malicious_threshold: float = Field(ge=0, le=1)
+    suspicious_threshold: float = Field(ge=0, le=1)
+    w_nlp: float = Field(ge=0, le=1)
+    w_url: float = Field(ge=0, le=1)
+
+
+@app.get("/settings")
+async def get_settings(request: Request, org: OperatorOrg):
+    values = await run_in_threadpool(need_store(request).settings, org)
+    scorer = request.app.state.scorer
+    defaults = {k: scorer.manifest["thresholds"][n] for k, n in
+                (("malicious_threshold", "malicious"), ("suspicious_threshold", "suspicious"), ("w_nlp", "w_nlp"), ("w_url", "w_url"))} if scorer else None
+    return {k: values[k] for k in (*SETTINGS, "updated_at")} | {"defaults": defaults}
+
+
+@app.put("/settings")
+async def put_settings(request: Request, org: OperatorOrg, values: Settings):
+    v = {k: round(getattr(values, k), 4) for k in SETTINGS}
+    if v["suspicious_threshold"] >= v["malicious_threshold"]:
+        raise ApiError(422, "threshold_order", "The Suspicious threshold must be below the Malicious threshold.")
+    if round(v["w_nlp"] + v["w_url"], 4) != 1:
+        raise ApiError(422, "weights_sum", "The two weights must add up to 1.")
+    await run_in_threadpool(need_store(request).save_settings, org, v)
+    return v
+
+
+def need_key_secret(request):
+    if not request.app.state.config.key_secret:
+        raise StorageError("KEY_ENCRYPTION_SECRET is not set")
+    return request.app.state.config.key_secret
+
+
+@app.get("/keys/active")
+async def active_key(request: Request, org: OperatorOrg):
+    row = await run_in_threadpool(need_store(request).active_key, org)
+    if not row:
+        raise ApiError(404, "no_active_key", "There is no active key. Create one.")
+    key = security.decrypt_key(row["key_encrypted"], need_key_secret(request))
+    if key is None:
+        raise ApiError(503, "key_unreadable", "The stored key cannot be read. Replace it.")
+    return {"key": key, "created_at": row["created_at"]}
+
+
+@app.post("/keys/regenerate")
+async def regenerate_key(request: Request, org: OperatorOrg):
+    key = security.new_api_key()
+    encrypted = security.encrypt_key(key, need_key_secret(request))
+    await run_in_threadpool(need_store(request).replace_key, org, security.hash_key(key), encrypted)
+    return {"key": key}
+
+
+@app.get("/usage")
+async def usage(request: Request, org: OperatorOrg):
+    return await run_in_threadpool(need_store(request).usage, org)
+
+
+@app.get("/lab/report")
+async def lab_report(request: Request, _: OperatorOrg):
+    return need_scorer(request).report
+
+
+@app.post("/lab/evade")
+async def evade(request: Request, org: OperatorOrg):
+    """Score a message before and after one trick. Nothing is stored."""
+    body = await read_body(request)
+    require_json(request)
+    data = parse_json(body)
+    trick = data.get("trick")
+    if not isinstance(trick, str) or trick not in TRICKS:
+        raise ApiError(422, "unknown_trick", "Choose one of the listed tricks.")
+    message = check_message(data.get("message"))
+    limits = await run_in_threadpool(need_store(request).settings, org)
+    changed = apply(trick, message)
+    if len(changed) > MAX_MESSAGE:
+        raise ApiError(422, "message_length", "The message is too long for this trick.")
+
+    async def one(text):
+        r = await analyse(request, text, [])
+        c = composite_score(r["nlp_score"], r["url_score"], limits["w_nlp"], limits["w_url"])
+        return {"text": text, "composite_score": c, "nlp_score": r["nlp_score"], "url_score": r["url_score"],
+                "low_confidence": r["low_confidence"], "indicators": r["indicators"],
+                "verdict": decide(c, limits["malicious_threshold"], limits["suspicious_threshold"], r["low_confidence"], r["urls_truncated"])}
+
+    before, after = await asyncio.gather(one(message), one(changed))
+    return {"trick": trick, "name": TRICKS[trick][0], "before": before, "after": after}

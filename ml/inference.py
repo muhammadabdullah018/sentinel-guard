@@ -9,7 +9,7 @@ import xgboost as xgb
 
 from common import extract_urls, letters_only, prepare
 from evaluation import calibrate
-from urlfeat import NAMES, features
+from urlfeat import NAMES, features, split_url
 
 MAX_URLS = 20
 
@@ -138,8 +138,14 @@ class LanguageDetector:
 
 def collect_urls(message, urls=()):
     """Submitted links plus those in the message, without repeats, first 20 (BR-14, FR-26)."""
-    every = list(dict.fromkeys([*urls, *extract_urls(message)]))
-    return every[:MAX_URLS], len(every) > MAX_URLS
+    found = dict.fromkeys(urls)
+    for url in extract_urls(message):
+        if len(found) > MAX_URLS:
+            break
+        # A bare "http://" in the text is not a link. Anything with a host is scored, however odd.
+        if url not in found and split_url(url).host:
+            found[url] = None
+    return list(found)[:MAX_URLS], len(found) > MAX_URLS
 
 
 def composite(text_scores, url_scores, w_nlp=0.5, w_url=0.5):

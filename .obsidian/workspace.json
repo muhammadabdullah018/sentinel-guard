@@ -11,17 +11,10 @@
             "id": "625f80b3062cdc05",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "vault/Architecture.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": null,
-                "propertiesDisplay": null,
-                "inlineTitle": null
-              },
-              "icon": "lucide-file",
-              "title": "Architecture"
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Graph view"
             }
           }
         ]
@@ -102,7 +95,6 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "vault/Architecture.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -121,7 +113,6 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "vault/Architecture.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -164,7 +155,6 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "vault/Architecture.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -192,5 +182,21 @@
     }
   },
   "active": "625f80b3062cdc05",
-  "lastOpenFiles": []
+  "lastOpenFiles": [
+    "api/security.log",
+    "api/app.py",
+    "api/scoring.py",
+    "api/security.py",
+    "api/tests/test_db.py",
+    "api/tests/conftest.py",
+    "api/tests/__init__.py",
+    "api/db.py",
+    "api/__init__.py",
+    "supabase/003_retention.sql",
+    "supabase/002_rls.sql",
+    "vault/Architecture.md",
+    "vault/Decisions.md",
+    "vault/Datasets.md",
+    "vault/Demo script.md"
+  ]
 }

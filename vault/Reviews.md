@@ -26,3 +26,5 @@ No critical findings, 2 high, 10 medium, 8 low. All 20 were fixed or, where note
 | 11 | Medium | Joining spaced links swallowed the next sentence | Fixed, with a test |
 | 12 | Medium | Missing tests for labels, held-out links and changed files | Added |
 | 13 to 20 | Low | Arabic punctuation on links, HTML edge cases, placeholders, uncounted rows, `.env` variants, encoded hosts | Fixed. Links found inside a message that are not valid will be handled in the API |
+
+**Second look at the fixes:** both high findings confirmed fixed. It found a gap in the accent fix (a character that splits into two accents) and two odd link forms. All fixed, with tests.

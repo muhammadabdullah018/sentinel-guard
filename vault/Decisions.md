@@ -10,7 +10,7 @@ The big decisions are in `GOAL.md`. This page lists the smaller ones made while 
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-28 | Work stays on the `master` branch | New repository with no earlier work to protect, and nothing is pushed |
-| 2026-12-28 | PhiUSIIL comes from a Hugging Face mirror | UCI sent about 6 KB per second. 161,428 official rows matched the mirror exactly |
+| 2026-12-28 | PhiUSIIL comes from a Hugging Face mirror | UCI sent about 6 KB per second. The official file arrived later and all 235,795 rows matched the mirror |
 | 2026-12-28 | Common Crawl page addresses added as safe links | SPEC 4.4 asks for safe links with paths when the shortcut check fails, and it did |
 | 2026-12-28 | Safe homepages capped at 50,000 | They all look the same and would drown the others |
 | 2026-12-28 | `www.`, a lone final `/` and needless percent codes are ignored in URL features | They do not change the page, and `www.` was a shortcut |

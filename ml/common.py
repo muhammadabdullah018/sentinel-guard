@@ -14,7 +14,9 @@ _HIDDEN = dict.fromkeys(
     or (unicodedata.category(chr(c)) == "Cc" and not chr(c).isspace())
 ) | dict.fromkeys(_BLANK)
 
-_MARKS = "".join(chr(c) for c in range(sys.maxunicode + 1) if unicodedata.combining(chr(c)))
+# Accents, including characters that only turn into accents when they are normalised.
+_MARKS = "".join(chr(c) for c in range(sys.maxunicode + 1)
+                 if all(unicodedata.combining(d) for d in unicodedata.normalize("NFKD", chr(c))))
 # Unicode reordering is slow on long runs of accents, and no real word has 30 on one letter.
 _ACCENT_RUN = re.compile(f"([{_MARKS}]{{30}})[{_MARKS}]+")
 

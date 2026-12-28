@@ -141,6 +141,11 @@ def is_valid(url):
     scheme = _SCHEME.match(text)
     if scheme and scheme.group(1).lower() not in ("http", "https"):
         return False
+    before_path = re.split(r"[/?#]", text, maxsplit=1)[0]
+    if not scheme and before_path.endswith(":") and "://" in text:
+        return False  # looks like a scheme but is not one
+    if re.search(r"[\x00-\x1f\ufffd]", unquote(before_path if not scheme else re.split(r"[/?#\\]", text[scheme.end():])[0])):
+        return False
     p = split_url(text)
     if not p.host or len(p.host) > 253 or not _HOST_OK.fullmatch(p.host):
         return False
