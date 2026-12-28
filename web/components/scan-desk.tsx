@@ -5,12 +5,17 @@ import { load, problemOf, type Problem } from "@/lib/client";
 import { LANGUAGES, LINK_REASONS, percent, score, script, scriptOf, tone } from "@/lib/format";
 import { readable } from "@/lib/marks";
 import type { ScanResult } from "@/lib/types";
-import { Exhibit, Links, LowConfidence, Notice, ScoreBar } from "./parts";
+import { Exhibit, Links, LowConfidence, Notice, PageHead, ScoreBar } from "./parts";
 
 export type Sample = { language: string; name: string; message: string };
 type Done = { result: ScanResult; message: string; urls: string[] };
 
 const MAX = 50_000;
+const STEPS = [
+  ["Wording", "A neural network scores the words, in four languages.", "M4 6h16M4 11h16M4 16h9"],
+  ["Links", "Every link is judged by its address. It is never opened.", "M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.600l-1.500 1.500M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.600l1.500-1.500"],
+  ["Verdict", "Both scores become one answer, with the reasons beside it.", "M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"],
+];
 
 export function ScanDesk({ samples }: { samples: Sample[] }) {
   const [message, setMessage] = useState("");
@@ -56,9 +61,9 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
   return (
     <div className="mx-auto grid max-w-[1500px] items-start gap-8 p-6 lg:p-8 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] xl:gap-12">
       <section aria-labelledby="title" className="min-w-0">
-        <h1 id="title" className="mb-6 text-title">Threat Scan</h1>
+        <div className="mb-6"><PageHead id="title" title="Threat Scan">Paste a message. Two models read it and explain what they found.</PageHead></div>
         {problem && <div className="mb-4"><Notice problem={problem} /></div>}
-        <form onSubmit={scan} noValidate className="relative overflow-hidden rounded-sheet bg-sheet shadow-contact" aria-busy={busy}>
+        <form onSubmit={scan} noValidate className="relative overflow-hidden card" aria-busy={busy}>
           {done ? (
             <div className="p-6 lg:p-8">
               <h2 className="mb-3 text-small font-bold" style={{ fontStretch: "100%", letterSpacing: 0 }}>Message</h2>
@@ -104,11 +109,21 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
         </form>
       </section>
 
-      <section aria-label="Result" ref={verdict} tabIndex={-1} className="min-w-0 outline-none xl:sticky xl:top-8 xl:pt-[72px]" aria-live="polite">
+      <section aria-label="Result" ref={verdict} tabIndex={-1} className="min-w-0 outline-none xl:sticky xl:top-8 xl:pt-[100px]" aria-live="polite">
         {done ? <Findings done={done} lit={lit} onLight={setLit} /> : (
-          <div className="max-w-[46ch] text-ink-2">
-            <h2 className="mb-2 text-heading text-ink">{busy ? "Examining the message" : "Nothing on the desk yet"}</h2>
-            <p>{busy ? "Two models read it at the same time: one for the wording, one for the links." : "The verdict, both scores and the reasons appear here. Links are never opened."}</p>
+          <div className="card p-6">
+            <h2 className="text-heading">{busy ? "Examining the message" : "What happens to a message"}</h2>
+            <ol className="mt-5 flex flex-col">
+              {STEPS.map(([name, text, d], i) => (
+                <li key={name} className="group relative flex gap-4 pb-6 last:pb-0">
+                  {i < STEPS.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[21px] top-11 w-px bg-line" />}
+                  <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-control bg-ground text-accent transition-colors duration-hover group-hover:bg-accent group-hover:text-accent-on ${busy ? "animate-pulse" : ""}`}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+                  </span>
+                  <div><h3 className="text-body">{name}</h3><p className="text-small text-ink-2">{text}</p></div>
+                </li>
+              ))}
+            </ol>
           </div>
         )}
       </section>

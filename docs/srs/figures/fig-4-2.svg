@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 690" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="800" height="690" fill="#fff"/>
+<rect x="9.0" y="10" width="122" height="34" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="70.0" y="32.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Operator</text>
+<line x1="70" y1="44" x2="70" y2="680" stroke="#5a6572" stroke-dasharray="4 4"/>
+<rect x="149.0" y="10" width="122" height="34" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="210.0" y="32.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Dashboard</text>
+<line x1="210" y1="44" x2="210" y2="680" stroke="#5a6572" stroke-dasharray="4 4"/>
+<rect x="289.0" y="10" width="122" height="34" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="350.0" y="32.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">API (M5, M9)</text>
+<line x1="350" y1="44" x2="350" y2="680" stroke="#5a6572" stroke-dasharray="4 4"/>
+<rect x="439.0" y="10" width="122" height="34" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="500.0" y="32.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Models (M6, M7)</text>
+<line x1="500" y1="44" x2="500" y2="680" stroke="#5a6572" stroke-dasharray="4 4"/>
+<rect x="571.0" y="10" width="122" height="34" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="632.0" y="32.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Database (M8)</text>
+<line x1="632" y1="44" x2="632" y2="680" stroke="#5a6572" stroke-dasharray="4 4"/>
+<rect x="701.0" y="10" width="90" height="34" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="746.0" y="32.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Live feed</text>
+<line x1="746" y1="44" x2="746" y2="680" stroke="#5a6572" stroke-dasharray="4 4"/>
+<polyline points="70,80 210,80" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="89.80000000000001" y="60" width="100.39999999999999" height="15" fill="#fff"/>
+<text x="140.0" y="72" font-size="13" text-anchor="middle" fill="#333">message, links</text>
+<polyline points="210,110 350,110" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="243.0" y="90" width="74.0" height="15" fill="#fff"/>
+<text x="280.0" y="102" font-size="13" text-anchor="middle" fill="#333">POST /scan</text>
+<rect x="343" y="124" width="14" height="24" fill="#1F4E79"/>
+<rect x="360" y="126" width="244.0" height="18" fill="#fff"/>
+<text x="364" y="140" font-size="13" text-anchor="start" fill="#333">size, type, key, rate limit, content</text>
+<rect x="290" y="165" width="395" height="150" fill="none" stroke="#1F4E79"/><path d="M290 165h52v16l-8 8h-44z" fill="#EDF3F9" stroke="#1F4E79"/>
+<text x="314" y="182" font-size="13" text-anchor="middle" fill="#1F4E79" font-weight="bold">par</text>
+<polyline points="350,210 500,210" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="381.4" y="190" width="87.19999999999999" height="15" fill="#fff"/>
+<text x="425.0" y="202" font-size="13" text-anchor="middle" fill="#333">cleaned text</text>
+<rect x="493" y="216" width="14" height="24" fill="#1F4E79"/>
+<rect x="510" y="218" width="140.0" height="18" fill="#fff"/>
+<text x="514" y="232" font-size="13" text-anchor="start" fill="#333">language, text score</text>
+<polyline points="350,270 500,270" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="391.3" y="250" width="67.4" height="15" fill="#fff"/>
+<text x="425.0" y="262" font-size="13" text-anchor="middle" fill="#333">all links</text>
+<rect x="493" y="276" width="14" height="24" fill="#1F4E79"/>
+<rect x="510" y="278" width="127.0" height="18" fill="#fff"/>
+<text x="514" y="292" font-size="13" text-anchor="start" fill="#333">highest link score</text>
+<polyline points="500,345 350,345" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="348.4" y="325" width="153.2" height="15" fill="#fff"/>
+<text x="425.0" y="337" font-size="13" text-anchor="middle" fill="#333">scores, reasons, flags</text>
+<polyline points="350,375 632,375" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="397.9" y="355" width="186.2" height="15" fill="#fff"/>
+<text x="491.0" y="367" font-size="13" text-anchor="middle" fill="#333">read thresholds and weights</text>
+<rect x="343" y="389" width="14" height="24" fill="#1F4E79"/>
+<rect x="360" y="391" width="166.0" height="18" fill="#fff"/>
+<text x="364" y="405" font-size="13" text-anchor="start" fill="#333">composite score, verdict</text>
+<polyline points="350,440 632,440" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="421.0" y="420" width="140.0" height="15" fill="#fff"/>
+<text x="491.0" y="432" font-size="13" text-anchor="middle" fill="#333">store the scan event</text>
+<polyline points="632,470 746,470" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="655.3" y="450" width="67.4" height="15" fill="#fff"/>
+<text x="689.0" y="462" font-size="13" text-anchor="middle" fill="#333">new event</text>
+<polyline points="350,500 210,500" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="236.4" y="480" width="87.19999999999999" height="15" fill="#fff"/>
+<text x="280.0" y="492" font-size="13" text-anchor="middle" fill="#333">200, verdict</text>
+<polyline points="210,530 70,530" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="83.2" y="510" width="113.6" height="15" fill="#fff"/>
+<text x="140.0" y="522" font-size="13" text-anchor="middle" fill="#333">verdict, reasons</text>
+<rect x="10" y="555" width="780" height="118" fill="#fff" fill-opacity="0" stroke="#1F4E79"/><path d="M10 555h52v16l-8 8h-44z" fill="#EDF3F9" stroke="#1F4E79"/>
+<text x="34" y="572" font-size="13" text-anchor="middle" fill="#1F4E79" font-weight="bold">alt</text>
+<rect x="72" y="560" width="560" height="18" fill="#fff"/>
+<text x="76" y="574" font-size="13" text-anchor="start" fill="#333">[a model fails or is too slow, or the database does not store the event]</text>
+<polyline points="350,615 210,615" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="226.5" y="595" width="107.0" height="15" fill="#fff"/>
+<text x="280.0" y="607" font-size="13" text-anchor="middle" fill="#333">503, no verdict</text>
+<polyline points="210,650 70,650" fill="none" stroke="#333" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<rect x="89.80000000000001" y="630" width="100.39999999999999" height="15" fill="#fff"/>
+<text x="140.0" y="642" font-size="13" text-anchor="middle" fill="#333">&quot;Not analysed&quot;</text>
+<rect x="343" y="599" width="14" height="24" fill="#1F4E79"/>
+<rect x="360" y="601" width="205.0" height="18" fill="#fff"/>
+<text x="364" y="615" font-size="13" text-anchor="start" fill="#333">nothing is called Safe (BR-18)</text>
+</svg>

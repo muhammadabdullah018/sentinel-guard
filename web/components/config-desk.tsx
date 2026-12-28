@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { dayOf } from "@/lib/format";
 import type { Settings, Usage } from "@/lib/types";
-import { Loading, Notice } from "./parts";
+import { Loading, Notice, PageHead } from "./parts";
 
 const two = (n: number) => n.toFixed(2);
 
@@ -54,12 +54,12 @@ export function ConfigDesk() {
   const defaults = saved?.defaults ? pick(saved.defaults) : null;
   return (
     <div className="mx-auto flex max-w-[860px] flex-col gap-12 p-6 lg:p-8">
-      <h1 className="text-title">System Config</h1>
+      <PageHead title="System Config">Where the lines are drawn between Safe, Suspicious and Malicious.</PageHead>
       {problem && <Notice problem={problem} retry={draft ? undefined : refresh} />}
       {/* As tall as the settings, so the panels below do not drop when they arrive. */}
       {!draft && !problem && <div className="min-h-[629px]"><Loading rows={10} /></div>}
       {draft && (
-        <section aria-labelledby="rules" className="rounded-sheet bg-sheet p-6 shadow-contact lg:p-8">
+        <section aria-labelledby="rules" className="card p-6 lg:p-8">
           <h2 id="rules" className="text-heading">When to raise the alarm</h2>
           <div className="mt-6 flex flex-col gap-8">
             <Slider label="Call it Malicious above" value={draft.malicious_threshold} min={0} max={1}
@@ -92,7 +92,7 @@ function Slider({ label, value, min, max, onChange, help }: { label: string; val
         <output htmlFor={id} className="number text-heading font-bold">{Number(value.toFixed(2)) === value ? two(value) : value.toFixed(4)}</output>
       </div>
       <input id={id} type="range" min={min} max={max} step={0.01} value={value} aria-describedby={`${id}-help`}
-        onChange={(e) => onChange(Number(e.target.value))} className="mt-2 h-11 w-full cursor-pointer" style={{ accentColor: "var(--accent)" }} />
+        onChange={(e) => onChange(Number(e.target.value))} className="slider mt-2 h-11 w-full" style={{ "--fill": `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties} />
       <p id={`${id}-help`} className="text-small text-ink-2">{help}</p>
     </div>
   );
@@ -128,7 +128,7 @@ function KeyCard() {
   };
 
   return (
-    <section aria-labelledby="key" className="rounded-sheet bg-sheet p-6 shadow-contact lg:p-8">
+    <section aria-labelledby="key" className="card p-6 lg:p-8">
       <h2 id="key" className="text-heading">API key</h2>
       <p className="mt-2 max-w-[62ch] text-ink-2">Other programs, such as the Chrome extension, send this key with every scan. Anyone who has it can scan as you, so keep it private.</p>
       <p className="number my-5 min-h-12 break-all rounded-control bg-ground px-4 py-3 text-small">{key ?? "sg_••••••••••••••••••••••••••••"}</p>
@@ -155,13 +155,13 @@ function KeyCard() {
 function UsageCard({ usage }: { usage: Usage }) {
   const most = Math.max(1, ...usage.daily.map((d) => d.calls));
   return (
-    <section aria-labelledby="usage" className="rounded-sheet bg-sheet p-6 shadow-contact lg:p-8">
+    <section aria-labelledby="usage" className="card p-6 lg:p-8">
       <h2 id="usage" className="text-heading">Usage</h2>
       <p className="mt-2"><span className="number text-title font-bold">{usage.calls_this_month.toLocaleString("en")}</span> scans this month</p>
       <div className="mt-6 flex h-28 items-end gap-1.5" role="img" aria-label={`Scans per day for the last 14 days: ${usage.daily.map((d) => `${dayOf(d.day)} ${d.calls}`).join(", ")}`}>
         {usage.daily.map((d) => (
           <div key={d.day} className="group relative flex h-full flex-1 items-end" title={`${dayOf(d.day)}: ${d.calls}`}>
-            <div className={`w-full ${d.calls ? "bg-ink group-hover:bg-accent" : "bg-line"}`} style={{ height: d.calls ? `${Math.max(4, (d.calls / most) * 100)}%` : "2px" }} />
+            <div className={`w-full rounded-t-[3px] transition-colors duration-hover ${d.calls ? "bg-ink group-hover:bg-accent" : "bg-line"}`} style={{ height: d.calls ? `${Math.max(4, (d.calls / most) * 100)}%` : "2px" }} />
           </div>
         ))}
       </div>

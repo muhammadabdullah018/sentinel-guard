@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="800" height="640" fill="#fff"/>
+<rect x="10" y="10" width="780" height="140" rx="8" fill="#EDF3F9" stroke="#5a6572" stroke-width="1"/>
+<text x="22" y="30" font-size="14" text-anchor="start" fill="#1F4E79" font-weight="bold">Presentation layer: Next.js website and dashboard</text>
+<rect x="20" y="42" width="120" height="52" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="80.0" y="64.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M1</text>
+<text x="80.0" y="81.5" font-size="13" text-anchor="middle" fill="#111">Threat Scan</text>
+<rect x="148" y="42" width="120" height="52" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="208.0" y="64.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M2</text>
+<text x="208.0" y="81.5" font-size="13" text-anchor="middle" fill="#111">Live Dashboard</text>
+<rect x="276" y="42" width="120" height="52" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="336.0" y="64.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M3</text>
+<text x="336.0" y="81.5" font-size="13" text-anchor="middle" fill="#111">Audit Log</text>
+<rect x="404" y="42" width="120" height="52" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="464.0" y="64.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M4</text>
+<text x="464.0" y="81.5" font-size="13" text-anchor="middle" fill="#111">System Config</text>
+<rect x="532" y="42" width="120" height="52" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="592.0" y="64.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M11</text>
+<text x="592.0" y="81.5" font-size="13" text-anchor="middle" fill="#111">Mail Guard screen</text>
+<rect x="660" y="42" width="120" height="52" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="720.0" y="64.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M10</text>
+<text x="720.0" y="81.5" font-size="13" text-anchor="middle" fill="#111">Model Lab</text>
+<rect x="20" y="104" width="376" height="36" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="208.0" y="127.5" font-size="13" text-anchor="middle" fill="#111">Public website, sign-up, sign-in, password reset</text>
+<rect x="404" y="104" width="376" height="36" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="592.0" y="127.5" font-size="13" text-anchor="middle" fill="#111">Server-side proxy: checks origin, adds the key or sign-in</text>
+<rect x="10" y="190" width="600" height="130" rx="8" fill="#EDF3F9" stroke="#5a6572" stroke-width="1"/>
+<text x="22" y="210" font-size="14" text-anchor="start" fill="#1F4E79" font-weight="bold">Application layer: FastAPI service</text>
+<rect x="20" y="222" width="220" height="86" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="130.0" y="253.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M5  API gateway</text>
+<text x="130.0" y="270.0" font-size="13" text-anchor="middle" fill="#111">checks, time limits,</text>
+<text x="130.0" y="287.0" font-size="13" text-anchor="middle" fill="#111">fusion, verdict</text>
+<rect x="250" y="222" width="170" height="86" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="335.0" y="253.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M9  Security</text>
+<text x="335.0" y="270.0" font-size="13" text-anchor="middle" fill="#111">key and rate limits,</text>
+<text x="335.0" y="287.0" font-size="13" text-anchor="middle" fill="#111">headers, safe errors</text>
+<rect x="430" y="222" width="170" height="86" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="515.0" y="253.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M11  Mail Guard</text>
+<text x="515.0" y="270.0" font-size="13" text-anchor="middle" fill="#111">watch, check, act;</text>
+<text x="515.0" y="287.0" font-size="13" text-anchor="middle" fill="#111">local computer only</text>
+<rect x="655" y="190" width="135" height="60" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="722.5" y="216.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">API Consumers</text>
+<text x="722.5" y="233.5" font-size="13" text-anchor="middle" fill="#111">Chrome extension</text>
+<rect x="655" y="260" width="135" height="60" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="722.5" y="286.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Mailbox</text>
+<text x="722.5" y="303.5" font-size="13" text-anchor="middle" fill="#111">Gmail over IMAP</text>
+<rect x="10" y="360" width="600" height="110" rx="8" fill="#EDF3F9" stroke="#5a6572" stroke-width="1"/>
+<text x="22" y="380" font-size="14" text-anchor="start" fill="#1F4E79" font-weight="bold">AI layer: models trained by the team, loaded once</text>
+<rect x="20" y="392" width="285" height="68" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="162.5" y="422.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M6  Text analysis</text>
+<text x="162.5" y="439.5" font-size="13" text-anchor="middle" fill="#111">text classifier, language detector</text>
+<rect x="315" y="392" width="285" height="68" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="457.5" y="422.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M7  Link analysis</text>
+<text x="457.5" y="439.5" font-size="13" text-anchor="middle" fill="#111">XGBoost on the link string only</text>
+<rect x="10" y="510" width="600" height="120" rx="8" fill="#EDF3F9" stroke="#5a6572" stroke-width="1"/>
+<text x="22" y="530" font-size="14" text-anchor="start" fill="#1F4E79" font-weight="bold">Data layer: Supabase</text>
+<rect x="20" y="542" width="285" height="76" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="162.5" y="568.0" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M8  PostgreSQL</text>
+<text x="162.5" y="585.0" font-size="13" text-anchor="middle" fill="#111">scan events, keys, settings, mail log;</text>
+<text x="162.5" y="602.0" font-size="13" text-anchor="middle" fill="#111">row-level security</text>
+<rect x="315" y="542" width="140" height="76" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="385.0" y="576.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Realtime</text>
+<text x="385.0" y="593.5" font-size="13" text-anchor="middle" fill="#111">new events</text>
+<rect x="465" y="542" width="135" height="76" rx="6" fill="#fff" stroke="#1F4E79" stroke-width="1.4"/>
+<text x="532.5" y="576.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">Auth</text>
+<text x="532.5" y="593.5" font-size="13" text-anchor="middle" fill="#111">operator sign-in</text>
+<rect x="655" y="360" width="135" height="110" rx="6" fill="#EDF3F9" stroke="#1F4E79" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="722.5" y="394.5" font-size="14" text-anchor="middle" fill="#111" font-weight="bold">M10  Pipeline</text>
+<text x="722.5" y="411.5" font-size="13" text-anchor="middle" fill="#111">offline: data, training,</text>
+<text x="722.5" y="428.5" font-size="13" text-anchor="middle" fill="#111">test, release</text>
+<text x="722.5" y="445.5" font-size="13" text-anchor="middle" fill="#111">(never in a scan)</text>
+<polyline points="300,150 300,190" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="310" y="175" font-size="13" text-anchor="start" fill="#333">HTTPS, JSON</text>
+<polyline points="300,320 300,360" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="310" y="345" font-size="13" text-anchor="start" fill="#333">text and links in, scores out</text>
+<polyline points="655,220 610,220" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="610,280 655,280" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<polyline points="655,415 610,415" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="722" y="490" font-size="13" text-anchor="middle" fill="#333">released files, hashes</text>
+<polyline points="610,305 633,305 633,580 610,580" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="643" y="560" font-size="13" text-anchor="start" fill="#333">every scan is stored</text>
+<text x="643" y="577" font-size="13" text-anchor="start" fill="#333">before the answer</text>
+</svg>
