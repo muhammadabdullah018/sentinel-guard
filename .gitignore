@@ -7,4 +7,9 @@ __pycache__/
 .pytest_cache/
 ml/data/
 *.log
-vault/.obsidian/workspace*
+.local/
+.obsidian/
+tsconfig.tsbuildinfo
+next-env.d.ts
+.taste-skill/
+.hallmark/

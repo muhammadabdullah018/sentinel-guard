@@ -143,7 +143,7 @@ def collect_urls(message, urls=()):
         if len(found) > MAX_URLS:
             break
         # A bare "http://" in the text is not a link. Anything with a host is scored, however odd.
-        if url not in found and split_url(url).host:
+        if url not in found and any(c.isalnum() for c in split_url(url).host):
             found[url] = None
     return list(found)[:MAX_URLS], len(found) > MAX_URLS
 

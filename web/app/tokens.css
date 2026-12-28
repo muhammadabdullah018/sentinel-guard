@@ -1,0 +1,71 @@
+/* Every raw colour in the project lives in this file (DESIGN.md). */
+:root {
+  --desk: #E6EAEE;
+  --sheet: #FBFCFC;
+  --ink: #10162B;
+  --ink-2: #4A5268;
+  --luminol: #2340E0;
+  --luminol-deep: #1A30B0;
+  --edge: #7B859C;
+  --hairline: #CBD2DA;
+
+  --night: #0B1026;
+  --night-2: #151C3D;
+  --night-text: #EEF2FF;
+  --night-text-2: #A9B4D6;
+  --glow: #7FD8FF;
+  --night-edge: #66719A;
+
+  --d-press: 140ms;
+  --d-hover: 200ms;
+  --d-panel: 280ms;
+  --d-reveal: 700ms;
+  --d-lamp: 900ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-stamp: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+/* The lit desk */
+:root, [data-world="lit"] {
+  color-scheme: light;
+  --ground: var(--desk);
+  --surface: var(--sheet);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --accent: var(--luminol);
+  --accent-hover: var(--luminol-deep);
+  --on-accent: var(--sheet);
+  --border: var(--edge);
+  --divider: var(--hairline);
+  --safe: #0F6B4A;
+  --safe-tint: #DDF1E8;
+  --suspicious: #8A4B00;
+  --suspicious-tint: #FBEBD0;
+  --malicious: #B5122B;
+  --malicious-tint: #FBE1E4;
+  --shadow-contact: 0 1px 2px rgb(16 22 43 / 0.16), 0 2px 5px rgb(16 22 43 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(16 22 43 / 0.16), 0 8px 16px rgb(16 22 43 / 0.10);
+}
+
+/* Night */
+[data-world="night"] {
+  color-scheme: dark;
+  --ground: var(--night);
+  --surface: var(--night-2);
+  --text: var(--night-text);
+  --text-2: var(--night-text-2);
+  --accent: var(--glow);
+  --accent-hover: var(--night-text);
+  --on-accent: var(--night);
+  --border: var(--night-edge);
+  --divider: rgb(102 113 154 / 0.35);
+  --safe: #4FD6A0;
+  --safe-tint: rgb(79 214 160 / 0.14);
+  --suspicious: #FFB84D;
+  --suspicious-tint: rgb(255 184 77 / 0.14);
+  --malicious: #FF7A86;
+  --malicious-tint: rgb(255 122 134 / 0.16);
+  --shadow-contact: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 4px 12px rgb(0 0 0 / 0.5);
+}

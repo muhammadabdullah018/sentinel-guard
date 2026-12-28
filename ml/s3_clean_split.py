@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 import s2_translit
-from common import SEED, extract_urls, html_to_text, normalise, prepare, strip_reply
+from common import _URL, SEED, extract_urls, html_to_text, normalise, prepare, strip_reply
 from s1_manifest import ROOT, raw, read, write
 from urlfeat import canonical, is_valid, registered_domain, split_url
 
@@ -30,6 +30,15 @@ _LINK, _NUMBER = re.compile(r"<\s*(?:url|link)\s*>", re.I), re.compile(r"<\s*(?:
 _MAIL = re.compile(r"<\s*email\s*>", re.I)
 
 
+# Words that name the collection or its mailbox owners. They say where a mail came from, not
+# whether it is phishing, and were among the strongest features before they were removed.
+_MARKERS = {
+    "enron": re.compile(r"\b(?:enron|ect|hou|hpl|ena|vince|kaminski|louise|kitchen|shirley|daren|hourahead|westdesk)\b", re.I),
+    "nazario": re.compile(r"\b(?:jose|monkey\.org|monkey|fredericksburg)\b", re.I),
+    "spamassassin": re.compile(r"\bURL: |\bDate: (?=\d{4}|Not)"),
+}
+
+
 def digest(text):
     return hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
 
@@ -42,6 +51,16 @@ def is_degenerate(text):
 
 def join_spaced_urls(text):
     return _SPACED_URL.sub(lambda m: "http://" + m.group(1).replace(" ", ""), text)
+
+
+def remove_markers(text, source):
+    if source not in _MARKERS:
+        return text
+    out, last = [], 0
+    for link in _URL.finditer(text):
+        out += [_MARKERS[source].sub("", text[last:link.start()]), link.group()]
+        last = link.end()
+    return normalise("".join(out) + _MARKERS[source].sub("", text[last:]))
 
 
 def fill_placeholders(text):
@@ -94,7 +113,7 @@ def assign_splits(data, stream=0.02, seed=SEED):
         room = room.clip(min=0)
         small, size = order[~big], size[~big]
         middle = (np.cumsum(size) - size / 2) / max(size.sum(), 1)
-        edges = np.cumsum(room / room.sum())[:-1]
+        edges = np.cumsum(room / max(room.sum(), 1))[:-1]
         chosen |= dict(zip(small, np.array(names)[np.searchsorted(edges, middle, side="right")]))
     return data.group.map(chosen)
 
@@ -204,6 +223,17 @@ def build_text(counts):
     d["stratum"] = d.source + ":" + d.label.astype(str)
     d["split"] = assign_splits(d)
     check_no_leak(d, ["hash", "group", "masked", "opening"])
+
+    # After the split, so that the splits do not depend on the marker list.
+    d["text"] = [remove_markers(t, s) for t, s in zip(d.text, d.source)]
+    d["hash"], d["masked"] = d.text.map(digest), d.text.map(prepare)
+    order = d.split.map({"test": 0, "val": 1, "stream": 2, "train": 3})
+    # A few messages are copies of each other now. They stay only in the most protected split.
+    again = (d.text == "") | (order != order.groupby(d.masked).transform("min"))
+    for source, n in d[again].source.value_counts().items():
+        counts.drop(source, "empty or a copy once corpus names are removed", n)
+    d = d[~again].reset_index(drop=True)
+    check_no_leak(d, ["hash", "group", "masked"])
     return d.drop(columns=["masked", "opening", "stratum"])
 
 

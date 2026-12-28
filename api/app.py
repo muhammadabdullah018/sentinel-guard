@@ -60,7 +60,8 @@ def set_up_logging():
 async def lifespan(app):
     set_up_logging()
     if app.state.config is None:
-        load_dotenv(ROOT / ".env")
+        # .env.local-demo switches to the local stand-in (tools/local_supabase.py).
+        load_dotenv(ROOT / os.environ.get("SENTINEL_ENV_FILE", ".env"))
         app.state.config = Config(os.environ)
     config = app.state.config
     if app.state.scorer is None:

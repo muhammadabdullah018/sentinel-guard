@@ -1,0 +1,101 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { Problem } from "@/lib/client";
+import { script, score, tone } from "@/lib/format";
+import { defang, linksIn, split } from "@/lib/marks";
+import type { Verdict } from "@/lib/types";
+
+export function Notice({ problem, retry }: { problem: Problem; retry?: () => void }) {
+  return (
+    <div role="alert" className="appear flex flex-wrap items-center justify-between gap-4 rounded-sheet bg-suspicious-tint p-4 text-ink">
+      <div>
+        <p className="font-bold">{problem.title}</p>
+        <p className="text-small">{problem.message}</p>
+      </div>
+      {retry && <button className="button button-quiet" onClick={retry}>Try again</button>}
+    </div>
+  );
+}
+
+export function VerdictWord({ verdict, className = "" }: { verdict: Verdict; className?: string }) {
+  return <span className={`inline-block rounded-sheet px-2 py-0.5 text-small font-bold ${tone[verdict].text} ${tone[verdict].tint} ${className}`}>{verdict}</span>;
+}
+
+const BAR: Record<string, string> = {
+  "NLP Threat Score": "The text model's estimate that the wording is phishing",
+  "URL Risk Score": "The link model's estimate for the riskiest link",
+};
+
+export function ScoreBar({ title, value }: { title: "NLP Threat Score" | "URL Risk Score"; value: number | null }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="text-small font-bold">{title}</span>
+        <span className="number text-body">{value === null ? "No URL" : score(value)}</span>
+      </div>
+      <div className="mt-1.5 h-2.5 overflow-hidden rounded-none bg-line" role="meter" aria-label={title} aria-valuemin={0} aria-valuemax={1}
+        aria-valuenow={value ?? 0} aria-valuetext={value === null ? "No URL" : score(value)}>
+        {value !== null && <div key={value} className="bar h-full bg-ink" style={{ width: `${value * 100}%` }} />}
+      </div>
+      <p className="mt-1 text-caption text-ink-2">{value === null ? "The message has no link to check." : `${BAR[title]}: ${Math.round(value * 100)} in 100.`}</p>
+    </div>
+  );
+}
+
+/** The message as evidence. React escapes every piece, so submitted markup stays text (FR-47). */
+export function Exhibit({ message, reasons, language, lit, onLight, className = "" }: {
+  message: string; reasons: string[]; language: string; lit?: number | null; onLight?: (reason: number | null) => void; className?: string;
+}) {
+  const { lang, dir } = script(language);
+  let count = 0;
+  return (
+    <div lang={lang} dir={dir} className={`script ${className}`}>
+      {split(message, reasons).map((p, i) =>
+        p.reason === undefined ? (
+          p.link ? <bdi key={i} dir="ltr" className="number text-small">{p.text}</bdi> : <span key={i}>{p.text}</span>
+        ) : (
+          <span key={i} className={`mark ${p.link ? "number text-small" : ""}`} style={{ "--i": count++ } as React.CSSProperties} data-lit={lit === p.reason}
+            tabIndex={onLight ? 0 : undefined} title={`Reason ${p.reason + 1}`}
+            onMouseEnter={() => onLight?.(p.reason!)} onMouseLeave={() => onLight?.(null)} onFocus={() => onLight?.(p.reason!)} onBlur={() => onLight?.(null)}>
+            {p.text}
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Links shown so they cannot be clicked. The original can only be copied, as text (FR-48). */
+export function Links({ text }: { text: string }) {
+  const links = linksIn(text).slice(0, 20);
+  const [copied, setCopied] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  if (!links.length) return null;
+  return (
+    <ul className="flex flex-col gap-2">
+      {links.map((link) => (
+        <li key={link} className="flex items-center justify-between gap-3">
+          <bdi dir="ltr" className="number min-w-0 break-all text-caption">{defang(link)}</bdi>
+          <button className="button button-quiet shrink-0" aria-label={`Copy the original link ${defang(link)}`}
+            onClick={async () => {
+              await navigator.clipboard.writeText(link).catch(() => undefined);
+              setCopied(link);
+              clearTimeout(timer.current);
+              timer.current = setTimeout(() => setCopied(null), 1500);
+            }}>
+            {copied === link ? "Copied" : "Copy"}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Loading({ rows = 6 }: { rows?: number }) {
+  return (
+    <div role="status" aria-label="Loading" className="flex flex-col gap-3">
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-sheet bg-line opacity-60" />)}
+    </div>
+  );
+}

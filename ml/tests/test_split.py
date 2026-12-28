@@ -103,3 +103,10 @@ def test_raw_refuses_unlisted_and_changed_files(tmp_path, monkeypatch):
         m.raw("a.csv")
     with pytest.raises(ValueError, match="not in"):
         m.raw("b.csv")
+
+
+def test_words_that_name_the_corpus_are_removed_but_links_stay():
+    assert s.remove_markers("Vince , Enron gas deal http://www.enron.com/x", "enron") == ", gas deal http://www.enron.com/x"
+    assert s.remove_markers("URL: http://a.test/1 Date: 2002-09-28 Rain today", "spamassassin") == "http://a.test/1 2002-09-28 Rain today"
+    assert s.remove_markers("Hi jose@monkey.org, verify", "nazario") == "Hi @, verify"
+    assert s.remove_markers("Vince sent a url: x", "sms") == "Vince sent a url: x"

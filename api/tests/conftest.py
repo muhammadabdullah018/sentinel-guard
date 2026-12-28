@@ -8,16 +8,6 @@ from api.db import Store
 SQL = Path(__file__).parents[2] / "supabase"
 ORG_A, ORG_B = "aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002"
 
-# What Supabase already has and a plain PostgreSQL does not.
-SUPABASE_PARTS = """
-create role anon; create role authenticated;
-create schema auth; grant usage on schema auth to authenticated;
-create function auth.jwt() returns jsonb language sql stable
-  as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
-create publication supabase_realtime;
-alter default privileges in schema public grant all on tables to anon, authenticated;
-"""
-
 
 @pytest.fixture(scope="session")
 def database(tmp_path_factory):
@@ -26,8 +16,7 @@ def database(tmp_path_factory):
     server = pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="stop")
     admin = server.get_uri()
     with psycopg.connect(admin, autocommit=True) as c:
-        c.execute(SUPABASE_PARTS)
-        for name in ("001_schema.sql", "002_rls.sql", "003_retention.sql"):
+        for name in ("local_stub.sql", "001_schema.sql", "002_rls.sql", "003_retention.sql"):
             c.execute((SQL / name).read_text(encoding="utf-8"))
         for org, name in ((ORG_A, "A"), (ORG_B, "B")):
             c.execute("insert into organizations (org_id, name) values (%s, %s)", (org, name))

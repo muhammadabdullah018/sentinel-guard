@@ -105,9 +105,14 @@ def test_a_low_confidence_event_can_never_be_stored_as_safe(store):
 
 
 def test_usage_counts_today(store):
-    store.add_event(ORG_A, event())
+    caught, missed, clean = event(verdict="Malicious", composite_score=0.8), event(), event()
+    for e, bad in ((caught, True), (missed, True), (clean, False)):
+        store.add_event(ORG_A, e)
+        store.add_truth(ORG_A, e["event_id"], bad, "openphish" if bad else "stream")
     usage = store.usage(ORG_A)
-    assert usage["calls_this_month"] == 1 and len(usage["daily"]) == 14 and usage["daily"][-1]["calls"] == 1
+    assert usage["calls_this_month"] == 3 and len(usage["daily"]) == 14 and usage["daily"][-1]["calls"] == 3
+    assert usage["today"] == {"total": 3, "flagged": 1, "mean_score": 0.4}
+    assert usage["stream"] == {"malicious": 2, "caught": 1, "safe": 1, "false_alarms": 0}
 
 
 def test_old_text_is_wiped_and_scores_stay(store, database):
