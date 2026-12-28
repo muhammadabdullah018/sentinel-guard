@@ -124,11 +124,11 @@ function Chapters({ report, start }: { report: Report; start: string }) {
             <Sheet>
               <h3 className="mb-3 text-lead">Messages per language</h3>
               <table className="w-full text-small">
-                <thead><tr className="text-left [&>th]:pb-2"><th scope="col">Language</th>{SPLITS.map(([k, n]) => <th key={k} scope="col" className="text-right">{n}</th>)}</tr></thead>
+                <thead><tr className="text-left [&>th]:pb-2"><th scope="col">Language</th>{SPLITS.map(([k, n]) => <th key={k} scope="col" className="ps-3 text-right">{n}</th>)}</tr></thead>
                 <tbody>{["en", "ur", "roman_ur", "ar"].flatMap((l) => [0, 1].map((y) => (
                   <tr key={l + y} className={y ? "border-b border-line last:border-0 [&>*]:pb-2" : "[&>*]:pt-2"}>
                     <th scope="row" className="text-left font-normal">{y ? <span className="text-ink-2">of them malicious</span> : <strong>{LANGUAGES[l]}</strong>}</th>
-                    {SPLITS.map(([k]) => <td key={k} className={`number text-right ${y ? "text-ink-2" : ""}`}>{count((r.data.text[`${l}/1`]?.[k] ?? 0) + (y ? 0 : r.data.text[`${l}/0`]?.[k] ?? 0))}</td>)}
+                    {SPLITS.map(([k]) => <td key={k} className={`number ps-3 text-right ${y ? "text-ink-2" : ""}`}>{count((r.data.text[`${l}/1`]?.[k] ?? 0) + (y ? 0 : r.data.text[`${l}/0`]?.[k] ?? 0))}</td>)}
                   </tr>
                 )))}</tbody>
               </table>
@@ -185,7 +185,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
           </table>
         </Sheet>
         <div className="grid gap-6 xl:grid-cols-2">
-          <Sheet><h3 className="mb-1 text-lead">Malicious messages caught</h3><Intervals caption="Recall by language, with the range the true value likely falls in" target={0.75} targetName="Target: at least 75%" rows={order.map((l) => range(LANGUAGES[l], languages[l], "recall", languages[l].positives))} /></Sheet>
+          <Sheet><h3 className="mb-1 text-lead">Malicious messages caught</h3><Intervals caption={test ? "Recall by language, with the range the true value likely falls in" : "Recall by language"} target={0.75} targetName="Target: at least 75%" rows={order.map((l) => range(LANGUAGES[l], languages[l], "recall", languages[l].positives))} /></Sheet>
           <Sheet><h3 className="mb-1 text-lead">Safe messages flagged by mistake</h3><Intervals caption="False alarms by language. The scale ends at 30%." max={0.3} target={0.1} targetName="Target: at most 10%" rows={order.map((l) => range(LANGUAGES[l], languages[l], "fpr", languages[l].n - languages[l].positives))} /></Sheet>
           <Sheet><Matrix title="All messages" m={overall.confusion} /></Sheet>
           {test && <Sheet><Matrix title="All links" m={test.url.models[test.url.selected].confusion} /></Sheet>}

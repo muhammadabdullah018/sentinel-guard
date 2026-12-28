@@ -52,6 +52,10 @@ def score(net, rows):
 def main():
     deadline = time.time() + HOURS * 3600
     torch.set_num_threads(4)
+    # Lowest priority: uses every idle core and stays out of the way of other work.
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x40)
     WORK.mkdir(parents=True, exist_ok=True)
     progress_file = WORK / "progress.json"
     # Progress from before the data was last rebuilt belongs to other splits, so it is not used.

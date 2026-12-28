@@ -162,3 +162,14 @@ def test_export_reads_every_matching_row_in_batches(store):
     assert iter(rows) is rows  # a generator, so the rows are never all in memory
     assert len(list(rows)) == 1200
     assert len(list(store.export_rows(ORG_A, verdict="Malicious"))) == 0
+
+
+def test_live_accuracy_counts_only_malicious_verdicts(store):
+    # A link sent alone has no words, so it is always low confidence and at least Suspicious.
+    # Counting Suspicious as caught would make every such link look detected.
+    unsure = event(verdict="Suspicious", composite_score=0.1, low_confidence=True)
+    doubtful = event(verdict="Suspicious", composite_score=0.25)
+    for e, bad in ((unsure, True), (doubtful, False)):
+        store.add_event(ORG_A, e)
+        store.add_truth(ORG_A, e["event_id"], bad, "openphish" if bad else "stream")
+    assert store.usage(ORG_A)["stream"] == {"malicious": 1, "caught": 0, "safe": 1, "false_alarms": 0}

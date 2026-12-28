@@ -1,48 +1,48 @@
 {
  "C": 10,
  "features": 100000,
- "train_rows": 77120,
- "val_rows": 12004,
- "val_macro_f1": 0.9906,
- "limit": 0.8827,
+ "train_rows": 77119,
+ "val_rows": 12003,
+ "val_macro_f1": 0.9907,
+ "limit": 0.8773,
  "val_by_language": {
   "ar": {
-   "precision": 0.9995,
+   "precision": 1.0,
    "recall": 0.9963,
-   "f1-score": 0.9979,
+   "f1-score": 0.9982,
    "support": 1911.0
   },
   "en": {
-   "precision": 0.9788,
-   "recall": 0.9921,
-   "f1-score": 0.9854,
-   "support": 2281.0
+   "precision": 0.9792,
+   "recall": 0.9925,
+   "f1-score": 0.9858,
+   "support": 2280.0
   },
   "other": {
-   "precision": 0.9937,
-   "recall": 0.9886,
+   "precision": 0.9934,
+   "recall": 0.9889,
    "f1-score": 0.9911,
    "support": 3499.0
   },
   "roman_ur": {
    "precision": 0.981,
-   "recall": 0.9909,
-   "f1-score": 0.9859,
+   "recall": 0.99,
+   "f1-score": 0.9855,
    "support": 2296.0
   },
   "ur": {
    "precision": 1.0,
-   "recall": 0.9851,
-   "f1-score": 0.9925,
+   "recall": 0.9856,
+   "f1-score": 0.9928,
    "support": 2017.0
   }
  },
- "val_accuracy_short_text": 0.9845,
+ "val_accuracy_short_text": 0.9846,
  "val_accuracy_full_text": 0.995,
  "val_accuracy_by_origin": {
-  "messages": 0.9989,
-  "messages (short)": 0.9873,
-  "papluca": 0.9925,
+  "messages": 0.9985,
+  "messages (short)": 0.9878,
+  "papluca": 0.9928,
   "papluca (short)": 0.9831,
   "roman-urdu-parl": 0.9928,
   "roman-urdu-parl (short)": 0.9794

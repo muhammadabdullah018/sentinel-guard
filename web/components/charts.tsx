@@ -51,7 +51,7 @@ export function Intervals({ rows, target, targetName, caption, max = 1 }: { rows
       <p className="mb-3 text-small text-ink-2">{caption}</p>
       <ul className="flex flex-col gap-4">
         {rows.map((r) => (
-          <li key={r.name} className="grid grid-cols-[8.5rem_minmax(0,1fr)_9.5rem] items-center gap-4 text-small" title={`95% interval ${percent(r.low, 1)} to ${percent(r.high, 1)}, ${r.n} items`}>
+          <li key={r.name} className="grid grid-cols-[6.5rem_minmax(0,1fr)_5.5rem] items-center gap-3 text-small" title={r.high > r.low ? `95% interval ${percent(r.low, 1)} to ${percent(r.high, 1)}, ${r.n} items` : `${r.n} items`}>
             <span className="font-bold">{r.name}</span>
             <span className="relative h-6" aria-hidden="true">
               <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
@@ -59,7 +59,7 @@ export function Intervals({ rows, target, targetName, caption, max = 1 }: { rows
               <span className="bar absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-accent opacity-35" style={{ left: at(r.low), width: `calc(${at(r.high)} - ${at(r.low)})` }} />
               <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-sheet" style={{ left: at(r.value) }} />
             </span>
-            <span className="number text-right">{percent(r.value, 1)}<span className="block text-caption text-ink-2">{percent(r.low, 0)}–{percent(r.high, 0)}</span></span>
+            <span className="number text-right">{percent(r.value, 1)}{r.high > r.low && <span className="block text-caption text-ink-2">{percent(r.low, 0)}–{percent(r.high, 0)}</span>}</span>
           </li>
         ))}
       </ul>

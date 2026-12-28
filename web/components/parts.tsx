@@ -98,7 +98,7 @@ export function Links({ text }: { text: string }) {
 export function Loading({ rows = 6 }: { rows?: number }) {
   return (
     <div role="status" aria-label="Loading" className="flex flex-col gap-3">
-      {Array.from({ length: rows }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-sheet bg-line opacity-60" />)}
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-sheet bg-sheet" />)}
     </div>
   );
 }

@@ -2,22 +2,22 @@
  "text_candidates": {
   "tfidf_lr": {
    "val_pr_auc": 0.9759,
-   "p95_ms": 22.14
+   "p95_ms": 37.9
   },
   "naive_bayes": {
    "val_pr_auc": 0.946,
-   "p95_ms": 7.84
+   "p95_ms": 10.68
   },
   "textcnn": {
    "val_pr_auc": 0.9682,
-   "p95_ms": 27.84
+   "p95_ms": 43.53
   }
  },
  "text_selected": "tfidf_lr",
  "url_candidates": {
   "xgboost": {
    "val_pr_auc": 0.9573,
-   "p95_ms": 84.74
+   "p95_ms": 150.83
   },
   "logistic_regression": {
    "val_pr_auc": 0.8545,
@@ -375,7 +375,7 @@
   "w_url": 0.5
  },
  "oov_limit": 0.3486,
- "language_limit": 0.8827,
+ "language_limit": 0.8773,
  "messages_with_links": 2211,
  "validation_composite": {
   "n": 9085,
