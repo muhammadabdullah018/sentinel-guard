@@ -22,7 +22,7 @@ FYP Project/
     reports/             logs, metrics JSON
   models/                manifest.json, model files, model cards
   api/                   app.py, scoring.py, db.py, security.py, tests/
-  supabase/              001_schema.sql, 002_rls.sql, 003_retention.sql
+  supabase/migrations/   database tables and rules, applied in order
   web/                   Next.js dashboard
   extension/             Chrome MV3
   tools/                 live_stream.py, start_demo.ps1
@@ -127,7 +127,7 @@ Report **per language**, plus the temporal URL set (recall only, since OpenPhish
 Look-alike letters, zero-width characters, l33t spelling, benign padding, `@` trick, encoded IP, extra subdomains, shortener, percent-encoding. The same functions power Evasion Lab.
 
 ### 4.8 Release (FR-76)
-`models/manifest.json`: version, dataset ids, seed, settings, metrics, thresholds, limits, and SHA-256 of every file. XGBoost as JSON, TextCNN as `state_dict` loaded with `weights_only=True`, scikit-learn objects as joblib loaded only after the hash matches. One model card per model. All files under 200 MB.
+`models/manifest.json`: version, dataset ids, seed, settings, metrics, thresholds, limits, and SHA-256 of every file. XGBoost as JSON, TextCNN as `state_dict`, trained with PyTorch and read by the API with our own strict numpy reader (`ml/textcnn_numpy.py`), which gives the same scores to 4 decimals and refuses anything but plain weights, scikit-learn objects as joblib loaded only after the hash matches. One model card per model. All files under 200 MB.
 
 ## 5. API
 
@@ -138,7 +138,9 @@ Order of checks, first failure wins:
 
 | Step | Failure |
 |---|---|
+| 100 requests open, or 20 bodies from one address at once | 503 `busy` + `Retry-After` |
 | Body over 256 KB, by header or while reading | 413 |
+| Body not complete after 15 s | 408 `body_too_slow` |
 | Not `application/json`, or compressed | 415 |
 | Client over 20 failed keys in 60 s | 429 + `Retry-After` |
 | Missing, unknown or revoked key | 401 |
@@ -199,7 +201,10 @@ Operator endpoints take the Supabase access token, checked with Supabase Auth, a
 ### 5.3 Security and logs
 - `X-Frame-Options: DENY` on all responses. HSTS on HTTPS responses (not visible on localhost, say so if asked).
 - Client IP stored only as HMAC-SHA-256 with a secret from `.env`.
-- One JSON log line for each 401, 413, 415, 422, 429 and 503: time, reason, endpoint, hashed IP. Never message text or keys.
+- `CLIENT_IP_HEADER` names the header with the visitor's address behind a host's proxy. Empty means the socket address.
+- At most 2 scans, 2 exports and 4 pages of events at once. The others wait up to 10 s or get 503, never a verdict.
+- The connection to a remote database is always encrypted.
+- One JSON log line for each 401, 408, 413, 415, 422, 429 and 503: time, reason, endpoint, hashed IP. Never message text or keys.
 - Rate limits live in memory. Mark with `shortcut: single worker only, move to a shared store when scaling`.
 
 ## 6. Database (Supabase PostgreSQL)
@@ -226,7 +231,9 @@ Access:
 
 ## 7. Dashboard
 
-Next.js 14 (latest 14.x), TypeScript, Tailwind 3, Framer Motion 10, Lenis 1.3.x for smooth scroll, Supabase client. The browser never receives the API key except on explicit reveal: scans go through a Next.js server route that adds it.
+Next.js 15 (15.5.29 or later, because version 14 has critical security notices), React 19, TypeScript, Tailwind 3, Framer Motion 12, Lenis 1.3.x for smooth scroll, Supabase client. The browser never receives the API key except on explicit reveal: scans go through a Next.js server route that adds it. On a host, `SENTINEL_API` is the https address of the API.
+
+Sign-in: email and password, or GitHub through Supabase Auth. An account without `app_metadata.org_id` reaches only the public pages and `/no-access`.
 
 CSP by middleware with a nonce per response: `script-src 'self' 'nonce-...'`, no `unsafe-inline` for scripts, `connect-src` limited to self and the Supabase project over https and wss.
 
@@ -254,7 +261,7 @@ Downloads the OpenPhish list (the list only, never a listed site), mixes those l
 
 ## 9. Chrome extension [1.4]
 
-Manifest V3, plain JavaScript. Permissions: `contextMenus`, `storage`, `sidePanel`, host access to `http://localhost:8000/*` only. Select text, right-click "Scan with Sentinel-Guard", see the verdict, scores and reasons in the side panel. The options page stores the key. Text is inserted with `textContent` only.
+Manifest V3, plain JavaScript. Permissions: `contextMenus`, `storage`, `sidePanel`, host access to `http://localhost:8000/*`. For a hosted service the options page asks for permission for that one https address. Select text, right-click "Scan with Sentinel-Guard", see the verdict, scores and reasons in the side panel. The options page stores the key. Text is inserted with `textContent` only.
 
 ## 10. Tests
 

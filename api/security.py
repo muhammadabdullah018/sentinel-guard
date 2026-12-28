@@ -1,6 +1,7 @@
 """Keys, hashes, rate limits and the security log (SPEC 5.3)."""
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import secrets
@@ -36,6 +37,20 @@ def decrypt_key(token, secret):
 def hash_ip(ip, secret):
     """Keyed, because a plain hash of an IPv4 address can be reversed by trying them all (BR-11)."""
     return hmac.new(secret.encode(), ip.encode(), hashlib.sha256).hexdigest()
+
+
+def client_address(request, header):
+    """Who is asking, for the limits and the log. Behind a proxy every socket shows the proxy, so the host's
+    own header is used if one is named. Anything but exactly one plain address in it is ignored."""
+    try:
+        [value] = request.headers.getlist(header)
+        address = ipaddress.ip_address(value.strip())
+    except ValueError:
+        return request.client.host if request.client else "unknown"
+    if address.version == 4:
+        return str(address)
+    # One caller owns a whole /64 of IPv6 and could use a new address for every try, so it counts as one.
+    return str(address.ipv4_mapped or ipaddress.IPv6Address(address.packed[:8] + bytes(8)))
 
 
 class SlidingWindow:

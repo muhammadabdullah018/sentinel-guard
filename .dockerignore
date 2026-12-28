@@ -1,0 +1,6 @@
+# Leave everything out, above all .env files and datasets, then allow what the image needs.
+*
+!requirements-api.txt
+!api/*.py
+!ml/*.py
+!models/**

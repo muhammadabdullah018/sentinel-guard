@@ -38,11 +38,14 @@ try {
   Wait-Url 'http://127.0.0.1:8000/health' 'Scoring service' 90 $p
 
   Set-Location (Join-Path $root 'web')
-  if (-not (Test-Path 'node_modules')) { cmd /c 'npm ci' ; if ($LASTEXITCODE) { throw 'npm ci failed.' } }
+  $lock = 'node_modules\.package-lock.json'  # npm writes it last, so an older one means the packages are out of date
+  if (-not (Test-Path $lock) -or (Get-Item $lock).LastWriteTime -lt (Get-Item package-lock.json).LastWriteTime) {
+    cmd /c 'npm ci' ; if ($LASTEXITCODE) { throw 'npm ci failed.' }
+  }
   # The Supabase address is written into the build, so build again when settings or code are newer.
   # The new build is made beside the old one, so a failed build never takes away a working dashboard.
   $dist = $env:SENTINEL_DIST
-  $files = @(Get-ChildItem app, components, lib -Recurse -File) + @(Get-Item middleware.ts, next.config.mjs, tailwind.config.ts, package.json)
+  $files = @(Get-ChildItem app, components, lib -Recurse -File) + @(Get-Item middleware.ts, next.config.mjs, tailwind.config.ts, package.json, ..\models\report.json, ..\ml\reports\service.json)
   if (-not $Local) { $files += Get-Item (Join-Path $root '.env') }  # the local address never changes
   $newest = ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime
   $built = Join-Path $dist 'BUILD_ID'

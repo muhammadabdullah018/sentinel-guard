@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { configured, serverSupabase } from "@/lib/server";
+import { apiBase } from "@/app/auth/rules";
+import { configured, orgOf, serverSupabase } from "@/lib/server";
 
-const API = process.env.SENTINEL_API ?? "http://127.0.0.1:8000";
+const API = apiBase(process.env.SENTINEL_API);
+
+// Vercel stops the function after this many seconds: 20 for the key and 180 for the largest export.
+export const maxDuration = 200;
 
 // Everything the browser may ask for, and how the API is told who is asking.
 const ROUTES: Record<string, "key" | "operator"> = {
@@ -31,8 +35,10 @@ function sameOrigin(request: NextRequest) {
 
 const fail = (status: number, error_code: string, message: string) => NextResponse.json({ error_code, message }, { status });
 
-async function forward(request: NextRequest, { params }: { params: { path: string[] } }) {
-  const path = params.path.join("/");
+const starting = () => fail(503, "api_starting", "The scoring service is starting. Try again in a minute.");
+
+async function forward(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  const path = (await params).path.join("/");
   const kind = ROUTES[`${request.method} ${path}`];
   if (!kind) return fail(404, "not_found", "There is nothing at this address.");
   // Another website must not be able to act with the operator's cookies.
@@ -45,18 +51,21 @@ async function forward(request: NextRequest, { params }: { params: { path: strin
     return fail(413, "body_too_large", "The request is larger than 256 KB.");
   }
   if (!configured) return fail(503, "not_configured", "Supabase is not set up yet. Fill in .env and restart.");
-  const supabase = serverSupabase();
+  if (!API) return fail(503, "not_configured", "The address of the scoring service must start with https.");
+  const supabase = await serverSupabase();
   const { data: user } = await supabase.auth.getUser();
   const { data } = await supabase.auth.getSession();
   if (!user.user || !data.session) return fail(401, "not_signed_in", "Sign in again.");
+  // The API counts every refusal towards a lock-out that all operators share, so it must not see this account.
+  if (!orgOf(user.user)) return fail(403, "no_access", "This account has no access yet. The project owner must add it.");
   const bearer = { authorization: `Bearer ${data.session.access_token}` };
 
   try {
     let access: Record<string, string> = bearer;
     if (kind === "key") {
       // The browser never sees this key.
-      const answer = await fetch(`${API}/keys/active`, { headers: bearer, cache: "no-store", signal: AbortSignal.timeout(20_000) });
-      if (!answer.ok) return relay(answer);
+      const answer = await fetch(`${API}/keys/active`, { headers: bearer, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000) });
+      if (!answer.ok || !fromApi(answer)) return relay(answer);
       access = { "x-api-key": (await answer.json()).key };
     }
     const hasBody = request.method !== "GET" && request.method !== "HEAD";
@@ -65,11 +74,14 @@ async function forward(request: NextRequest, { params }: { params: { path: strin
       headers: { ...access, ...(hasBody ? { "content-type": request.headers.get("content-type") ?? "" } : {}) },
       body: hasBody ? await readLimited(request) : undefined,
       cache: "no-store",
+      redirect: "error", // the key goes to this address and no other
       signal: AbortSignal.timeout(path === "events/export" ? 180_000 : 20_000),
     });
     return relay(answer);
   } catch (error) {
     if (error instanceof TooLarge) return fail(413, "body_too_large", "The request is larger than 256 KB.");
+    // A free host sleeps when nobody uses it and needs about a minute to wake.
+    if (error instanceof Error && error.name === "TimeoutError") return starting();
     return fail(503, "api_unreachable", "The scoring service is not running. Start it and try again.");
   }
 }
@@ -94,7 +106,11 @@ async function readLimited(request: NextRequest) {
 
 class TooLarge extends Error {}
 
+/** The API answers in JSON or CSV only. Anything else is a page of the host in front of it. */
+const fromApi = (answer: Response) => /^(application\/json|text\/csv)\b/.test(answer.headers.get("content-type") ?? "");
+
 function relay(answer: Response) {
+  if (!fromApi(answer)) return starting();
   const headers = new Headers({ "cache-control": "no-store" });
   for (const name of ["content-type", "content-disposition", "retry-after", "x-total-count"]) {
     const value = answer.headers.get(name);

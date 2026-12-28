@@ -1,0 +1,33 @@
+# Render blueprint for the scoring API (https://render.com/docs/blueprint-spec).
+# Render asks for every "sync: false" value once, when the blueprint is first used. They are the values in .env.
+services:
+  - type: web
+    name: sentinel-guard-api
+    runtime: docker
+    plan: free
+    region: singapore # the nearest one to a database in Mumbai; it cannot be changed later
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass # only after the GitHub checks are green
+    buildFilter:
+      paths:
+        - Dockerfile
+        - .dockerignore
+        - requirements-api.txt
+        - render.yaml
+        - api/*.py
+        - ml/*.py
+        - models/**
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: DATABASE_URL_API
+        sync: false
+      - key: KEY_ENCRYPTION_SECRET
+        sync: false
+      - key: IP_HASH_SECRET
+        sync: false
+      # Set by Cloudflare in front of Render. See .env.example.
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP

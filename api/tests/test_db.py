@@ -4,7 +4,7 @@ import uuid
 import psycopg
 import pytest
 
-from api.db import StorageError, safe_cell, to_csv
+from api.db import StorageError, encryption, safe_cell, to_csv
 from api.tests.conftest import ORG_A, ORG_B
 
 
@@ -212,3 +212,31 @@ def test_times_come_back_in_utc(store, database):
     fresh.close()
     with psycopg.connect(database["admin"], autocommit=True) as c:
         c.execute("alter role sentinel_api reset timezone")
+
+
+@pytest.mark.parametrize("url", [
+    "postgresql://a:b@db.example.test:5432/postgres", "postgresql://a:b@db.example.test/postgres?sslmode=disable",
+    "postgresql://a:b@db.example.test/postgres?sslmode=prefer", "postgresql://a:b@localhost,db.example.test/postgres",
+    "postgresql://a:b@localhost/postgres?hostaddr=203.0.113.7", "postgresql:///postgres"])
+def test_a_remote_database_must_use_tls(url):
+    assert encryption(url) == {"sslmode": "require"}
+
+
+def test_a_local_or_already_stricter_address_is_left_alone():
+    for url in ("postgresql://a:@127.0.0.1:5432/postgres", "postgresql://a:@localhost/postgres", "postgresql://a:@[::1]/postgres",
+                "postgresql://a:b@db.example.test/postgres?sslmode=verify-full&sslrootcert=ca.crt"):
+        assert encryption(url) == {}
+
+
+def test_a_server_without_tls_is_refused_when_it_is_not_local(database, monkeypatch):
+    """The local PostgreSQL has no TLS, so it plays the remote server that refuses it."""
+    if "127.0.0.1" not in database["api"]:
+        pytest.skip("this PostgreSQL uses a file socket, where TLS does not apply")
+    from api import db
+    monkeypatch.setattr(db, "encryption", lambda url: {"sslmode": "require"})
+    s = db.Store(database["api"])
+    s.pool.timeout = 1
+    s.open()
+    with pytest.raises(StorageError):
+        s.org_for_key("hash-A")
+    s.close()

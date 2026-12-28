@@ -4,10 +4,10 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-import pandas as pd
 import scipy.sparse as sp
 import xgboost as xgb
 
+import textcnn_numpy
 from common import extract_urls, letters_only, prepare
 from evaluation import calibrate
 from urlfeat import NAMES, features, split_url
@@ -67,17 +67,14 @@ class LinearText:
 
 class TextCNNText:
     def __init__(self, folder):
-        from textcnn import load  # torch is slow to import, so only when this model is used
-        self.net, self.index, self.config = load(folder)
+        self.net, self.index, self.config = textcnn_numpy.load(folder)
         self.vocabulary = frozenset(self.index)
 
     def probabilities(self, texts):
-        from textcnn import window_scores
-        return np.array([max(window_scores(self.net, self.index, prepare(t))) for t in texts])
+        return np.array([max(textcnn_numpy.window_scores(self.net, self.index, prepare(t))) for t in texts])
 
     def reasons(self, text, count=3):
-        from textcnn import top_ngrams
-        return top_ngrams(self.net, self.index, prepare(text), count)
+        return textcnn_numpy.top_ngrams(self.net, self.index, prepare(text), count)
 
 
 TEXT_MODELS = {"tfidf_lr": LinearText, "naive_bayes": LinearText, "textcnn": TextCNNText}
@@ -186,6 +183,7 @@ def decide(composite, malicious, suspicious, low_confidence, urls_truncated):
 
 def verdicts(texts, text, url, detector, limits):
     """What the app would answer for each message, from the same parts and rules as the API."""
+    import pandas as pd  # not installed with the API
     nlp, links = np.round(text.scores(texts), 4), [collect_urls(t) for t in texts]
     url_scores = url.highest([found for found, _ in links])
     final = composite(nlp, url_scores, limits["w_nlp"], limits["w_url"])

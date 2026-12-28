@@ -1,4 +1,7 @@
-"""TextCNN (SRS Table 4.18). Every weight starts random; nothing is downloaded."""
+"""TextCNN (SRS Table 4.18). Every weight starts random; nothing is downloaded.
+
+This is the version that trains. The API scores with the same network in textcnn_numpy.py.
+"""
 import json
 from collections import Counter
 from pathlib import Path
@@ -6,8 +9,7 @@ from pathlib import Path
 import torch
 from torch import nn
 
-PAD, UNKNOWN = 0, 1
-LENGTH, STEP, WIDTHS = 512, 448, (3, 4, 5)
+from textcnn_numpy import LENGTH, PAD, WIDTHS, encode, top_ngrams, window_scores, windows  # noqa: F401
 
 
 class TextCNN(nn.Module):
@@ -35,9 +37,18 @@ class TextCNN(nn.Module):
         pooled = torch.cat([m.max(2).values for m in self.maps(ids)], 1)  # [batch, filters * 3]
         return self.output(self.dropout(pooled)).squeeze(1)
 
+    @torch.no_grad()
+    def probabilities(self, rows):
+        return [p for i in range(0, len(rows), 32) for p in torch.sigmoid(self(batch(rows[i: i + 32]))).tolist()]
 
-def encode(index, prepared):
-    return [index.get(t, UNKNOWN) for t in prepared.split()] or [UNKNOWN]
+    @torch.no_grad()
+    def pushes(self, ids):
+        """For each width, the max-pool position of every filter and what it adds to the output."""
+        found = []
+        for m, weights in zip(self.maps(batch([ids])), self.output.weight[0].reshape(len(WIDTHS), -1).tolist()):
+            value, position = m[0].max(1)
+            found.append([(p, v * w) for p, v, w in zip(position.tolist(), value.tolist(), weights)])
+        return found
 
 
 def build_vocabulary(prepared_texts, size=30_000):
@@ -48,42 +59,6 @@ def build_vocabulary(prepared_texts, size=30_000):
 def batch(rows):
     width = max(max(map(len, rows)), max(WIDTHS))
     return torch.tensor([r + [PAD] * (width - len(r)) for r in rows])
-
-
-def windows(ids):
-    if len(ids) <= LENGTH:
-        return [ids]
-    starts = [*range(0, len(ids) - LENGTH, STEP), len(ids) - LENGTH]
-    return [ids[s: s + LENGTH] for s in starts]
-
-
-@torch.no_grad()
-def window_scores(net, index, prepared):
-    rows = windows(encode(index, prepared))
-    return [p for i in range(0, len(rows), 32) for p in torch.sigmoid(net(batch(rows[i: i + 32]))).tolist()]
-
-
-@torch.no_grad()
-def top_ngrams(net, index, prepared, count):
-    """Phrases at the max-pool positions that add most to the output, in the best window."""
-    words, scores = prepared.split(), window_scores(net, index, prepared)
-    best = max(range(len(scores)), key=scores.__getitem__)
-    start = sum(len(words) > LENGTH and s for s in [min(best * STEP, max(len(words) - LENGTH, 0))])
-    piece = words[start: start + LENGTH]
-    push = Counter()
-    weight = net.output.weight[0]
-    for k, m in enumerate(net.maps(batch([encode(index, " ".join(piece))]))):
-        value, position = m[0].max(1)
-        filters = len(value)
-        for v, p, w in zip(value.tolist(), position.tolist(), weight[k * filters: (k + 1) * filters].tolist()):
-            push[" ".join(piece[p: p + WIDTHS[k]])] += v * w
-    found = []
-    for phrase, value in push.most_common():
-        if value <= 0 or len(found) == count:
-            break
-        if phrase and not any(phrase in f or f in phrase for f in found):
-            found.append(phrase)
-    return found
 
 
 def load(folder):

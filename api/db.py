@@ -5,6 +5,7 @@ import json
 from contextlib import contextmanager
 
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
@@ -22,13 +23,21 @@ class StorageError(Exception):
     """The database cannot be reached or refused the operation."""
 
 
+def encryption(url):
+    """libpq quietly falls back to plain text, so TLS is demanded. Only a database on this machine may do without."""
+    address = conninfo_to_dict(url)
+    local = address.get("host") in ("127.0.0.1", "::1", "localhost") and "hostaddr" not in address
+    return {} if local or address.get("sslmode") in ("verify-ca", "verify-full") else {"sslmode": "require"}
+
+
 class Store:
     def __init__(self, url):
         # prepare_threshold=None: the Supabase pooler does not keep prepared statements.
         self.pool = ConnectionPool(url, min_size=1, max_size=5, timeout=4, open=False,
                                    check=ConnectionPool.check_connection,  # replaces connections the network dropped
                                    kwargs={"row_factory": dict_row, "prepare_threshold": None, "connect_timeout": 4,
-                                           "keepalives": 1, "keepalives_idle": 10, "keepalives_interval": 3, "keepalives_count": 3})
+                                           "keepalives": 1, "keepalives_idle": 10, "keepalives_interval": 3, "keepalives_count": 3}
+                                   | encryption(url))
 
     def open(self):
         self.pool.open(wait=False)
@@ -105,16 +114,16 @@ class Store:
         return rows, total
 
     def export_rows(self, org, q=None, verdict=None, start=None, end=None):
-        """Every matching event, 500 at a time. No connection is held between batches, so a slow
-        download cannot use up the pool."""
+        """Every matching event, 200 at a time, because 200 long messages can already take 40 MB. No
+        connection is held between batches, so a slow download cannot use up the pool."""
         where, values = self._filters(q, verdict, start, end)
         after = "true"
         while True:
             with self._transaction(org) as c:
                 rows = c.execute(f"select {', '.join(FIELDS)} from public.scan_events where {where} and {after} "
-                                 "order by created_at desc, event_id desc limit 500", values).fetchall()
+                                 "order by created_at desc, event_id desc limit 200", values).fetchall()
             yield from rows
-            if len(rows) < 500:
+            if len(rows) < 200:
                 return
             after = "(created_at, event_id) < (%(last_time)s, %(last_id)s)"
             values |= {"last_time": rows[-1]["created_at"], "last_id": rows[-1]["event_id"]}

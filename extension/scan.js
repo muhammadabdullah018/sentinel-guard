@@ -1,5 +1,20 @@
 // Talking to the service, and turning its answers into plain words. No page access in here.
-export const SERVICE = "http://localhost:8000";
+export const SERVICE = "http://localhost:8000"; // the default, used until the options hold another address
+const SECONDS = 90; // a free host needs about a minute to wake up
+
+/** The origin of a typed address, or null if the key must not be sent there: https, or plain http on this computer with a port. */
+export function serviceOrigin(address) {
+  let url;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  // Chrome would read a * in the site name as a wildcard and grant more than one site.
+  if (url.username || url.password || url.hostname.includes("*")) return null;
+  const local = url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname) && url.port;
+  return url.protocol === "https:" || local ? url.origin : null;
+}
 
 export const LINK_REASONS = {
   entropy: "The link looks random", length: "The length of the link", special_count: "The number of symbols in the link",
@@ -27,20 +42,28 @@ export function defang(text) {
 
 export const readable = (reason) => reason.replace(/<NUM>/g, "a number").replace(/<URL>/g, "a link").replace(/<EMAIL>/g, "an email address");
 
+const isScore = (x) => typeof x === "number" && x >= 0 && x <= 1;
+const isWords = (x) => Array.isArray(x) && x.every((words) => typeof words === "string");
+const isResult = (body) => ["Safe", "Suspicious", "Malicious"].includes(body?.verdict) && isScore(body.composite_score) && isScore(body.nlp_score)
+  && (body.url_score === null || isScore(body.url_score)) && isWords(body.indicators?.text) && isWords(body.indicators?.url);
+
 /** Returns { result } or { problem }. A failure never carries a verdict. */
-export async function scan(text, key, fetcher = fetch) {
+export async function scan(text, { service = SERVICE, key }, fetcher = fetch) {
   if (!text.trim()) return { problem: "Select some text first." };
   if (!key) return { problem: "Add your API key in the options first.", options: true };
   let answer;
   try {
-    answer = await fetcher(`${SERVICE}/scan`, {
-      method: "POST", headers: { "content-type": "application/json", "x-api-key": key }, body: JSON.stringify({ message: text }), signal: AbortSignal.timeout(15000),
+    answer = await fetcher(`${service}/scan`, {
+      method: "POST", headers: { "content-type": "application/json", "x-api-key": key }, body: JSON.stringify({ message: text }), signal: AbortSignal.timeout(SECONDS * 1000),
+      redirect: "error", // a redirect would carry the key and the text to another address
     });
-  } catch {
-    return { problem: "The Sentinel-Guard service does not answer. Start it on this computer and try again." };
+  } catch (error) {
+    if (error.name === "TimeoutError") return { problem: `No answer after ${SECONDS} seconds, so there is no verdict. The service may still be waking up. Wait a minute and scan the text again.` };
+    if (service.startsWith("http:")) return { problem: `The service at ${service} does not answer, so there is no verdict. Start it on this computer and scan the text again.`, options: true };
+    return { problem: `The service at ${service} does not answer, so there is no verdict. Check your connection. If that is fine, save the address again in the options.`, options: true };
   }
   const body = await answer.json().catch(() => null);
-  if (answer.ok && body && ["Safe", "Suspicious", "Malicious"].includes(body.verdict)) return { result: body };
+  if (answer.ok && isResult(body)) return { result: body };
   if (answer.status === 401) return { problem: "The API key was not accepted. Copy the current one from System Config.", options: true };
   const wait = answer.headers.get("retry-after");
   const message = typeof body?.message === "string" ? body.message : "The service gave an answer that could not be read.";

@@ -80,7 +80,7 @@ In this order. Details are in `vault/Open items.md`.
 
 ## Phase 4: Database (needs the user's Supabase project)
 
-- [x] `001_schema.sql`, `002_rls.sql`, `003_retention.sql` (tested on a local PostgreSQL, not on Supabase yet)
+- [x] `supabase/migrations/` (tested on a local PostgreSQL, not on Supabase yet)
 - [x] Apply to `sentinel-guard` only; create the organisation, first key and default settings
 - [ ] Set `org_id` in the operator user's `app_metadata`
 - [x] Enable Realtime on `scan_events` (switched on; the live feed needs the operator to be tested)

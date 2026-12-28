@@ -47,7 +47,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
 
   useEffect(() => {
     if (!url) return setLink("lost");
-    const supabase = createBrowserClient(url, publishableKey);
+    const supabase = createBrowserClient(url, publishableKey, { cookieOptions: { sameSite: "lax", secure: location.protocol === "https:" } });
     let closed = false;
     let soon: ReturnType<typeof setTimeout> | undefined;
     let midnight: ReturnType<typeof setTimeout> | undefined;

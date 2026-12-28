@@ -33,9 +33,11 @@ async function run(request) {
   current = request.at;
   // The old result goes too, or a failed scan would bring back its verdict.
   await chrome.storage.session.remove(["request", "last"]);
+  $("busy").textContent = "Checking the text…";
   show("busy");
-  const { key } = await chrome.storage.local.get("key");
-  const { result, problem, options } = await scan(request.text, key);
+  const slow = setTimeout(() => { $("busy").textContent = "Still waiting. A service that was asleep needs about a minute to wake up."; }, 6000);
+  const { result, problem, options } = await scan(request.text, await chrome.storage.local.get(["service", "key"]));
+  clearTimeout(slow);
   if (request.at !== current) return; // a newer scan has started
   if (result) {
     chrome.storage.session.set({ last: { text: request.text, result, windowId: request.windowId } });

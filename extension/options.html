@@ -9,11 +9,14 @@
   <body>
     <main class="page">
       <h1>Sentinel-Guard options</h1>
-      <form>
+      <form novalidate>
+        <label for="service">Service address</label>
+        <input id="service" type="url" autocomplete="off" spellcheck="false" aria-describedby="service-help note">
+        <p id="service-help" class="help">The text you select is sent here. Use http://localhost:8000 for this computer, or the https:// address of your hosted service.</p>
         <label for="key">API key</label>
-        <input id="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="help">
-        <p id="help">Copy it from System Config in the dashboard. It is stored in this browser only.</p>
-        <button type="submit">Save key</button>
+        <input id="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-help note">
+        <p id="key-help" class="help">Copy it from System Config in the dashboard. It stays in this browser and is sent only to the address above.</p>
+        <button type="submit">Save</button>
         <button type="button" id="remove" class="quiet">Remove key</button>
         <p id="note" role="status"></p>
       </form>

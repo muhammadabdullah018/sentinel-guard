@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils"
  * Shader and spring timeline ported from zanwei/glass-icon-reveal (MIT):
  * https://github.com/zanwei/glass-icon-reveal
  *
- * Copied from 21st.dev (@shepovalovdenis, "Liquid Glass Logo Reveal"). Local changes: GlassIconReveal is
- * exported, and startEngine takes a MutableRefObject so it type-checks with React 18.
+ * Copied from 21st.dev (@shepovalovdenis, "Liquid Glass Logo Reveal"). Local change: GlassIconReveal is
+ * exported.
  */
 
 type Look = "light" | "dark"
@@ -934,7 +934,7 @@ export function GlassIconReveal({
 // drawn only while on screen and only when something changed.
 function startEngine(
   wrap: HTMLDivElement,
-  live: React.MutableRefObject<{ settings: Settings; loop: boolean; speed: number; time?: number }>,
+  live: React.RefObject<{ settings: Settings; loop: boolean; speed: number; time?: number }>,
 ) {
   const canvas = document.createElement("canvas")
   canvas.setAttribute("aria-hidden", "true")

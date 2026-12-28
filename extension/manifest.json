@@ -1,17 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Sentinel-Guard",
-  "version": "1.0.0",
-  "description": "Checks selected text for phishing with the Sentinel-Guard service on this computer.",
+  "version": "1.1.0",
+  "description": "Checks selected text for phishing with your Sentinel-Guard service.",
   "minimum_chrome_version": "116",
   "permissions": ["contextMenus", "storage", "sidePanel"],
   "host_permissions": ["http://localhost:8000/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "background": { "service_worker": "background.js" },
   "side_panel": { "default_path": "panel.html" },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "action": { "default_title": "Open Sentinel-Guard" },
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src http://localhost:8000; base-uri 'none'; form-action 'none'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'"
   }
 }

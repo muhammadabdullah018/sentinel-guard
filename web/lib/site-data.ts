@@ -1,6 +1,7 @@
 import "server-only";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+// Imported, not read from disk: the build carries the figures, because the host serves only this folder.
+import service from "../../ml/reports/service.json";
+import released from "../../models/report.json";
 
 /**
  * Every figure on the public site comes from here: the released report (models/report.json) and the
@@ -36,12 +37,8 @@ export const MODEL_NAMES: Record<string, string> = {
   xgboost: "XGBoost", logistic_regression: "Logistic regression",
 };
 
-function released(): Report {
-  return JSON.parse(readFileSync(join(process.cwd(), "..", "models", "report.json"), "utf8"));
-}
-
 export function siteData() {
-  const r = released();
+  const r = released as unknown as Report;
   const { data, selection } = r.reports;
   const languages = Object.keys(LANGUAGE_NAMES).map((lang) => {
     const bad = data.text[`${lang}/1`];
@@ -69,19 +66,13 @@ export function siteData() {
 
 export type SiteData = ReturnType<typeof siteData>;
 
-/** The measured service figures (tools/measure.py), or null before they exist. */
+/** The measured service figures (tools/measure.py). */
 type Service = {
   scans: number; median_seconds: number; p95_seconds: number; api_memory_mb: number; errors?: number; database: string;
   feed?: { trials: number; arrived: number; p90_seconds: number };
   audit_log?: { rows: number; page_shown_seconds: number[] };
 };
-export function serviceData(): Service | null {
-  try {
-    return JSON.parse(readFileSync(join(process.cwd(), "..", "ml", "reports", "service.json"), "utf8"));
-  } catch {
-    return null;
-  }
-}
+export const serviceData = (): Service => service;
 
 /** The report stores four decimals, so two decimal places of a percentage show the measured value exactly. */
 export const pct = (v: number | undefined | null) => (v === undefined || v === null ? "–" : `${(v * 100).toFixed(2)}%`);

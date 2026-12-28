@@ -1,13 +1,19 @@
 """API rules with a small stand-in for the models and the database. Real models: test_real_models.py."""
+import asyncio
 import json
+import logging
 import socket
 import threading
 import time
 import uuid
 import weakref
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 from cryptography.fernet import Fernet
+from fastapi import Request
 from fastapi.testclient import TestClient
 
 import api.app as module
@@ -90,7 +96,7 @@ def scorer():
 def client(scorer):
     state = module.app.state
     state.config = module.Config({"IP_HASH_SECRET": "s", "KEY_ENCRYPTION_SECRET": Fernet.generate_key().decode(),
-                                  "SUPABASE_URL": "http://auth.test", "SUPABASE_PUBLISHABLE_KEY": "p"})
+                                  "SUPABASE_URL": "http://auth.test", "SUPABASE_PUBLISHABLE_KEY": "p", "DATABASE_URL_API": "the fake store"})
     state.scorer, state.store = scorer, FakeStore()
     state.key_limit, state.failure_limit, state.operators = security.SlidingWindow(60), security.SlidingWindow(20), {}
     state.sign_in_locks = weakref.WeakValueDictionary()
@@ -450,7 +456,6 @@ def test_names_of_unknown_fields_are_not_echoed(operator):
 
 
 def test_bad_keys_sent_at_the_same_time_are_all_counted(client):
-    from concurrent.futures import ThreadPoolExecutor
     looked_up = []
     slow = client.app.state.store.org_for_key
     client.app.state.store.org_for_key = lambda h: looked_up.append(h) or time.sleep(0.05) or slow(h)
@@ -499,7 +504,6 @@ def test_a_stalled_database_does_not_hold_the_request(client, monkeypatch):
 
 
 def test_many_good_requests_at_once_are_not_taken_for_failures(client):
-    from concurrent.futures import ThreadPoolExecutor
     quick = client.app.state.store.org_for_key
     client.app.state.store.org_for_key = lambda h: time.sleep(0.02) or quick(h)
     for _ in range(19):
@@ -507,3 +511,175 @@ def test_many_good_requests_at_once_are_not_taken_for_failures(client):
     with ThreadPoolExecutor(40) as pool:
         codes = set(pool.map(lambda _: client.post("/scan", json={"message": "a"}, headers=H).status_code, range(40)))
     assert codes == {200}
+
+
+# ---- on a public host
+
+def asking(*addresses, header="cf-connecting-ip"):
+    headers = [(header.encode(), a.encode()) for a in addresses]
+    return Request({"type": "http", "headers": headers, "client": ("10.0.0.1", 1)})
+
+
+@pytest.mark.parametrize("sent, seen", [
+    (["203.0.113.7"], "203.0.113.7"), ([" 203.0.113.7 "], "203.0.113.7"), (["::ffff:203.0.113.7"], "203.0.113.7"),
+    (["2001:db8:1:2:aaaa::1"], "2001:db8:1:2::"), (["2001:db8:1:2:bbbb::9"], "2001:db8:1:2::"),  # one /64 is one caller
+    ([], "10.0.0.1"), ([""], "10.0.0.1"), (["nonsense"], "10.0.0.1"), (["203.0.113.7, 198.51.100.1"], "10.0.0.1"),
+    (["203.0.113.7", "198.51.100.1"], "10.0.0.1"), (["203.0.113.7:80"], "10.0.0.1")])
+def test_address_comes_from_the_named_header_only_if_it_is_one_plain_address(sent, seen):
+    assert security.client_address(asking(*sent), "CF-Connecting-IP") == seen
+
+
+@pytest.mark.parametrize("setting", ["", "X-Other", "not a header", "\u062f"])
+def test_without_a_usable_setting_the_socket_address_counts(setting):
+    assert security.client_address(asking("203.0.113.7"), setting) == "10.0.0.1"
+    assert security.client_address(asking("203.0.113.7", header="x-forwarded-for"), setting) == "10.0.0.1"
+
+
+def test_one_attacker_behind_the_proxy_locks_out_only_himself(client):
+    client.app.state.config.ip_header = "CF-Connecting-IP"
+    attacker, other = {"CF-Connecting-IP": "203.0.113.7"}, {"CF-Connecting-IP": "198.51.100.1"}
+    for _ in range(20):
+        client.post("/scan", json={"message": "a"}, headers={"X-API-Key": "bad"} | attacker)
+    assert client.post("/scan", json={"message": "a"}, headers=H | attacker).status_code == 429
+    assert client.post("/scan", json={"message": "a"}, headers=H | other).status_code == 200
+
+
+def test_hsts_only_where_the_visitor_used_https(client):
+    name = "strict-transport-security"
+    assert name not in client.get("/health").headers
+    assert name in client.get("/health", headers={"X-Forwarded-Proto": "https"}).headers
+
+
+@pytest.mark.parametrize("name", module.NEEDED)
+def test_half_configured_is_not_ready_and_does_not_say_why(client, name):
+    full = dict.fromkeys(module.NEEDED, "x")
+    client.app.state.config = module.Config(full)
+    assert client.get("/health").status_code == 200
+    client.app.state.config = module.Config(full | {name: ""})
+    r = client.get("/health")
+    assert r.status_code == 503 and r.json() == {"status": "not_ready"}
+
+
+def test_a_broken_database_address_is_not_logged_and_does_not_stop_the_service(scorer, caplog):
+    state = module.app.state
+    state.scorer, state.store = scorer, None
+    state.config = module.Config(dict.fromkeys(module.NEEDED, "x") | {"DATABASE_URL_API": "postgresql://user:my-password%zz@db.test/x"})
+    security.security_log.propagate = True
+    try:
+        with caplog.at_level("WARNING", logger="sentinel.security"), TestClient(module.app) as c:
+            assert c.get("/health").status_code == 503
+    finally:
+        security.security_log.propagate = False
+        state.config = state.scorer = state.store = None
+    assert "not a database address" in caplog.text and "my-password" not in caplog.text
+
+
+def test_a_log_file_that_cannot_be_written_does_not_stop_the_service(monkeypatch, capsys):
+    def refused(*args, **kwargs):
+        raise PermissionError("read-only")
+    log = logging.getLogger("sentinel.test")
+    monkeypatch.setattr(security, "security_log", log)
+    monkeypatch.setattr(module, "RotatingFileHandler", refused)
+    module.set_up_logging()
+    security.log_event("still logged", 503, "startup", "")
+    assert json.loads(capsys.readouterr().out)["reason"] == "still logged"
+
+
+def test_a_body_that_trickles_in_is_given_up(monkeypatch):
+    monkeypatch.setattr(module, "BODY_SECONDS", 0.05)
+
+    async def receive():
+        await asyncio.sleep(0.02)
+        return {"type": "http.request", "body": b" ", "more_body": True}
+
+    with pytest.raises(module.ApiError) as error:
+        app = SimpleNamespace(state=SimpleNamespace(bodies=Counter(), config=None))
+        asyncio.run(module.read_body(Request({"type": "http", "headers": [], "app": app}, receive)))
+    assert error.value.status == 408 and not app.state.bodies
+
+
+def test_only_a_few_scans_run_at_once_and_the_rest_wait(client, scorer):
+    running, most = [], []
+
+    def score(message):
+        running.append(1)
+        most.append(len(running))
+        time.sleep(0.05)
+        running.pop()
+        return {"score": 0.2, "reasons": [], "low_confidence": False}
+
+    scorer.text.score = score
+    with ThreadPoolExecutor(12) as pool:
+        codes = list(pool.map(lambda _: client.post("/scan", json={"message": "a"}, headers=H).status_code, range(12)))
+    assert codes == [200] * 12 and max(most) == module.MAX_SCANS
+
+
+def test_a_scan_that_waits_too_long_gets_no_verdict(client, scorer, monkeypatch):
+    monkeypatch.setattr(module, "SCAN_WAIT_SECONDS", 0.1)
+    normal = scorer.text.score
+    scorer.text.score = lambda m: time.sleep(1) or normal(m)
+    with ThreadPoolExecutor(module.MAX_SCANS + 1) as pool:
+        answers = list(pool.map(lambda _: client.post("/scan", json={"message": "a"}, headers=H), range(module.MAX_SCANS + 1)))
+    [refused] = [r for r in answers if r.status_code != 200]
+    assert code(refused) == (503, "analysis_unavailable") and refused.headers["Retry-After"] == "5"
+    assert len(client.app.state.store.stored) == module.MAX_SCANS
+
+
+def test_too_many_open_requests_are_refused_but_health_answers(client, monkeypatch):
+    monkeypatch.setattr(module, "MAX_OPEN", 1)
+    inside, stop = threading.Event(), threading.Event()
+    client.app.state.store.org_for_key = lambda h: inside.set() or stop.wait(5) and ORG
+    with ThreadPoolExecutor(1) as pool:
+        first = pool.submit(client.post, "/scan", json={"message": "a"}, headers=H)
+        inside.wait(5)
+        r = client.post("/scan", json={"message": "a"}, headers=H)
+        assert code(r) == (503, "busy") and r.headers["x-frame-options"] == "DENY"
+        assert client.get("/health").status_code == 200
+        stop.set()
+        assert first.result().status_code == 200
+    assert client.get("/events", headers=H).status_code == 200  # the place is free again
+
+
+def test_exports_have_a_limit_and_give_their_place_back(client):
+    for _ in range(module.MAX_EXPORTS + 1):
+        assert client.get("/events/export", headers=H).status_code == 200
+    client.app.state.exports = asyncio.Semaphore(0)
+    assert code(client.get("/events/export", headers=H)) == (503, "busy")
+
+
+def test_a_slow_scan_keeps_its_place_until_its_thread_has_ended(client, scorer, monkeypatch):
+    monkeypatch.setattr(scoring, "BRANCH_SECONDS", 0.1)
+    monkeypatch.setattr(module, "SCAN_WAIT_SECONDS", 0.1)
+    go, real = threading.Event(), scorer.url.score
+    monkeypatch.setattr(scorer.url, "score", lambda urls: go.wait(10) and real(urls))
+    for _ in range(module.MAX_SCANS):
+        assert client.post("/scan", json={"message": "hi"}, headers=H).status_code == 503
+    started = len(scorer.abandoned)
+    refused = client.post("/scan", json={"message": "hi"}, headers=H)
+    # The refused scan started no new thread, so slow scans cannot pile up behind each other.
+    assert refused.status_code == 503 and "verdict" not in refused.json() and len(scorer.abandoned) == started
+    go.set()
+    monkeypatch.setattr(scoring, "BRANCH_SECONDS", 5.0)
+    monkeypatch.setattr(module, "SCAN_WAIT_SECONDS", 5)
+    assert client.post("/scan", json={"message": "hi"}, headers=H).status_code == 200
+
+
+def test_one_address_cannot_take_every_place_with_slow_bodies(client):
+    state = client.app.state
+    state.bodies["another caller"] = module.MAX_BODIES
+    assert client.post("/scan", json={"message": "hi"}, headers=H).status_code == 200
+    state.bodies.clear()
+    monkey, state.bodies = state.bodies, defaultdict(lambda: module.MAX_BODIES)
+    answer = client.post("/scan", json={"message": "hi"}, headers=H)
+    state.bodies = monkey
+    assert (answer.status_code, answer.json()["error_code"]) == (503, "busy")
+    assert client.post("/scan", json={"message": "hi"}, headers=H).status_code == 200 and not state.bodies
+
+
+def test_a_page_of_events_gives_its_place_back_also_after_a_failure(client, monkeypatch):
+    monkeypatch.setattr(module, "SCAN_WAIT_SECONDS", 0.2)
+    for _ in range(module.MAX_PAGES + 1):
+        assert client.get("/events", headers=H).status_code == 200
+    monkeypatch.setattr(client.app.state.store, "events", lambda *_: (_ for _ in ()).throw(StorageError("down")))
+    for _ in range(module.MAX_PAGES + 1):
+        assert client.get("/events", headers=H).json()["error_code"] == "storage_unavailable"

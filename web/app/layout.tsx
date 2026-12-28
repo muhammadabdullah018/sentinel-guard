@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0B1026" }; // --night, the colour of the sidebar
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  headers(); // render per request, so every page gets its own script nonce
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  await headers(); // render per request, so every page gets its own script nonce
   return (
     <html lang="en" dir="ltr" className={fontClasses}>
       <body>{children}</body>

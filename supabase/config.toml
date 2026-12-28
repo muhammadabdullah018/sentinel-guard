@@ -1,0 +1,12 @@
+# For the Supabase CLI and the GitHub integration, which applies new files in supabase/migrations on push.
+# The integration does NOT send these settings to the live project: that needs a [remotes.<name>] entry, and there is none.
+# Change live settings, such as sign-up being off, in the Supabase dashboard.
+# https://supabase.com/docs/guides/local-development/cli/config
+project_id = "sentinel-guard"
+
+[db]
+major_version = 17
+
+[auth]
+# Operators are added by hand. Do not use auth.email.enable_signup for this: it also stops people from signing in.
+enable_signup = false

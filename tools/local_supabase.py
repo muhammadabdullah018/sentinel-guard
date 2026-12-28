@@ -1,7 +1,7 @@
 """A small stand-in for Supabase on this laptop: PostgreSQL, sign-in and the live feed.
 
 It is NOT Supabase. It exists so the dashboard can be tested, and shown without internet, before
-the real project is set up. It uses the same tables and access rules (supabase/*.sql).
+the real project is set up. It uses the same tables and access rules (supabase/migrations).
 It listens on this machine only and writes its settings to .env.local-demo.
 Sign in with operator@sentinel.test and the password in OPERATOR below.
 
@@ -34,6 +34,7 @@ from psycopg.rows import dict_row
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from api.security import encrypt_key, hash_key, new_api_key  # noqa: E402
+from setup_db import migrate  # noqa: E402
 
 ENV, DATA, PORT = ROOT / ".env.local-demo", ROOT / ".local" / "pg", 54321
 TABLES = ("scan_events", "stream_truth")
@@ -45,9 +46,11 @@ OPERATOR = ("operator@sentinel.test", "local-demo-only")
 def prepare(admin, env):
     """Create the tables, one organisation and its key the first time."""
     with psycopg.connect(admin, autocommit=True) as c:
-        if not c.execute("select to_regclass('public.scan_events')").fetchone()[0]:
-            for name in ("local_stub.sql", "001_schema.sql", "002_rls.sql", "003_retention.sql"):
-                c.execute((ROOT / "supabase" / name).read_text(encoding="utf-8"))
+        new = not c.execute("select to_regclass('public.scan_events')").fetchone()[0]
+        if new:
+            c.execute((ROOT / "supabase" / "local_stub.sql").read_text(encoding="utf-8"))
+        migrate(c)
+        if new:
             c.execute("""create function private.announce() returns trigger language plpgsql as $$
                          begin perform pg_notify('inserted', tg_table_name || ' ' || new.event_id); return new; end $$""")
             for table in TABLES:

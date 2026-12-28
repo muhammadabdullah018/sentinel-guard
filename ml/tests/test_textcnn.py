@@ -1,9 +1,9 @@
 import json
 
 import pytest
-import torch
 
-import textcnn as t
+torch = pytest.importorskip("torch", reason="PyTorch is only installed for training")
+import textcnn as t  # noqa: E402
 
 
 def test_parameter_count_matches_srs_table_4_18():

@@ -77,7 +77,7 @@ export function Exhibit({ message, reasons, language, lit, onLight, className = 
 export function Links({ text, submitted = [] }: { text: string; submitted?: string[] }) {
   const links = [...new Set([...linksIn(text), ...submitted])].slice(0, 20);
   const [copied, setCopied] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!links.length) return null;
   return (

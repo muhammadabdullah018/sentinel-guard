@@ -1,9 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-
-const PUBLIC = new Set(["/login", "/welcome", "/how-it-works", "/security", "/research", "/about", "/privacy", "/terms", "/intro-gate.js"]);
+import { cookieRules, detour, orgOf, type Visitor } from "./app/auth/rules";
 
 const SUPABASE = process.env.SUPABASE_URL ?? "";
+const KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
 
 function policy(nonce: string) {
   const dev = process.env.NODE_ENV === "development";
@@ -29,32 +29,28 @@ export async function middleware(request: NextRequest) {
   inbound.set("content-security-policy", csp); // Next reads the nonce from here
   let response = NextResponse.next({ request: { headers: inbound } });
 
-  let signedIn = false;
-  if (SUPABASE) {
-    const supabase = createServerClient(SUPABASE, process.env.SUPABASE_PUBLISHABLE_KEY ?? "", {
+  let visitor: Visitor = "signed-out";
+  if (SUPABASE && KEY) {
+    const supabase = createServerClient(SUPABASE, KEY, {
+      cookieOptions: cookieRules(request.headers.get("host")),
       cookies: {
         getAll: () => request.cookies.getAll(),
-        setAll: (cookies) => {
+        setAll: (cookies, noStore) => {
           cookies.forEach(({ name, value }) => request.cookies.set(name, value));
           inbound.set("cookie", request.cookies.toString());
           response = NextResponse.next({ request: { headers: inbound } });
           cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          Object.entries(noStore).forEach(([name, value]) => response.headers.set(name, value)); // no cache may keep a session
         },
       },
     });
     const { data } = await supabase.auth.getUser();
-    signedIn = Boolean(data.user);
+    if (data.user) visitor = orgOf(data.user) ? "operator" : "guest";
   }
 
-  const path = request.nextUrl.pathname;
-  // The public site and its gate script are open to everyone; a signed-out visit to "/" lands on /welcome.
-  const open = PUBLIC.has(path) || path.startsWith("/api/");
-  if (!signedIn && !open) {
-    const target = NextResponse.redirect(new URL(path === "/" ? "/welcome" : "/login", request.url));
-    response.cookies.getAll().forEach((c) => target.cookies.set(c));
-    response = target;
-  } else if (signedIn && path === "/login") {
-    const target = NextResponse.redirect(new URL("/", request.url));
+  const elsewhere = detour(request.nextUrl.pathname, visitor);
+  if (elsewhere) {
+    const target = NextResponse.redirect(new URL(elsewhere, request.url));
     response.cookies.getAll().forEach((c) => target.cookies.set(c));
     response = target;
   }
