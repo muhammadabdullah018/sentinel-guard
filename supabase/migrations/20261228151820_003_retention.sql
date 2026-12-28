@@ -1,4 +1,5 @@
--- Message text is wiped after 30 days. The hash, scores and reasons stay (TBD-01).
+-- Message text is wiped after 30 days. The reasons quote it, so they are wiped too.
+-- The hash, scores and verdict stay (TBD-01).
 
 create function private.wipe_old_payloads() returns bigint language sql security definer set search_path = ''
   as $$

@@ -14,7 +14,9 @@ def test_text_that_only_looks_like_a_link_is_skipped():
 
 
 @pytest.mark.parametrize("written", ["ht\u200btp://bad.test/login", "h\u00adttp://bad.test/login", "\uff48\uff54\uff54\uff50://bad.test/login",
-                                     "http:/\u2060/bad.test/login", "ww\u200dw.bad.test/login"])
+                                     "http:/\u2060/bad.test/login", "ww\u200dw.bad.test/login",
+                                     "ht\u2800tp://bad.test/login", "ht\u17b4tp://bad.test/login", "ht\u180btp://bad.test/login",
+                                     "ht\ufff0tp://bad.test/login", "ht\U000e0002tp://bad.test/login"])
 def test_a_link_cannot_hide_behind_invisible_or_wide_letters(written):
     found, _ = i.collect_urls(f"open {written} today")
     assert len(found) == 1 and "bad.test/login" in found[0]
