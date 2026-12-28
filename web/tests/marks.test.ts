@@ -83,3 +83,27 @@ test("a forged list of submitted links cannot carry a working address", () => {
     }
   }
 });
+
+test("a link cannot hide behind invisible or wide letters", () => {
+  for (const written of ["ht\u200btp://bad.test/login", "h\u00adttp://bad.test/login", "\uff48\uff54\uff54\uff50://bad.test/login", "http:/\u2060/bad.test/login",
+    "ht\u0001tp://bad.test/login", "h\u{e0020}ttp://bad.test/login"]) {
+    const message = `open ${written} today آپ`;
+    assert.deepEqual(linksIn(message), ["http://bad.test/login"], written);
+    assert.equal(defang(message), "open hxxp://bad[.]test/login today آپ");
+    assert.deepEqual(split(message, ["<URL>"]).filter((p) => p.link), [{ text: "hxxp://bad[.]test/login", link: true, reason: 0 }]);
+    assert.equal(text(split(message, ["today"])), "open hxxp://bad[.]test/login today آپ");
+    assert.equal(defangLine(written), "hxxp://bad[.]test/login");
+  }
+  assert.deepEqual(linksIn("open ww\u200dw.bad.test/login"), ["www.bad.test/login"]);
+  // Not a link for the API, but it still must not be shown as a working address.
+  assert.equal(defang("a\u200bwww.bad.test"), "a\u200bwww[.]bad[.]test");
+  // Only the link is cleaned. An Urdu word keeps its joiners.
+  assert.equal(defang("می\u200cخواہم 1\uff0c http://a.test"), "می\u200cخواہم 1\uff0c hxxp://a[.]test");
+});
+
+test("a long message in another script is searched quickly", () => {
+  const start = performance.now();
+  split("\ufdfa".repeat(50_000), []);
+  linksIn("ht\u200btp://a.test ".repeat(2_700));
+  assert.ok(performance.now() - start < 1500, `${performance.now() - start} ms`);
+});

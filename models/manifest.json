@@ -1,8 +1,8 @@
 {
- "version": "v1",
- "text_model_version": "text-v1",
- "url_model_version": "url-v1",
- "language_model_version": "language-v1",
+ "version": "v2",
+ "text_model_version": "text-v2",
+ "url_model_version": "url-v2",
+ "language_model_version": "language-v2",
  "seed": 231154,
  "initialisation": "random or default values; nothing pretrained",
  "datasets": [
@@ -487,39 +487,39 @@
   "limit": 0.8773
  },
  "thresholds": {
-  "malicious": 0.2814,
+  "malicious": 0.28,
   "suspicious": 0.2222,
   "suspicious_moved_below_malicious": false,
-  "w_nlp": 0.5,
-  "w_url": 0.5
+  "w_nlp": 0.75,
+  "w_url": 0.25
  },
  "metrics": {
-  "accuracy": 0.904,
-  "precision": 0.5427,
-  "recall": 0.9257,
-  "fpr": 0.0987,
-  "f1": 0.6842,
-  "pr_auc": 0.9405,
-  "ece": 0.0476
+  "accuracy": 0.9818,
+  "precision": 0.9213,
+  "recall": 0.9159,
+  "fpr": 0.0099,
+  "f1": 0.9186,
+  "pr_auc": 0.9494,
+  "ece": 0.0269
  },
  "release_checks": {
   "accuracy at least 0.80 (NFR-05)": true,
   "false positives at most 0.10 (NFR-07)": true,
   "recall at least 0.75 (NFR-28)": true,
-  "robust recall not more than 2 points lower": true
+  "robust recall not more than 2 points lower": false
  },
  "second_member_approval": "pending (FR-77 c)",
  "files": {
   "card_language.md": {
-   "sha256": "f4b4ee3eb7fe32222cc36953cc0eca4432392baa86a3696b794603501183782e",
+   "sha256": "b9ee26d2e3b3459de91191d4d3e21cfaebfac511e042319951730c328f652eb2",
    "bytes": 654
   },
   "card_text.md": {
-   "sha256": "f9fcf540957e658dfcb61ca2a0f27a777c6216df4b57d88d44e1885d36c97203",
-   "bytes": 2424
+   "sha256": "5f73509a7aba3269b1f2ec8845dcde520dcb469b6a48e27313019c23a3a34351",
+   "bytes": 2421
   },
   "card_url.md": {
-   "sha256": "093df6030e130da7ec2b34d28832f310947d39078fd380a0361245445bb3141e",
+   "sha256": "e5f5e1430e224f9abdbbf649c3f0a8a804b342cdd673447d84938bd9bbe414f2",
    "bytes": 1186
   },
   "langid.joblib": {
@@ -527,8 +527,8 @@
    "bytes": 2673228
   },
   "report.json": {
-   "sha256": "ac5ae82d20bd8879747f22e9283339a29e45318c35de248a3ca97a2038e11dbd",
-   "bytes": 31968
+   "sha256": "65b86a91ffffbb7c842e442dbdd945bb0c9109b4cb36a5647c1b73149cf44161",
+   "bytes": 32431
   },
   "textcnn.json": {
    "sha256": "cce4d05847e48078ccbba8a96303739c0694d64cb87b02ea7189e1d383e885e5",

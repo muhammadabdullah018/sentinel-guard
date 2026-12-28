@@ -3,7 +3,7 @@ import { useLenis } from "lenis/react";
 import { useCallback, useEffect, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { LANGUAGES, percent, script } from "@/lib/format";
-import { MODEL_NAMES, type Metrics, type Report } from "@/lib/lab";
+import { MODEL_NAMES, RELEASE_NOTES, type Metrics, type Report } from "@/lib/lab";
 import { Bars, Intervals, Matrix, Reliability, type Range } from "./charts";
 import { EvasionLab } from "./evasion-lab";
 import { Loading, Notice } from "./parts";
@@ -155,7 +155,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
         <div className="grid gap-6 lg:grid-cols-3">
           <Sheet><h3 className="text-lead">Text model</h3><p className="mt-2 text-small">
             {report.text_model.kind === "textcnn" ? "A small neural network that looks for telling phrases of 3 to 5 words. Every weight started as a random number." : "Turns words and pieces of words into numbers, then weighs them."}{" "}
-            It knows {count(report.text_model.vocabulary)} words from the training messages. Long messages are read in overlapping parts, so padding cannot easily hide a scam.</p></Sheet>
+            It knows {count(report.text_model.vocabulary)} words from the training messages. Long messages are read in overlapping parts, but padding can still hide a scam: see “Where it fails”.</p></Sheet>
           <Sheet><h3 className="text-lead">Link model</h3><p className="mt-2 text-small">{count(r.url.params.trees)} small decision trees read {r.url.features.length} facts about a link, such as its length and the site name. The link is never opened.</p></Sheet>
           <Sheet><h3 className="text-lead">Language detector</h3><p className="mt-2 text-small">Looks at groups of 1 to 4 letters. It trained on {count(r.langid.train_rows)} pieces of text. If it is not sure, the message cannot be called Safe.</p></Sheet>
         </div>
@@ -183,6 +183,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
       </Chapter>
 
       <Chapter id="results" title="Results" lead={`The complete verdict, both models together, on ${count(overall.n)} ${set} messages. A message counts as flagged above ${pick.thresholds.malicious}.`}>
+        {RELEASE_NOTES[report.version] && <p role="note" className="mb-6 rounded-sheet bg-suspicious-tint p-4">{RELEASE_NOTES[report.version]}</p>}
         <Sheet className="mb-6">
           <h3 className="mb-3 text-lead">Targets</h3>
           <table className="w-full text-small">
@@ -241,7 +242,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
               <li>A phishing page on a well-known website looks safe, because only its address is read.</li>
               <li>A shortened link hides its target, and we never open links to find out.</li>
               <li>A link written inside a message without http or www, such as “site.com/login”, is read as words only. Put it in the links box to have it checked.</li>
-              <li>Attachments, pictures and the sender are not checked.</li>
+              <li>The models do not see attachments, pictures or the sender.</li>
             </ul>
           </Sheet>
         </div>

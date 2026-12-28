@@ -169,6 +169,35 @@ class Store:
             c.execute("insert into public.stream_truth (event_id, org_id, is_malicious, source) values (%s, %s, %s, %s)",
                       (event_id, org, is_malicious, source))
 
+    def add_mail(self, org, mail):
+        """Safe to repeat: the answer to the first try may have been lost."""
+        columns = list(mail)
+        values = {k: Jsonb(v) if k in ("warnings", "steps") else v for k, v in mail.items()} | {"org_id": org}
+        names = ", ".join(["org_id", *columns])
+        marks = ", ".join(f"%({c})s" for c in ["org_id", *columns])
+        with self._transaction(org) as c:
+            c.execute(f"insert into public.mail_log ({names}) values ({marks}) on conflict (mail_id) do nothing", values)
+
+    def update_mail(self, org, mail_id, changes):
+        values = {k: Jsonb(v) if k in ("warnings", "steps") else v for k, v in changes.items()} | {"mail_id": mail_id}
+        with self._transaction(org) as c:
+            c.execute(f"update public.mail_log set {', '.join(f'{k} = %({k})s' for k in changes)} where mail_id = %(mail_id)s", values)
+
+    def move_mails(self, org, mail_ids, place, step):
+        """One step for many mails at once, because each trip to a database far away takes time."""
+        with self._transaction(org) as c:
+            c.execute("update public.mail_log set place = %s, steps = steps || %s where mail_id = any(%s::uuid[])",
+                      (place, Jsonb([step]), [str(m) for m in mail_ids]))
+
+    def mails(self, org, limit=50, tests_only=False):
+        """Newest first, with the scan of each mail. limit None: all of them."""
+        with self._transaction(org) as c:
+            return c.execute("select m.mail_id, m.event_id, m.created_at, m.sender, m.subject, m.test_kind, m.verdict, m.place, m.warnings, "
+                             "m.steps, e.payload_text, e.nlp_score::float8, e.url_score::float8, e.composite_score::float8, e.language, "
+                             "e.low_confidence, e.indicators from public.mail_log m left join public.scan_events e using (event_id) "
+                             f"where {'m.test_kind is not null' if tests_only else 'true'} "
+                             "order by m.created_at desc, m.mail_id desc limit %s", (limit,)).fetchall()
+
 
 FORMULA_STARTS = tuple("=+-@\t\r\n\uff1d\uff0b\uff0d\uff20")  # the last four are the full-width forms
 

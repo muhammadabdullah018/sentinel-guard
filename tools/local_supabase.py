@@ -28,6 +28,7 @@ import uvicorn
 from cryptography.fernet import Fernet
 from dotenv import dotenv_values
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from psycopg.rows import dict_row
 
@@ -38,7 +39,7 @@ from setup_db import migrate  # noqa: E402
 
 ENV, DATA, PORT = ROOT / ".env.local-demo", ROOT / ".local" / "pg", 54321
 TABLES = ("scan_events", "stream_truth")
-HOUR = 3600
+SESSION = 12 * 3600  # a demo day, so nobody is signed out in the middle of a presentation
 # Not a secret: this server only answers on 127.0.0.1 and holds demo data. Real sign-in is Supabase Auth.
 OPERATOR = ("operator@sentinel.test", "local-demo-only")
 
@@ -59,8 +60,8 @@ def prepare(admin, env):
         if not org:
             org = c.execute("insert into organizations (name) values ('Local demo') returning org_id").fetchone()
             t = json.loads((ROOT / "models" / "manifest.json").read_text(encoding="utf-8"))["thresholds"]
-            c.execute("insert into detection_settings (org_id, malicious_threshold, suspicious_threshold) values (%s, %s, %s)",
-                      (org[0], t["malicious"], t["suspicious"]))
+            c.execute("insert into detection_settings (org_id, malicious_threshold, suspicious_threshold, w_nlp, w_url) values (%s, %s, %s, %s, %s)",
+                      (org[0], t["malicious"], t["suspicious"], t["w_nlp"], t["w_url"]))
             key = new_api_key()
             c.execute("insert into api_keys (org_id, key_hash, key_encrypted) values (%s, %s, %s)",
                       (org[0], hash_key(key), encrypt_key(key, env["KEY_ENCRYPTION_SECRET"])))
@@ -101,13 +102,13 @@ class Stand:
         return b64(hmac.new(self.env["LOCAL_JWT_SECRET"].encode(), text.encode(), hashlib.sha256).digest())
 
     def session(self):
-        expires = int(time.time()) + HOUR
+        expires = int(time.time()) + SESSION
         claims = {"sub": self.user["id"], "aud": "authenticated", "role": "authenticated", "exp": expires,
                   "email": self.user["email"], "app_metadata": self.user["app_metadata"]}
         head = b64(b'{"alg":"HS256","typ":"JWT"}') + "." + b64(json.dumps(claims).encode())
         refresh = secrets.token_urlsafe(16)
         self.refresh_tokens.add(refresh)
-        return {"access_token": f"{head}.{self._sign(head)}", "token_type": "bearer", "expires_in": HOUR, "expires_at": expires,
+        return {"access_token": f"{head}.{self._sign(head)}", "token_type": "bearer", "expires_in": SESSION, "expires_at": expires,
                 "refresh_token": refresh, "user": self.user}
 
     def claims(self, token):
@@ -160,6 +161,8 @@ def build(stand):
         yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    # The dashboard signs in from the browser, as with Supabase. Only pages of this computer may ask.
+    app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+", allow_methods=["*"], allow_headers=["*"])
 
     @app.post("/auth/v1/token")
     async def token(request: Request, grant_type: str = ""):

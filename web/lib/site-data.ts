@@ -24,7 +24,7 @@ type Report = {
     newest_links: { all: Metrics; domains_never_seen: Metrics };
     real_roman_urdu: { n: number };
   } | null;
-  robustness?: { worst_drop: number; original: { messages: { malicious: number } }; tricks: Record<string, { name: string; changes: string; messages: { malicious: number }; messages_drop: number }> } | null;
+  robustness?: { worst_drop: number; messages: number; messages_with_links: number; original: { messages: { malicious: number } }; tricks: Record<string, { name: string; changes: string; messages: { malicious: number }; messages_drop: number }> } | null;
   reports: {
     data: { text: Record<string, Record<Split, number>>; urls: Record<string, Record<string, number>>; shared_text: { hash: number; group: number } };
     selection: { text_selected: string; text_candidates: Record<string, { val_pr_auc: number; p95_ms: number }>; thresholds: { malicious: number; suspicious: number } };

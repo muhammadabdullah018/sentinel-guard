@@ -65,7 +65,7 @@ def test_a_new_project_has_its_history_and_operator_and_a_second_run_changes_not
 
 def test_tables_made_without_a_history_are_listed_and_not_made_again(admin):
     with admin.transaction(force_rollback=True):
-        admin.execute("drop schema supabase_migrations cascade")
+        admin.execute("drop schema supabase_migrations cascade; drop table mail_log")  # such a project is older than Mail Guard
         assert setup_db.migrate(admin) == [name for _, name in FILES[3:]]
         assert history(admin) == FILES
 

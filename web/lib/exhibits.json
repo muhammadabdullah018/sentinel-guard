@@ -1,12 +1,14 @@
 {
  "scored_with": {
-  "nlp_model_version": "text-v1",
-  "url_model_version": "url-v1"
+  "nlp_model_version": "text-v2",
+  "url_model_version": "url-v2"
  },
- "release": "v1",
+ "release": "v2",
  "thresholds": {
-  "malicious": 0.2814,
-  "suspicious": 0.2222
+  "malicious": 0.28,
+  "suspicious": 0.2222,
+  "w_nlp": 0.75,
+  "w_url": 0.25
  },
  "messages": [
   {
@@ -15,7 +17,7 @@
    "message": "Dear SSA Client, Sorry for the interruption, but we are having trouble authorising your Online Banking/Visa Account. As a result of that, some failures may take place through Online transactions or online payments. https://www.SSA.com/signin/#settings",
    "nlp_score": 0.3333,
    "url_score": 0.5604,
-   "composite_score": 0.4468,
+   "composite_score": 0.3901,
    "verdict": "Malicious",
    "low_confidence": false,
    "detected": "en",

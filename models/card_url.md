@@ -1,4 +1,4 @@
-# URL model url-v1
+# URL model url-v2
 
 **Model:** XGBoost on 20 features of the link's characters, trained by the team (seed 231154). The link is never opened.
 

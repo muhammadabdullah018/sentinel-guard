@@ -145,7 +145,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
                 <motion.li key={e.event_id} layout={still ? false : "position"} initial={isNew ? (still ? { opacity: 0 } : { opacity: 0, x: -28 }) : false}
                   animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                   className="relative grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-5 gap-y-1 border-b border-line py-3 xl:grid-cols-[84px_112px_104px_minmax(0,1fr)_auto]">
-                  {isNew && e.verdict === "Malicious" && <span aria-hidden="true" className="pulse-once pointer-events-none absolute inset-0 bg-malicious-tint" />}
+                  {isNew && e.verdict === "Malicious" && <span aria-hidden="true" className="pulse-once pointer-events-none absolute inset-0 bg-malicious-tint opacity-0" />}
                   <time dateTime={e.created_at} title={dayOf(e.created_at)} className="number relative text-small text-ink-2">{timeOf(e.created_at)}</time>
                   <span className="relative"><VerdictWord verdict={e.verdict} /><span className="block ps-2"><LowConfidence on={e.low_confidence} /></span></span>
                   <span className="relative col-start-2 text-small text-ink-2 xl:col-start-auto">{LANGUAGES[e.language] ?? e.language}</span>

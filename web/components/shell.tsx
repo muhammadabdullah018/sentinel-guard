@@ -13,6 +13,7 @@ const icon = (d: string) => (
 const SCREENS = [
   { href: "/", name: "Threat Scan", icon: icon("M4 5h11M4 10h7M4 15h5M15 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8M18 19l3 3") },
   { href: "/live", name: "Live Dashboard", icon: icon("M3 12h4l3-7 4 14 3-7h4") },
+  { href: "/mail", name: "Mail Guard", icon: icon("M3 6h18v13H3zM3 7l9 7 9-7") },
   { href: "/log", name: "Audit Log", icon: icon("M5 4h14v16H5zM9 8h6M9 12h6M9 16h3") },
   { href: "/config", name: "System Config", icon: icon("M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4") },
   { href: "/lab", name: "Model Lab", icon: icon("M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8") },

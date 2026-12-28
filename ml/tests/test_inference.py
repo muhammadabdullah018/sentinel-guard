@@ -13,6 +13,15 @@ def test_text_that_only_looks_like_a_link_is_skipped():
     assert i.collect_urls("go to http:// or http://)/ now") == ([], False)
 
 
+@pytest.mark.parametrize("written", ["ht\u200btp://bad.test/login", "h\u00adttp://bad.test/login", "\uff48\uff54\uff54\uff50://bad.test/login",
+                                     "http:/\u2060/bad.test/login", "ww\u200dw.bad.test/login",
+                                     "ht\u2800tp://bad.test/login", "ht\u17b4tp://bad.test/login", "ht\u180btp://bad.test/login",
+                                     "ht\ufff0tp://bad.test/login", "ht\U000e0002tp://bad.test/login"])
+def test_a_link_cannot_hide_behind_invisible_or_wide_letters(written):
+    found, _ = i.collect_urls(f"open {written} today")
+    assert len(found) == 1 and "bad.test/login" in found[0]
+
+
 def test_exactly_twenty_links_are_not_truncated():
     text = " ".join(f"http://s{n}.test" for n in range(20))
     assert i.collect_urls(text)[1] is False

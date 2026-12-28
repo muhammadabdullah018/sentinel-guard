@@ -45,7 +45,7 @@ export function ScoreBar({ title, value }: { title: "NLP Threat Score" | "URL Ri
         aria-valuenow={value ?? 0} aria-valuetext={value === null ? "No URL" : score(value)}>
         {value !== null && <div key={value} className="bar h-full bg-ink" style={{ width: `${value * 100}%` }} />}
       </div>
-      <p className="mt-1 text-caption text-ink-2">{value === null ? "The message has no link to check." : `${BAR[title]}: ${chance(value)}.`}</p>
+      <p className="mt-1 text-caption text-ink-2">{value === null ? "No link was checked." : `${BAR[title]}: ${chance(value)}.`}</p>
     </div>
   );
 }

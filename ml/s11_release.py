@@ -124,6 +124,8 @@ def main(version, accept_missed=False):
     if missing := [str(s) for s in sources if not s.exists()]:
         raise SystemExit(f"Missing model files: {missing}")
     deployed = read_json(MODELS / "report.json") if (MODELS / "report.json").exists() else None
+    if deployed and deployed.get("evaluation") and not (evaluation and robustness):
+        raise SystemExit("A test report is missing, so this version cannot replace a tested one (FR-77).")
     checks = gates(evaluation, robustness, deployed) if evaluation and robustness else {}
     if not all(checks.values()) and not accept_missed:
         raise SystemExit(f"Release gate missed: {[k for k, met in checks.items() if not met]}. Use --accept-missed to release anyway; it is recorded.")
@@ -139,7 +141,7 @@ def main(version, accept_missed=False):
         (MODELS / f"card_{name}.md").write_text(card, encoding="utf-8", newline="\n")
     if kind == "textcnn":
         cnn = read_json(WORK / "textcnn" / "textcnn.json")
-        settings = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "epoch")}
+        settings = {k: cnn[k] for k in ("embedding", "filters", "dropout", "lr", "padded", "disguised", "epoch") if k in cnn}
         vocabulary = cnn["vocabulary_size"] - 2
     else:
         settings = reports["text"]["params" if kind == "tfidf_lr" else "naive_bayes_params"]

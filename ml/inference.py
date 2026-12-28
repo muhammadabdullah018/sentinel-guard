@@ -8,7 +8,7 @@ import scipy.sparse as sp
 import xgboost as xgb
 
 import textcnn_numpy
-from common import extract_urls, letters_only, prepare
+from common import extract_urls, letters_only, normalise, prepare
 from evaluation import calibrate
 from urlfeat import NAMES, features, split_url
 
@@ -160,10 +160,16 @@ class LanguageDetector:
                 "low_confidence": language == "other" or p[best] < self.limit}
 
 
+# More characters that show nothing, which normalise() keeps. They are only dropped here, to find links, so the
+# text model still reads what it was trained on. None of the 61,881 dataset messages has one: no result changes.
+_UNSEEN = dict.fromkeys([0x17B4, 0x17B5, *range(0x180B, 0x1810), 0x2065, 0x2800, *range(0xFFF0, 0xFFF9), *range(0xE0000, 0xE1000)])
+
+
 def collect_urls(message, urls=()):
     """Submitted links plus those in the message, without repeats, first 20 (BR-14, FR-26)."""
     found = dict.fromkeys(urls)
-    for url in extract_urls(message):
+    # Cleaned first, or one invisible character inside "http" hides the link and the message can come out as Safe.
+    for url in extract_urls(normalise(message.translate(_UNSEEN))):
         if len(found) > MAX_URLS:
             break
         # A bare "http://" in the text is not a link. Anything with a host is scored, however odd.

@@ -48,7 +48,6 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npm run check
       - run: npm test
       - run: npm run build
         env:
@@ -56,6 +55,8 @@ jobs:
           # Made-up values, only so that the build has some.
           SUPABASE_URL: https://example.supabase.co
           SUPABASE_PUBLISHABLE_KEY: not-a-real-key
+      # After the build, because the build writes the type file for pictures.
+      - run: npm run check
       - run: npm audit --omit=dev --audit-level=high
 
   extension:

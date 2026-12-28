@@ -15,9 +15,44 @@ function parts(text: string): { message: string; submitted: string[] } {
   return at < 0 ? { message: text, submitted: [] } : { message: text.slice(0, at), submitted: text.slice(at + SUBMITTED.length).split("\n").filter(Boolean) };
 }
 
+/** Characters an attacker can hide in a message, for the UV lamp and for the search for links. */
+const HIDDEN = /[\0-\x08\x0e-\x1b\x7f-\x84\x86-\x9f\p{Cf}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u3164\uffa0\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u;
+
+const clean = (c: string) => (HIDDEN.test(c) ? "" : c.normalize("NFKC"));
+
+type Found = { from: number; to: number; link: string };
+const plainLinks = (text: string, at = 0): Found[] => [...text.matchAll(LINK)].map((m) => ({ from: at + m.index, to: at + m.index + m[0].length, link: m[0] }));
+
+/** The API cleans a message before it looks for links, so an invisible or wide letter inside "http" hides nothing. Same here. */
+function findLinks(message: string): Found[] {
+  if (/^[\t\n\r -~]*$/.test(message)) return plainLinks(message);
+  let cleaned = "";
+  const origin: number[] = []; // for each place in the clean text, where it came from
+  let at = 0;
+  for (const c of message) {
+    const kept = clean(c);
+    for (let i = 0; i < kept.length; i++) origin.push(at);
+    cleaned += kept;
+    at += c.length;
+  }
+  const out: Found[] = [];
+  let last = 0;
+  const upTo = (to: number) => out.push(...plainLinks(message.slice(last, to), last)); // what only the raw text shows
+  for (const m of plainLinks(cleaned)) {
+    const end = origin[m.to - 1];
+    const to = end + String.fromCodePoint(message.codePointAt(end)!).length;
+    if (origin[m.from] < last) continue; // one character that became two links
+    upTo(origin[m.from]);
+    out.push({ from: origin[m.from], to, link: m.link });
+    last = to;
+  }
+  upTo(message.length);
+  return out;
+}
+
 export function linksIn(text: string) {
   const { message, submitted } = parts(text);
-  return [...new Set([...[...message.matchAll(LINK)].map((m) => m[0]), ...submitted])];
+  return [...new Set([...findLinks(message).map((m) => m.link), ...submitted])];
 }
 
 export function defangLink(link: string) {
@@ -30,12 +65,18 @@ export function defangLink(link: string) {
 }
 
 /** A sender can forge this part of a message, so a line may hold any text and not only a link. */
-export const defangLine = (line: string) => line.split(/(\s+)/).map(defangLink).join("").replace(LINK, defangLink);
+export const defangLine = (line: string) => [...line].map(clean).join("").split(/(\s+)/).map(defangLink).join("").replace(LINK, defangLink);
 
 /** Written so that it cannot be clicked or copied as a working address (FR-48). */
 export function defang(text: string) {
   const { message, submitted } = parts(text);
-  const plain = message.replace(LINK, defangLink);
+  let plain = "";
+  let last = 0;
+  for (const { from, to, link } of findLinks(message)) {
+    plain += message.slice(last, from) + defangLink(link);
+    last = to;
+  }
+  plain += message.slice(last);
   return submitted.length ? plain + SUBMITTED + submitted.map(defangLine).join("\n") : plain;
 }
 
@@ -74,10 +115,10 @@ export function split(text: string, reasons: string[], limit = 60): Piece[] {
   };
 
   let last = 0;
-  for (const m of message.matchAll(LINK)) {
-    plain(message.slice(last, m.index));
-    out.push({ text: defangLink(m[0]), link: true, ...(linkReason >= 0 ? { reason: linkReason } : {}) });
-    last = m.index + m[0].length;
+  for (const { from, to, link } of findLinks(message)) {
+    plain(message.slice(last, from));
+    out.push({ text: defangLink(link), link: true, ...(linkReason >= 0 ? { reason: linkReason } : {}) });
+    last = to;
   }
   plain(message.slice(last));
   if (submitted.length) out.push({ text: SUBMITTED }, ...submitted.map((link) => ({ text: `${defangLine(link)}\n`, link: true })));
@@ -93,8 +134,6 @@ export function readable(message: string, reasons: string[]): string[] {
   });
 }
 
-/** Characters an attacker can hide in a message, for the UV lamp. */
-const HIDDEN = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff]/u;
 const LATIN = /\p{Script=Latin}/u;
 const LOOK_ALIKE = /[\p{Script=Cyrillic}\p{Script=Greek}]/u;
 

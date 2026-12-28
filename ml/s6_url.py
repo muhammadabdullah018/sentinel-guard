@@ -1,6 +1,12 @@
-"""Train the URL models: logistic regression baseline and XGBoost (SPEC 4.4)."""
+"""Train the URL models: logistic regression baseline and XGBoost (SPEC 4.4).
+
+Usage: python ml/s6_url.py             the full search
+       python ml/s6_url.py mail 0.33   the released settings again, with legitimate mail links counting for 33% of
+                                       the safe side; kept apart in work/xgboost_mail_33 until validation picks it
+"""
 import json
 import re
+import sys
 import time
 from collections import Counter
 
@@ -46,6 +52,48 @@ def by_source(val, p):
             for label, s in val[["label", "source"]].drop_duplicates().itertuples(index=False)}
     return {"val_recall_at_0.5": {s: v for (label, s), v in rate.items() if label == 1},
             "val_false_positive_rate_at_0.5": {s: v for (label, s), v in rate.items() if label == 0}}
+
+
+def source_weights(labels, sources, mail_share):
+    """Safe links count as much in total as phishing links. Links from legitimate mail get mail_share of
+    the safe side, because a message is where the app meets most links; the other sources share the rest."""
+    weight = np.ones(len(labels))
+    others = sorted(set(sources[labels == 0]) - {"safe mail"})
+    for source in ["safe mail", *others]:
+        rows = (labels == 0) & (sources == source)
+        share = mail_share if source == "safe mail" else (1 - mail_share) / len(others)
+        weight[rows] = share * (labels == 1).sum() / rows.sum()
+    return weight
+
+
+def refit(mail_share):
+    start = time.time()
+    folder = WORK.with_name(f"xgboost_mail_{round(mail_share * 100)}")
+    folder.mkdir(parents=True, exist_ok=True)
+    released = json.loads((ROOT / "reports" / "url.json").read_text(encoding="utf-8"))
+    d = development(pd.read_parquet(ROOT / "data" / "clean" / "urls.parquet"))
+    train, val = d[d.split == "train"], d[d.split == "val"].reset_index(drop=True)
+    y, yv = train.label.to_numpy(), val.label.to_numpy()
+    kept, keywords = released["features"], frozenset(released["keywords"])
+    index = [NAMES.index(c) for c in kept]
+    a = xgb.DMatrix(matrix(train.url, keywords)[:, index], y, feature_names=kept,
+                    weight=source_weights(y, train.source.to_numpy(), mail_share))
+    b = xgb.DMatrix(matrix(val.url, keywords)[:, index], yv, feature_names=kept)
+    params = {k: v for k, v in released["params"].items() if k not in ("trees", "mail_share")}
+    model = xgb.train({"objective": "binary:logistic", "eval_metric": "aucpr", "tree_method": "hist", "nthread": 4,
+                       "seed": SEED} | params, a, 1000, [(b, "val")], early_stopping_rounds=50, verbose_eval=False)
+    model = model[: model.best_iteration + 1]
+    p = model.predict(b)
+    score = round(average_precision_score(yv, p), 4)
+    params |= {"mail_share": mail_share, "trees": model.num_boosted_rounds()}
+    log(model="xgboost", params=params, val_pr_auc=score)
+    model.save_model(str(folder / "url.json"))
+    np.save(folder / "val.npy", p)
+    push = np.abs(model.predict(b, pred_contribs=True)[:, :-1]).mean(0)
+    report = released | {"params": params, "val_pr_auc": score, "seconds": round(time.time() - start),
+                         "importance": {kept[i]: round(float(push[i]), 4) for i in np.argsort(-push)}} | by_source(val, p)
+    (folder / "report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    print({k: v for k, v in report.items() if k in ("params", "val_pr_auc", "seconds") or k.startswith("val_")})
 
 
 def main():
@@ -138,4 +186,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    refit(float(sys.argv[2])) if sys.argv[1:2] == ["mail"] else main()
