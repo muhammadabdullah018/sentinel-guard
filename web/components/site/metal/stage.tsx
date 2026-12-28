@@ -32,7 +32,7 @@ export function MetalStage({ className }: { className?: string }) {
     let metal: Metal | null = null, canvas: HTMLCanvasElement | null = null;
     let run = 0, live = false, seen = true, frame = 0, before = 0, ratio = 1;
     let poseAt: ((u: number, whole: boolean) => Pose) | null = null, now: Pose | null = null;
-    let wantX = 0, wantY = 0, nudgeX = 0, nudgeY = 0, slow = 0, frames = 0;
+    let wantX = 0, wantY = 0, nudgeX = 0, nudgeY = 0, slow = 0, frames = 0, rest = 0, sharp = false;
     const undo: (() => void)[] = [];
     const listen = (target: EventTarget, type: string, heard: (e: never) => void) => {
       target.addEventListener(type, heard as EventListener, { passive: true });
@@ -46,6 +46,8 @@ export function MetalStage({ className }: { className?: string }) {
       if (!metal || !poseAt || !now) return;
       const ms = before ? time - before : 16;
       before = time;
+      clearTimeout(rest);
+      if (sharp) { sharp = false; fit(ratio); }
       const k = 1 - Math.exp((-Math.min(ms, 60) / 1000) * SETTLE), goal = poseAt(link.at(), link.whole());
       let far = 0;
       now.page = goal.page; // it moves with the page, so it may not lag behind it
@@ -61,15 +63,19 @@ export function MetalStage({ className }: { className?: string }) {
       // Slow frames: fewer pixels, decided once per half second of movement.
       if (ms > 8 && ms < 200) { slow += ms; frames++; }
       if (frames === 30) {
-        if (slow / 30 > 20 && ratio > 1) { ratio = 1; size(); }
+        if (slow / 30 > 20 && ratio > 0.7) { ratio = ratio > 1 ? 1 : 0.7; size(); }
         slow = frames = 0;
       }
       if (far) frame = requestAnimationFrame(tick);
+      // A weak chip moves the metal with fewer pixels. As soon as it stands still, it is drawn once with all of them.
+      else if (ratio < 1) rest = window.setTimeout(() => { if (metal && !frame) { sharp = true; fit(1); metal.draw(); } }, 160);
     }
+
+    const fit = (r: number) => metal!.resize(canvas!.clientWidth, canvas!.clientHeight, Math.min(devicePixelRatio, r));
 
     function size() {
       if (!metal || !canvas) return;
-      metal.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio, ratio));
+      fit(ratio);
       if (now) { metal.pose(now, nudgeX, nudgeY); metal.draw(); link.drew(); }
     }
 
@@ -77,6 +83,7 @@ export function MetalStage({ className }: { className?: string }) {
       run++; // a start that is still waiting sees that it is out of date
       live = false;
       cancelAnimationFrame(frame);
+      clearTimeout(rest);
       frame = 0;
       link.scene(null);
       undo.splice(0).forEach((end) => end());

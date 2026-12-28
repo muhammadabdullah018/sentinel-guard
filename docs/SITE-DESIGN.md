@@ -43,7 +43,7 @@ Square corners, like cut metal: 2px on buttons, 4px on panels. One signature sha
 - Plain three.js, no React wrapper. Geometry from `MARK_PATH` (`components/site/mark.tsx`), extruded long, with a small bevel. No downloaded models or textures: brush lines are generated, and so is the studio light (`metal/studio.ts`), which is stored once as `public/metal/studio.webp` because filtering it in the browser froze the page.
 - Material: `MeshPhysicalMaterial`, metalness 1, roughness about 0.6 with a brushed map, anisotropy along the length. The thin rainbow is drawn in the shader and shows mostly on the bevel.
 - One scene, one canvas, fixed behind the story. Scroll moves the camera and the parts; text stays real HTML in front.
-- Budget: 60 fps on a normal laptop, at least 30 on an Intel UHD 620. Render only when something changes, pixel ratio at most 1.5, no shadows maps larger than needed, stop when out of view or the tab is hidden.
+- Budget: 60 fps on a normal laptop, at least 30 on an Intel UHD 620. Render only when something changes, pixel ratio at most 1.5 (a slow chip moves the metal at 0.7 and redraws it at 1 when it stands still), no shadows maps larger than needed, stop when out of view or the tab is hidden.
 - First paint does not wait for it: a still picture of the same scene (rendered from the scene, WebP, under 120 KB) is there at once, and the canvas fades in over it. The scene is built only after the opening has left. A reader who has already scrolled gets a hard cut instead of a fade.
 - Fallback to the still pictures: no WebGL, reduced motion, data saver, or fewer than 4 processor threads.
 
