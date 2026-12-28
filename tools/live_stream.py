@@ -4,7 +4,7 @@ It downloads the OpenPhish list from openphish.com or its GitHub copy (the list 
 'stream' messages that were kept out of training and testing, and sends them to /scan at a set
 pace. It stores the true answer in stream_truth, so the dashboard can show a running accuracy.
 
-Usage: .venv/Scripts/python tools/live_stream.py [--minutes 5] [--per-minute 12] [--offline]
+Usage: .venv/Scripts/python tools/live_stream.py [--minutes 5] [--per-minute 12] [--offline] [--api https://...]
 """
 import argparse
 import json
@@ -71,12 +71,20 @@ def build_queue(feed, known_hashes, messages, seed=None):
     return [item for pair in zip(texts, rows) for item in pair], len(feed) - len(links)
 
 
+def api_address(value):
+    """The API key travels with every request, so it goes over https or stays on this computer."""
+    url = httpx.URL(value)
+    if not (url.scheme == "https" and url.host or url.scheme == "http" and url.host in ("127.0.0.1", "localhost", "::1")):
+        raise argparse.ArgumentTypeError("use an https:// address. Plain http is only allowed for this computer")
+    return value
+
+
 def main():
     options = argparse.ArgumentParser()
     options.add_argument("--minutes", type=float, default=5)
     options.add_argument("--per-minute", type=int, default=12)
     options.add_argument("--offline", action="store_true")
-    options.add_argument("--api", default="http://127.0.0.1:8000")
+    options.add_argument("--api", type=api_address, default="http://127.0.0.1:8000")
     args = options.parse_args()
     pace = min(max(args.per_minute, 1), MAX_PER_MINUTE)
 
@@ -104,8 +112,12 @@ def main():
 
     sent = errors = 0
     tally = {True: [0, 0], False: [0, 0]}
-    end = time.time() + args.minutes * 60
     with httpx.Client(base_url=args.api, headers={"X-API-Key": key}, timeout=15) as client:
+        try:
+            client.get("/health", timeout=90)  # a hosted service that was asleep needs about a minute to start
+        except httpx.HTTPError as error:
+            raise SystemExit(f"The scoring service at {args.api} does not answer ({type(error).__name__}).") from None
+        end = time.time() + args.minutes * 60
         for message, malicious, origin in queue:
             if time.time() >= end:
                 break
@@ -123,7 +135,7 @@ def main():
                     errors += 1
                     print(f"  {answer.status_code} {answer.json().get('error_code')}", flush=True)
                     time.sleep(min(int(answer.headers.get("Retry-After", 0)), 60))
-            except (httpx.HTTPError, StorageError) as error:
+            except (httpx.HTTPError, StorageError, ValueError) as error:  # ValueError: the host's own error page is not JSON
                 errors += 1
                 print(f"  not sent: {type(error).__name__}", flush=True)
             time.sleep(max(0.0, 60 / pace - (time.time() - started)))

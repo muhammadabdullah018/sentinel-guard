@@ -3,9 +3,19 @@ from pathlib import Path
 
 import httpx
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import live_stream as l  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def saved_list(tmp_path, monkeypatch):
+    """ml/data is not in the repository, so the tests bring their own saved list."""
+    path = tmp_path / l.SNAPSHOT.name
+    path.write_text("http://saved.test/a\nhttp://saved.test/b\n", encoding="utf-8")
+    monkeypatch.setattr(l, "SNAPSHOT", path)
+
 
 MESSAGES = pd.DataFrame({"text": ["hello there", "win cash"], "label": [0, 1], "lang": ["en", "en"]})
 
@@ -41,7 +51,7 @@ def test_only_the_list_address_is_contacted():
 def test_saved_list_is_used_and_named_when_the_feed_fails():
     for broken in (httpx.ConnectError("x"), httpx.Response(403, text="blocked")):
         links, source = l.fetch_feed(client=Net(broken))
-        assert len(links) > 100 and "saved" in source and "2026-12-28" in source
+        assert links == ["http://saved.test/a", "http://saved.test/b"] and "saved" in source and "2026-12-28" in source
 
 
 def test_only_the_official_copy_is_followed():
@@ -63,3 +73,17 @@ def test_the_test_set_is_never_sent_before_the_evaluation(monkeypatch):
     assert l.off_limits(urls) == {"a", "b", "c", "d"}
     monkeypatch.setattr(l, "evaluated", lambda: True)
     assert l.off_limits(urls) == {"a", "b"}
+
+
+@pytest.mark.parametrize("address", ["https://api.example.com", "https://api.example.com/", "http://127.0.0.1:8000", "http://localhost:8000", "http://[::1]:8000"])
+def test_the_key_may_go_over_https_or_to_this_computer(address):
+    assert l.api_address(address) == address
+
+
+@pytest.mark.parametrize("address", ["http://api.example.com", "http://127.0.0.1.example.com", "http://localhost@example.com", "http://192.168.1.5:8000",
+                                     "api.example.com", "https://", "ftp://127.0.0.1"])
+def test_the_key_never_goes_over_plain_http_to_another_computer(address, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["live_stream.py", "--api", address])
+    with pytest.raises(SystemExit) as stop:  # before the settings are read or the key is opened
+        l.main()
+    assert stop.value.code == 2 and "https" in capsys.readouterr().err
