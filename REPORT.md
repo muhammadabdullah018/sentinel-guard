@@ -83,7 +83,9 @@ Two more datasets were used for languages: one with Urdu and Roman Urdu sentence
 - Validation is used to compare models and set limits.
 - The test part is opened once, at the end. That is why the result can be trusted.
 
-To repeat it yourself, see `WORKFLOW.md`, section 9. The whole training takes about 3 hours, and the short form without the neural network about 1 hour. These totals are estimates from today's runs.
+To repeat it yourself, see `WORKFLOW.md`, section 9. The short form, without the neural network, took 38 minutes on this laptop. The neural network took 1 hour 49 minutes more, so everything takes about 2 and a half hours.
+
+The short form was run from the raw files on 2026-12-28. Naive Bayes and both link models gave exactly the released scores. The TF-IDF model gave 0.9720 instead of 0.9698. The cause was not traced; the training code was changed after the released TF-IDF model was made. The released models were not touched.
 
 ## 5. The results
 

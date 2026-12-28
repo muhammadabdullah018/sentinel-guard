@@ -236,7 +236,7 @@ Close heavy programs, plug in the laptop, and switch off sleep. Then choose one:
 | | `--quick` | Everything |
 |---|---|---|
 | Trains | Language detector, simple text models, link models | The same, and the TextCNN neural network |
-| TextCNN time on our laptop | None | 1 hour 49 minutes for its 4 trials |
+| Time on our laptop | 38 minutes | About 2 and a half hours. TextCNN alone took 1 hour 49 minutes for its 4 trials |
 
 Press **Ctrl+C** to pause. Run the same command again to continue at the first unfinished step.
 
