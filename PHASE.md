@@ -137,6 +137,6 @@ In this order. Details are in `vault/Open items.md`.
 - [x] Code and security review; fix what matters
 - [x] `vault/Viva prep.md` and `vault/Demo script.md` completed with real numbers
 - [x] Full demo twice in a row without a restart; tag `demo-final`. On the local stand-in, not on Supabase
-- [ ] Tell the user: what works, measured results, known gaps, what to do on the day
+- [x] Tell the user: what works, measured results, known gaps, what to do on the day
 
 **Check:** every "Must have" in `GOAL.md` is ticked, or listed to the user as missing.
