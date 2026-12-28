@@ -1,5 +1,6 @@
 "use client";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { signIn } from "./actions";
 
 function Submit() {
@@ -11,8 +12,9 @@ function Submit() {
   );
 }
 
-export function LoginForm() {
-  const [error, action] = useFormState(signIn, null);
+/** The notice says why sign-in with GitHub failed. The next try replaces it. */
+export function LoginForm({ notice }: { notice: string | null }) {
+  const [error, action] = useActionState(signIn, notice);
   return (
     <form action={action} className="login-form">
       <label className="login-label">
