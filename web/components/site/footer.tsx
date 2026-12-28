@@ -1,31 +1,29 @@
 import Link from "next/link";
 import { Mark } from "./mark";
+import { PAGES } from "./nav-pages";
 
 const COLUMNS = [
-  { title: "Product", links: [{ href: "/how-it-works", name: "How it works" }, { href: "/security", name: "Security" }, { href: "/research", name: "Research" }] },
-  { title: "Project", links: [{ href: "/about", name: "About the team" }, { href: "/login", name: "Dashboard" }] },
+  { title: "Site", links: PAGES },
+  { title: "Product", links: [{ href: "/login", name: "Sign in" }, { href: "/signup", name: "Create account" }] },
   { title: "Legal", links: [{ href: "/privacy", name: "Privacy" }, { href: "/terms", name: "Terms" }] },
 ];
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
-      <div className="site-footer-top">
-        <div className="site-footer-brand">
-          <Mark className="site-footer-mark" />
-          <p>Phishing checks for messages and links, in four languages, with models trained from scratch.</p>
+    <footer className="foot">
+      <div className="site-wrap foot-top">
+        <div className="foot-about">
+          <p className="foot-lead">A final-year project at Air University, Islamabad.</p>
+          <p>Built by Muhammad Abdullah Mushtaq and Hammas Javed, BS Artificial Intelligence. Supervised by Ms. Umme Sadima.</p>
         </div>
         {COLUMNS.map((c) => (
-          <nav key={c.title} aria-label={c.title} className="site-footer-col">
+          <nav key={c.title} aria-label={c.title} className="foot-col">
             <h2>{c.title}</h2>
-            {c.links.map((l) => (
-              <Link key={l.href + l.name} href={l.href}>{l.name}</Link>
-            ))}
+            <ul>{c.links.map((l) => <li key={l.href}><Link href={l.href}>{l.name}</Link></li>)}</ul>
           </nav>
         ))}
       </div>
-      <p className="site-footer-word" aria-hidden="true">sentinel-guard</p>
-      <p className="site-footer-line">A final-year project of BS Artificial Intelligence, Air University, Islamabad, 2026.</p>
+      <p className="site-wrap foot-word" aria-hidden="true"><Mark className="foot-mark" />Sentinel-Guard</p>
     </footer>
   );
 }

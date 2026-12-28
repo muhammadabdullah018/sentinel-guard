@@ -6,7 +6,9 @@
  "release": "v1",
  "thresholds": {
   "malicious": 0.2814,
-  "suspicious": 0.2222
+  "suspicious": 0.2222,
+  "w_nlp": 0.5,
+  "w_url": 0.5
  },
  "messages": [
   {

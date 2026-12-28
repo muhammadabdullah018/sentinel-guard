@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { MetalStill } from "./still";
+import type { Pose } from "./poses";
+import type { Metal } from "./scene";
+import { link } from "./store";
+
+const SETTLE = 9; // how fast the metal follows the scroll, per second
+
+/** Weak graphics chips fill the screen slowly; "none" means the browser draws on the processor, where the still is better. */
+function graphics(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  if (/swiftshader|llvmpipe|basic render/i.test(name)) return "none";
+  return /intel|mali|adreno|powervr|videocore/i.test(name) ? "weak" : "strong";
+}
+
+// The same question as in home.css and story.tsx: without the pinned scenes the canvas would run under plain text.
+const ROOM = "(min-width: 900px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)";
+const able = () => navigator.hardwareConcurrency >= 4 && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+
+/**
+ * The metal behind the home story. Put it first inside the story element, which must be position: relative.
+ * The still picture is part of the first screen. The canvas is made later, in an idle moment, and only where it can run well.
+ */
+export function MetalStage({ className }: { className?: string }) {
+  const host = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const box = host.current!;
+    let metal: Metal | null = null, canvas: HTMLCanvasElement | null = null;
+    let run = 0, live = false, seen = true, frame = 0, before = 0, ratio = 1;
+    let poseAt: ((u: number) => Pose) | null = null, now: Pose | null = null;
+    let wantX = 0, wantY = 0, nudgeX = 0, nudgeY = 0, slow = 0, frames = 0;
+    const undo: (() => void)[] = [];
+    const listen = (target: EventTarget, type: string, heard: (e: never) => void) => {
+      target.addEventListener(type, heard as EventListener, { passive: true });
+      undo.push(() => target.removeEventListener(type, heard as EventListener));
+    };
+
+    const wake = () => { if (live && seen && !document.hidden && !frame) { before = 0; frame = requestAnimationFrame(tick); } };
+
+    function tick(time: number) {
+      frame = 0;
+      if (!metal || !poseAt || !now) return;
+      const ms = before ? time - before : 16;
+      before = time;
+      const k = 1 - Math.exp((-Math.min(ms, 60) / 1000) * SETTLE), goal = poseAt(link.at());
+      let far = 0;
+      for (const key of Object.keys(goal) as (keyof Pose)[]) {
+        const d = goal[key] - now[key], close = key === "az" || key === "el" ? 0.02 : 0.0004;
+        if (Math.abs(d) < close) now[key] = goal[key]; else { now[key] += d * k; far = 1; }
+      }
+      const dx = wantX - nudgeX, dy = wantY - nudgeY;
+      if (Math.abs(dx) + Math.abs(dy) > 0.02) { nudgeX += dx * k * 0.5; nudgeY += dy * k * 0.5; far = 1; }
+      metal.pose(now, nudgeX, nudgeY);
+      metal.draw();
+      link.drew();
+      // Slow frames: fewer pixels, decided once per half second of movement.
+      if (ms > 8 && ms < 200) { slow += ms; frames++; }
+      if (frames === 30) {
+        if (slow / 30 > 20 && ratio > 1) { ratio = 1; size(); }
+        slow = frames = 0;
+      }
+      if (far) frame = requestAnimationFrame(tick);
+    }
+
+    function size() {
+      if (!metal || !canvas) return;
+      metal.resize(canvas.clientWidth, canvas.clientHeight, Math.min(devicePixelRatio, ratio));
+      if (now) { metal.pose(now, nudgeX, nudgeY); metal.draw(); link.drew(); }
+    }
+
+    function stop() {
+      run++; // a start that is still waiting sees that it is out of date
+      live = false;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      link.scene(null);
+      undo.splice(0).forEach((end) => end());
+      metal?.dispose();
+      canvas?.remove();
+      metal = canvas = null;
+      delete box.dataset.live;
+    }
+
+    async function start() {
+      const mine = ++run;
+      const test = document.createElement("canvas").getContext("webgl2");
+      const power = test && graphics(test);
+      test?.getExtension("WEBGL_lose_context")?.loseContext();
+      if (!power || power === "none") return;
+      const [three, poses] = await Promise.all([import("./scene"), import("./poses")]);
+      if (mine !== run) return;
+      canvas = document.createElement("canvas");
+      canvas.className = "metal-canvas";
+      box.append(canvas);
+      metal = three.createMetal(canvas);
+      poseAt = poses.poseAt;
+      ratio = power === "weak" ? 1 : 1.5;
+      const lost = canvas;
+      lost.addEventListener("webglcontextlost", () => { if (canvas === lost) stop(); }); // the still takes over again
+      await metal.ready();
+      if (mine !== run || !metal || !canvas) return;
+      now = poseAt(link.at());
+      size();
+      live = true;
+      box.dataset.live = "";
+      link.scene({
+        wake,
+        slice(i) {
+          const p = metal?.slice(i), r = canvas?.getBoundingClientRect();
+          return p && r ? { x: p.x + r.left, y: p.y + r.top } : null;
+        },
+      });
+      const watch = new ResizeObserver(size);
+      watch.observe(canvas);
+      const view = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting && !seen && poseAt) now = poseAt(link.at()); // do not replay what was scrolled past
+        seen = e.isIntersecting;
+        wake();
+      });
+      view.observe(canvas);
+      undo.push(() => { watch.disconnect(); view.disconnect(); });
+      listen(document, "visibilitychange", wake);
+      if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        listen(window, "pointermove", (e: PointerEvent) => { wantX = (e.clientX / innerWidth - 0.5) * -3; wantY = (e.clientY / innerHeight - 0.5) * 2; wake(); });
+      }
+      wake();
+    }
+
+    if (!able()) return;
+    const room = matchMedia(ROOM);
+    const begin = () => { if (room.matches) start().catch(stop); };
+    const change = () => { stop(); begin(); };
+    const late = "requestIdleCallback" in window;
+    const idle = late ? requestIdleCallback(begin, { timeout: 2000 }) : setTimeout(begin, 400);
+    room.addEventListener("change", change);
+
+    return () => {
+      if (late) cancelIdleCallback(idle as number); else clearTimeout(idle);
+      room.removeEventListener("change", change);
+      stop();
+    };
+  }, []);
+
+  return (
+    <div ref={host} className={className ? `metal-stage ${className}` : "metal-stage"} aria-hidden="true">
+      <MetalStill view="hero" priority />
+    </div>
+  );
+}

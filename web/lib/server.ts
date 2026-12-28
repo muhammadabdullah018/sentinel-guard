@@ -2,7 +2,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
-import { cookieRules } from "@/app/auth/rules";
+import { cookieRules, signUpStateOf } from "@/app/auth/rules";
 
 export { orgOf } from "@/app/auth/rules";
 
@@ -25,17 +25,22 @@ export async function serverSupabase(): Promise<SupabaseClient> {
   });
 }
 
-/** Is GitHub sign-in switched on in Supabase? Any problem, or the local stand-in, counts as no. */
-export async function githubOn(): Promise<boolean> {
-  if (!configured) return false;
+/** The public settings of the sign-in service, or null if it gave no answer. */
+async function authSettings() {
+  if (!configured) return null;
   try {
     const answer = await fetch(new URL("/auth/v1/settings", process.env.SUPABASE_URL), {
       headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY! },
       signal: AbortSignal.timeout(3000),
       next: { revalidate: 300 },
     });
-    return answer.ok && (await answer.json()).external?.github === true;
+    return { status: answer.status, settings: answer.ok ? await answer.json() : undefined };
   } catch {
-    return false;
+    return null;
   }
 }
+
+/** Is GitHub sign-in switched on in Supabase? Any problem, or the local stand-in, counts as no. */
+export const githubOn = async (): Promise<boolean> => (await authSettings())?.settings?.external?.github === true;
+
+export const signUpState = async () => signUpStateOf(await authSettings());

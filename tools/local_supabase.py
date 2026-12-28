@@ -28,6 +28,7 @@ import uvicorn
 from cryptography.fernet import Fernet
 from dotenv import dotenv_values
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from psycopg.rows import dict_row
 
@@ -160,6 +161,8 @@ def build(stand):
         yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    # The dashboard signs in from the browser, as with Supabase. Only pages of this computer may ask.
+    app.add_middleware(CORSMiddleware, allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+", allow_methods=["*"], allow_headers=["*"])
 
     @app.post("/auth/v1/token")
     async def token(request: Request, grant_type: str = ""):

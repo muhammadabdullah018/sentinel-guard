@@ -1,6 +1,6 @@
-// Runs before the first paint of /welcome: no intro for a returning visitor or with reduced motion.
+// Runs before the first paint: no opening for a returning visitor, on an inner page or with reduced motion.
 try {
-  if (location.search.includes("intro=0") || sessionStorage.getItem("sg-intro-seen") || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.documentElement.dataset.intro = "skip";
+  if (location.pathname !== "/welcome" || location.search.includes("intro=0") || sessionStorage.getItem("sg-intro-seen") || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.currentScript.parentElement.dataset.intro = "skip";
   }
 } catch (e) {}

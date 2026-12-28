@@ -1,0 +1,94 @@
+/* The public site, version 3: tokens and the few parts every page shares. See docs/SITE-DESIGN.md.
+   Each area adds its own file: home.css, pages.css, auth.css, metal.css. Nothing here styles the dashboard. */
+
+[data-world="site"] {
+  color-scheme: light;
+  --site-white: #FFFFFF;
+  --site-silver-1: #F4F4F5;
+  --site-silver-2: #E6E7E9;
+  --site-silver-3: #C9CBCF;
+  --site-ink: #0C0D0E;
+  --site-ink-2: #5C5F66;        /* 6.4:1 on white, 5.2:1 on silver-2 */
+  --site-ink-3: #6B6E76;        /* notes, on white or silver-1 only */
+  --site-signal: #FF4B12;       /* dot, thread, marks, focus: never small text */
+  --site-signal-ink: #B83200;   /* the only orange for text */
+  --site-signal-soft: #FFE4DA;  /* behind the words a model used */
+
+  --site-display: var(--font-display), "Segoe UI", system-ui, sans-serif;
+  --site-text: var(--font-text), "Segoe UI", system-ui, sans-serif;
+  --site-arabic: var(--font-naskh), "Noto Naskh Arabic", "Urdu Typesetting", "Geeza Pro", serif;
+
+  --size-hero: clamp(2rem, 1.1rem + 2.7vw, 3.75rem);
+  --size-title: clamp(1.625rem, 1.1rem + 1.6vw, 2.75rem);
+  --size-sub: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+  --size-text: 1.0625rem;
+  --size-small: 0.875rem;
+
+  --site-gutter: clamp(20px, 5vw, 88px);
+  --site-width: 1320px;
+  --site-gap: clamp(96px, 14vh, 200px);   /* between chapters */
+  --nav-height: 72px;
+  --cut: 16deg;                 /* the angle of the slot in the mark */
+  --radius-button: 2px;
+  --radius-panel: 4px;
+  --site-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --site-fast: 180ms;
+}
+
+.site {
+  background: var(--site-white);
+  color: var(--site-ink);
+  font-family: var(--site-text);
+  font-size: var(--size-text);
+  line-height: 1.6;
+  min-height: 100dvh;
+}
+.site :where(h1, h2, h3, nav, button, .btn, .figure) { font-family: var(--site-display); }
+.site :where(h1, h2, h3) { font-weight: 500; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; overflow-wrap: break-word; }
+.site :where(p) { max-width: 62ch; text-wrap: pretty; }
+.site :where([lang="ur"], [lang="ar"]) { font-family: var(--site-arabic); line-height: 1.9; }
+.site ::selection { background: var(--site-ink); color: var(--site-white); }
+
+.site-wrap { width: 100%; max-width: calc(var(--site-width) + 2 * var(--site-gutter)); margin-inline: auto; padding-inline: var(--site-gutter); }
+
+/* A heading says it in black and explains it in grey. */
+.title { font-size: var(--size-title); }
+.title-hero { font-size: var(--size-hero); line-height: 1.08; }
+.title span, .title-hero span { display: block; color: var(--site-ink-2); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6em;
+  min-height: 48px; padding: 0 1.75rem; border: 1px solid var(--site-ink); border-radius: var(--radius-button);
+  font-size: 0.9375rem; font-weight: 500; text-decoration: none; cursor: pointer; position: relative; overflow: hidden; isolation: isolate;
+  transition: color var(--site-fast) var(--site-ease), transform var(--site-fast) var(--site-ease);
+}
+/* The fill crosses the button at the angle of the slot. */
+.btn::before {
+  content: ""; position: absolute; inset: -1px -20%; z-index: -1; transform: translateX(-125%) skewX(calc(var(--cut) * -1));
+  transition: transform 320ms var(--site-ease);
+}
+.btn-solid { background: var(--site-ink); color: var(--site-white); }
+.btn-solid::before { background: var(--site-silver-2); }
+.btn-line { background: transparent; color: var(--site-ink); }
+.btn-line::before { background: var(--site-ink); }
+@media (hover: hover) {
+  .btn:hover::before { transform: translateX(0) skewX(calc(var(--cut) * -1)); }
+  .btn-solid:hover { color: var(--site-ink); }
+  .btn-line:hover { color: var(--site-white); }
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+
+.link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; transition: text-underline-offset var(--site-fast) var(--site-ease); }
+@media (hover: hover) { .link:hover { text-underline-offset: 0.4em; } }
+
+.site :focus-visible { outline: 2px solid var(--site-signal); outline-offset: 2px; }
+.dot { color: var(--site-signal); }
+.note { font-size: var(--size-small); color: var(--site-ink-3); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link { position: fixed; left: 16px; top: -80px; z-index: 200; background: var(--site-ink); color: var(--site-white); padding: 12px 20px; }
+.skip-link:focus { top: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .site *, .site *::before, .site *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
