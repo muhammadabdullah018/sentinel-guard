@@ -124,6 +124,8 @@ def main(version, accept_missed=False):
     if missing := [str(s) for s in sources if not s.exists()]:
         raise SystemExit(f"Missing model files: {missing}")
     deployed = read_json(MODELS / "report.json") if (MODELS / "report.json").exists() else None
+    if deployed and deployed.get("evaluation") and not (evaluation and robustness):
+        raise SystemExit("A test report is missing, so this version cannot replace a tested one (FR-77).")
     checks = gates(evaluation, robustness, deployed) if evaluation and robustness else {}
     if not all(checks.values()) and not accept_missed:
         raise SystemExit(f"Release gate missed: {[k for k, met in checks.items() if not met]}. Use --accept-missed to release anyway; it is recorded.")
