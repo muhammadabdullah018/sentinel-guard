@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const PUBLIC = new Set(["/login", "/welcome", "/how-it-works", "/security", "/research", "/about", "/privacy", "/terms", "/intro-gate.js"]);
+
 const SUPABASE = process.env.SUPABASE_URL ?? "";
 
 function policy(nonce: string) {
@@ -45,8 +47,10 @@ export async function middleware(request: NextRequest) {
   }
 
   const path = request.nextUrl.pathname;
-  if (!signedIn && path !== "/login" && !path.startsWith("/api/")) {
-    const target = NextResponse.redirect(new URL("/login", request.url));
+  // The public site and its gate script are open to everyone; a signed-out visit to "/" lands on /welcome.
+  const open = PUBLIC.has(path) || path.startsWith("/api/");
+  if (!signedIn && !open) {
+    const target = NextResponse.redirect(new URL(path === "/" ? "/welcome" : "/login", request.url));
     response.cookies.getAll().forEach((c) => target.cookies.set(c));
     response = target;
   } else if (signedIn && path === "/login") {

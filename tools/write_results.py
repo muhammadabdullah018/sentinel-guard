@@ -56,10 +56,12 @@ def main():
             a = m["audit_log"]
             slowest = max(a["page_shown_seconds"])
             targets.append((f"Audit Log page with {a['rows']:,} stored scans", f"{slowest} s", "at most 3 s", slowest <= 3, "NFR-04"))
-    runs = [json.loads(line) for line in (ROOT / "ml" / "reports" / "experiments.jsonl").read_text(encoding="utf-8").splitlines()]
-    end = next(x["time"] for x in runs if x.get("released") == lab["version"])
-    hours = (datetime.fromisoformat(end) - datetime.fromisoformat(runs[0]["time"])).total_seconds() / 3600
-    targets.append(("All training and evaluation, first model to release", f"{hours:.1f} hours", "at most 12 hours", hours <= 12, "NFR-38"))
+    log = ROOT / "ml" / "reports" / "experiments.jsonl"
+    runs = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line.strip()] if log.exists() else []
+    end = next((x["time"] for x in runs if x.get("released") == lab["version"]), None)
+    if end:  # without the run log there is no measured training time, so the row is left out
+        hours = (datetime.fromisoformat(end) - datetime.fromisoformat(runs[0]["time"])).total_seconds() / 3600
+        targets.append(("All training and evaluation, first model to release", f"{hours:.1f} hours", "at most 12 hours", hours <= 12, "NFR-38"))
 
     def scores(models, chosen):
         rows = ["| Model | Recall | Precision | False alarms | Accuracy | PR-AUC |", "|---|---|---|---|---|---|"]

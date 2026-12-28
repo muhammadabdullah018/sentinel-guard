@@ -1,30 +1,30 @@
 {
  "scored_with": {
-  "nlp_model_version": "text-v0",
-  "url_model_version": "url-v0"
+  "nlp_model_version": "text-v1",
+  "url_model_version": "url-v1"
  },
- "release": "v0",
+ "release": "v1",
  "thresholds": {
-  "malicious": 0.2827,
-  "suspicious": 0.2167
+  "malicious": 0.2814,
+  "suspicious": 0.2222
  },
  "messages": [
   {
    "language": "en",
    "name": "English",
    "message": "Dear SSA Client, Sorry for the interruption, but we are having trouble authorising your Online Banking/Visa Account. As a result of that, some failures may take place through Online transactions or online payments. https://www.SSA.com/signin/#settings",
-   "nlp_score": 0.69,
+   "nlp_score": 0.3333,
    "url_score": 0.5604,
-   "composite_score": 0.6252,
+   "composite_score": 0.4468,
    "verdict": "Malicious",
    "low_confidence": false,
    "detected": "en",
    "language_confidence": 0.9999,
    "indicators": {
     "text": [
-     "dear",
-     "your",
-     "account"
+     "banking visa account as a",
+     "your online banking visa account",
+     "dear ssa client"
     ],
     "url": [
      "path_length",
@@ -37,18 +37,18 @@
    "language": "ur",
    "name": "Urdu",
    "message": "آپ کو ایک گارنٹی £ 1000 نقد یا £ 2000 انعام ہے.آپ کی ادائیگی کے لئے yr انعام ہماری گاہکوں کی خدمت کے نمائندے سے رابطہ کریں",
-   "nlp_score": 1.0,
+   "nlp_score": 0.9485,
    "url_score": null,
-   "composite_score": 1.0,
+   "composite_score": 0.9485,
    "verdict": "Malicious",
    "low_confidence": false,
    "detected": "ur",
    "language_confidence": 1.0,
    "indicators": {
     "text": [
-     "انعام",
-     "نقد",
-     "آپ کی"
+     "گارنٹی <NUM> نقد یا <NUM>",
+     "آپ کو ایک گارنٹی <NUM>",
+     "نقد یا <NUM> انعام"
     ],
     "url": []
    }
@@ -57,18 +57,18 @@
    "language": "roman_ur",
    "name": "Roman Urdu",
    "message": "aap ko jeet gaya hai! aik qabil qader Vodafone gahak ke tor par hamaray computer ne aap ko jeetnay ke liye muntakhib kya hai £ 150 inaam. jama karne ke liye aasaan hai.",
-   "nlp_score": 0.9979,
+   "nlp_score": 1.0,
    "url_score": null,
-   "composite_score": 0.9979,
+   "composite_score": 1.0,
    "verdict": "Malicious",
    "low_confidence": false,
    "detected": "roman_ur",
    "language_confidence": 1.0,
    "indicators": {
     "text": [
-     "jeet",
-     "inaam",
-     "hai"
+     "aik qabil qader vodafone gahak",
+     "qabil qader vodafone gahak ke",
+     "jeet gaya hai aik qabil"
     ],
     "url": []
    }
@@ -86,9 +86,9 @@
    "language_confidence": 1.0,
    "indicators": {
     "text": [
-     "جنيه",
-     "إسترليني",
-     "خدمة"
+     "جنيه إسترليني أو مكافأة <NUM>",
+     "تضمنها <NUM> جنيه إسترليني أو",
+     "أو مكافأة <NUM> جنيه إسترليني"
     ],
     "url": []
    }
