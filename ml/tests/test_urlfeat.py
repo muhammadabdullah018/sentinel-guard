@@ -87,3 +87,16 @@ def test_invalid_urls(url):
 @pytest.mark.parametrize("url", ["http://[::1", "http://" + "a" * 2000, "http://%%%", "http://xn--\u0000/", "http://a..b/", "http://" + "é" * 300])
 def test_strange_input_never_raises(url):
     assert all(math.isfinite(v) for v in u.features(url, frozenset()))
+
+
+def test_a_link_inside_a_link_without_a_scheme():
+    url = "www.example.com/r?url=https://evil.test"
+    assert u.is_valid(url) and u.split_url(url).host == "example.com"
+
+
+def test_trailing_dot_and_encoded_letters_in_the_host_change_nothing():
+    base = f("http://bit.ly/a")
+    assert base["shortener"] == 1
+    assert f("http://bit.ly./a") == base and f("http://%62it.ly/a") == base
+    assert u.is_valid("http://%62it.ly/a")
+    assert u.registered_domain("http://10.0.0.1./x") == "10.0.0.1"

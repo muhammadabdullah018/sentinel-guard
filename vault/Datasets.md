@@ -13,34 +13,36 @@ Rows per split. 1 is malicious, 0 is legitimate.
 
 | Language | Label | Train | Validation | Test | Live sender |
 |---|---|---|---|---|---|
-| English | 0 | 29,715 | 6,362 | 6,348 | 862 |
-| English | 1 | 3,688 | 795 | 788 | 110 |
-| Urdu | 0 | 2,647 | 568 | 577 | 79 |
-| Urdu | 1 | 361 | 75 | 78 | 9 |
-| Roman Urdu | 0 | 2,647 | 568 | 577 | 79 |
-| Roman Urdu | 1 | 360 | 75 | 78 | 9 |
-| Arabic | 0 | 2,711 | 581 | 581 | 77 |
-| Arabic | 1 | 359 | 74 | 79 | 10 |
+| English | 0 | 29,713 | 6,346 | 6,361 | 867 |
+| English | 1 | 3,686 | 796 | 791 | 108 |
+| Urdu | 0 | 2,649 | 574 | 571 | 78 |
+| Urdu | 1 | 359 | 75 | 78 | 11 |
+| Roman Urdu | 0 | 2,649 | 574 | 571 | 78 |
+| Roman Urdu | 1 | 358 | 75 | 78 | 11 |
+| Arabic | 0 | 2,708 | 586 | 580 | 77 |
+| Arabic | 1 | 362 | 74 | 76 | 10 |
 
 > [!warning] What to admit about this data
 > - Urdu and Arabic text is **machine translated** from English SMS. Roman Urdu is **converted from that Urdu** by our own transliterator. Real messages will look different.
 > - For SMS, **spam is used as a stand-in for phishing**. English also has real phishing and fraud mail (Nazario, Nigerian fraud).
 > - Each non-English test set has fewer than 80 malicious messages, so its results have wide error bars.
+> - Bad translations were removed (one word repeated, or not translated). More spam than normal messages was lost this way.
+> - Long messages with the same first 30 words share a split. Templates that differ from the first words on can still appear in two splits.
 
 ## Links, after cleaning
 
 | Source | Label | Train | Validation | Test |
 |---|---|---|---|---|
-| PhiUSIIL phishing | 1 | 69,683 | 14,970 | 14,945 |
-| PhiUSIIL safe homepages | 0 | 34,945 | 7,488 | 7,567 |
-| Common Crawl pages | 0 | 30,941 | 6,755 | 6,722 |
-| Links in legitimate training mail | 0 | 10,653 | 2,124 | 2,100 |
+| PhiUSIIL phishing | 1 | 69,747 | 14,962 | 14,889 |
+| PhiUSIIL safe homepages | 0 | 34,972 | 7,506 | 7,520 |
+| Common Crawl pages | 0 | 30,935 | 6,758 | 6,725 |
+| Links in legitimate training mail | 0 | 10,216 | 2,033 | 2,124 |
 
-OpenPhish: 229 links from 2026-12-28, kept apart as the newest-attack test.
+OpenPhish: 229 links from 2026-12-28, kept apart as the newest-attack test. 107 of them use a domain that also appears in training (mostly free website hosts), so we report results with and without those.
 
 - **Labels:** in PhiUSIIL, 1 means legitimate. We invert it.
 - **Shortcut found:** every safe PhiUSIIL link starts with `https://www.` and has no path. A model could learn that instead of phishing. We capped those at 50,000, added 44,418 Common Crawl pages with paths, and ignore `www.` when computing features.
-- **Mirror:** UCI's server was too slow, so the PhiUSIIL file comes from a Hugging Face mirror. We compared 40,521 rows with the official file: none missing, no label differences.
+- **Mirror:** UCI's server was too slow, so the PhiUSIIL file comes from a Hugging Face mirror. `ml/check_mirror.py` compares it with the official rows downloaded so far: 161,428 rows, none missing, no label differences. The result is in `ml/reports/mirror_check.json`.
 - Common Crawl pages are assumed safe. Nobody checked them one by one.
 
 ## Transliterator
@@ -48,7 +50,7 @@ OpenPhish: 229 links from 2026-12-28, kept apart as the newest-attack test.
 Learned from 1,035,981 Urdu and Roman Urdu sentence pairs.
 
 - It gives the same word as the test file 90.4% of the time.
-- **The corpus itself has mistakes.** For example, it writes the word for "this" as `ki` in most places, where people write `yeh`. We reject spellings that belong to a different word. On test words whose reference spelling is possible, agreement is 96.6%.
+- **The corpus itself has mistakes.** For example, it writes the word for "this" as `ki` in most places, where people write `yeh`. We reject spellings that belong to a different word.
 - So the 90.4% is agreement with a flawed reference, not true accuracy.
 
 ## Not used

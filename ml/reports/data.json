@@ -2,71 +2,71 @@
  "text": {
   "ar/0": {
    "stream": 77,
-   "test": 581,
-   "train": 2711,
-   "val": 581
+   "test": 580,
+   "train": 2708,
+   "val": 586
   },
   "ar/1": {
    "stream": 10,
-   "test": 79,
-   "train": 359,
+   "test": 76,
+   "train": 362,
    "val": 74
   },
   "en/0": {
-   "stream": 862,
-   "test": 6348,
-   "train": 29715,
-   "val": 6362
+   "stream": 867,
+   "test": 6361,
+   "train": 29713,
+   "val": 6346
   },
   "en/1": {
-   "stream": 110,
-   "test": 788,
-   "train": 3688,
-   "val": 795
+   "stream": 108,
+   "test": 791,
+   "train": 3686,
+   "val": 796
   },
   "roman_ur/0": {
-   "stream": 79,
-   "test": 577,
-   "train": 2647,
-   "val": 568
+   "stream": 78,
+   "test": 571,
+   "train": 2649,
+   "val": 574
   },
   "roman_ur/1": {
-   "stream": 9,
+   "stream": 11,
    "test": 78,
-   "train": 360,
+   "train": 358,
    "val": 75
   },
   "ur/0": {
-   "stream": 79,
-   "test": 577,
-   "train": 2647,
-   "val": 568
+   "stream": 78,
+   "test": 571,
+   "train": 2649,
+   "val": 574
   },
   "ur/1": {
-   "stream": 9,
+   "stream": 11,
    "test": 78,
-   "train": 361,
+   "train": 359,
    "val": 75
   }
  },
  "urls": {
   "0": {
    "temporal": 0,
-   "test": 16389,
-   "train": 76539,
-   "val": 16367
+   "test": 16369,
+   "train": 76123,
+   "val": 16297
   },
   "1": {
    "temporal": 229,
-   "test": 14945,
-   "train": 69683,
-   "val": 14970
+   "test": 14889,
+   "train": 69747,
+   "val": 14962
   }
  },
  "url_sources": {
-  "phiusiil": 149598,
+  "phiusiil": 149596,
   "commoncrawl": 44418,
-  "safe mail": 14877,
+  "safe mail": 14373,
   "openphish": 229
  },
  "shared_text": {
@@ -78,5 +78,38 @@
   "group": 0
  },
  "seed": 231154,
- "domains_in_temporal_and_training": 61
+ "temporal_links": 229,
+ "temporal_links_on_a_training_domain": 107,
+ "url_shape_by_source": {
+  "0 commoncrawl": {
+   "path": 0.989,
+   "www": 0.392,
+   "https": 0.939,
+   "length": 74.33
+  },
+  "0 phiusiil": {
+   "path": 0.0,
+   "www": 1.0,
+   "https": 1.0,
+   "length": 27.209
+  },
+  "0 safe mail": {
+   "path": 0.906,
+   "www": 0.369,
+   "https": 0.056,
+   "length": 63.056
+  },
+  "1 openphish": {
+   "path": 0.485,
+   "www": 0.205,
+   "https": 0.773,
+   "length": 47.245
+  },
+  "1 phiusiil": {
+   "path": 0.286,
+   "www": 0.415,
+   "https": 0.487,
+   "length": 46.296
+  }
+ }
 }

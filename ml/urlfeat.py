@@ -3,6 +3,7 @@ import math
 import re
 from collections import Counter
 from typing import NamedTuple
+from urllib.parse import unquote
 
 import idna
 import tldextract
@@ -41,6 +42,9 @@ class Parts(NamedTuple):
     rest: str  # path, query and fragment
 
 
+_SCHEME = re.compile(r"([a-z][a-z0-9+.-]*)://", re.I)
+
+
 def _ascii_host(host):
     host = host.lower()
     if host.isascii():
@@ -54,9 +58,8 @@ def _ascii_host(host):
 def split_url(url):
     """One canonical spelling per page: lower-case Punycode host, no "www.", plain letters decoded."""
     url = normalise(url).replace(" ", "")
-    scheme, separator, rest = url.partition("://")
-    if not separator:
-        scheme, rest = "http", url
+    found = _SCHEME.match(url)
+    scheme, rest = (found.group(1), url[found.end():]) if found else ("http", url)
     end = re.search(r"[/?#\\]", rest)
     authority, rest = (rest[:end.start()], rest[end.start():]) if end else (rest, "")
     at_sign = "@" in authority
@@ -64,7 +67,7 @@ def split_url(url):
     port = ""
     if not host.endswith("]") and ":" in host:
         host, _, port = host.rpartition(":")
-    host = _ascii_host(host)
+    host = _ascii_host(normalise(unquote(host))).rstrip(".")
     if host.startswith("www.") and "." in host[4:]:
         host = host[4:]
     rest = _UNRESERVED.sub(lambda m: chr(int(m.group(1), 16)), rest)
@@ -135,12 +138,12 @@ def is_valid(url):
     text = normalise(url)
     if not text or " " in text or re.search(r"[<>\"`{}|^]", text):
         return False
-    scheme, separator, _ = text.partition("://")
-    if separator and scheme.lower() not in ("http", "https"):
+    scheme = _SCHEME.match(text)
+    if scheme and scheme.group(1).lower() not in ("http", "https"):
         return False
     p = split_url(text)
     if not p.host or len(p.host) > 253 or not _HOST_OK.fullmatch(p.host):
         return False
     if p.port and not (p.port.isascii() and p.port.isdigit() and int(p.port) < 65536):
         return False
-    return bool(separator) or "." in p.host
+    return bool(scheme) or "." in p.host

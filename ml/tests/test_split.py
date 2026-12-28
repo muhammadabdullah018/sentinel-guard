@@ -56,3 +56,50 @@ def test_big_groups_do_not_push_splits_off_target():
     d = pd.DataFrame({"group": [f"g{i}" for i, n in enumerate(sizes) for _ in range(n)], "stratum": "x"})
     share = s.assign_splits(d, stream=0.0).value_counts(normalize=True)
     assert abs(share["train"] - 0.70) < 0.01 and abs(share["val"] - 0.15) < 0.01 and abs(share["test"] - 0.15) < 0.01
+
+
+def test_spaced_url_stops_before_the_next_sentence():
+    assert s.join_spaced_urls("see http : / / www . enron . com . please call") == "see http://www.enron.com . please call"
+    assert s.join_spaced_urls("at http : / / a . co . uk / b / c . html now") == "at http://a.co.uk/b/c.html now"
+
+
+def test_messages_with_the_same_opening_share_a_key():
+    opening = " ".join(f"word{i}" for i in range(30))
+    assert s.opening_key(opening + " ends here", 0) == s.opening_key(opening + " or there", 1)
+    assert s.opening_key("short text", 0) != s.opening_key("short text", 1)
+
+
+@pytest.fixture
+def small_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(s, "raw", lambda name: tmp_path / name)
+    return tmp_path
+
+
+def test_url_labels_are_inverted_and_held_out_links_removed(small_files, monkeypatch):
+    phishing, homes = [f"http://bad{i}.test/x" for i in range(40)], [f"https://www.good{i}.test" for i in range(40)]
+    pd.DataFrame({"phiusiil_url": phishing + homes + ["http://both.test/a", "http://both.test/a"],
+                  "label_int": [0] * 40 + [1] * 40 + [0, 1]}).to_parquet(small_files / "phiusiil_mirror.parquet")
+    (small_files / "openphish_2026-12-28.txt").write_text("http://new.test/a\nhttp://bad3.test/other")
+    monkeypatch.setattr(s, "common_crawl_urls", lambda: ["https://news.test/story"])
+    text = pd.DataFrame({"text": ["see http://bad1.test/x", "read https://mail.test/page"], "label": [1, 0],
+                         "split": ["test", "train"], "source": ["nazario", "enron"]})
+    urls = s.build_urls(s.Counts(), text).set_index("url")
+    assert urls.label["http://bad2.test/x"] == 1 and urls.label["https://www.good2.test"] == 0
+    assert "http://bad1.test/x" not in urls.index  # it is in a test message
+    assert "http://both.test/a" not in urls.index  # it has both labels
+    assert urls.label["https://mail.test/page"] == 0
+    assert set(urls[urls.split == "temporal"].index) == {"http://new.test/a", "http://bad3.test/other"}
+
+
+def test_raw_refuses_unlisted_and_changed_files(tmp_path, monkeypatch):
+    import s1_manifest as m
+    monkeypatch.setattr(m, "RAW", tmp_path)
+    monkeypatch.setattr(m, "MANIFEST", tmp_path / "manifest.json")
+    (tmp_path / "a.csv").write_text("one")
+    m.write({"sources": {"x": {"files": [{"name": "a.csv", "sha256": m.sha256(tmp_path / "a.csv")}]}}})
+    assert m.raw("a.csv") == tmp_path / "a.csv"
+    (tmp_path / "a.csv").write_text("two")
+    with pytest.raises(ValueError, match="changed"):
+        m.raw("a.csv")
+    with pytest.raises(ValueError, match="not in"):
+        m.raw("b.csv")

@@ -1,0 +1,5 @@
+{"time": "2026-12-28T06:09:22Z", "seed": 231154, "model": "majority", "params": {}, "val_pr_auc": 0.1121}
+{"time": "2026-12-28T06:09:38Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.01}, "val_pr_auc": 0.9451, "by_language": {"ar": 0.8439, "en": 0.9686, "roman_ur": 0.8239, "ur": 0.8534}}
+{"time": "2026-12-28T06:09:39Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.1}, "val_pr_auc": 0.9501, "by_language": {"ar": 0.8698, "en": 0.9714, "roman_ur": 0.8354, "ur": 0.8662}}
+{"time": "2026-12-28T06:09:39Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 0.5}, "val_pr_auc": 0.951, "by_language": {"ar": 0.8915, "en": 0.9711, "roman_ur": 0.8407, "ur": 0.8701}}
+{"time": "2026-12-28T06:09:39Z", "seed": 231154, "model": "naive_bayes", "params": {"alpha": 1.0}, "val_pr_auc": 0.9488, "by_language": {"ar": 0.8984, "en": 0.9682, "roman_ur": 0.8429, "ur": 0.871}}

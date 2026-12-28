@@ -5,6 +5,8 @@ listed or whose content has changed.
 """
 import hashlib
 import json
+import stat
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -27,8 +29,8 @@ SOURCES = {
     "enron": ("Enron, curated by Champa et al.", *ZENODO, ["Enron.csv"]),
     "ling": ("Ling-Spam, curated by Champa et al.", *ZENODO, ["Ling.csv"]),
     "ceas": ("CEAS 2008, curated by Champa et al.", *ZENODO, ["CEAS_08.csv"]),
-    "phiusiil": ("PhiUSIIL phishing URLs, from the it4lia mirror. UCI's server was too slow; 40,521 official "
-                 "rows were compared with the mirror: none missing, no label differences",
+    "phiusiil": ("PhiUSIIL phishing URLs, from the it4lia mirror. UCI's server was too slow; the "
+                 "comparison with the official file is in ml/reports/mirror_check.json",
                  HF + "it4lia/PhiUSIIL_cleaned", "CC BY 4.0", ["phiusiil_mirror.parquet"]),
     "openphish": ("OpenPhish community feed", "https://openphish.com/feed.txt",
                   "Free for non-commercial academic use", ["openphish_2026-12-28.txt"]),
@@ -66,6 +68,14 @@ def raw(name):
 
 def main():
     old = read()["sources"] if MANIFEST.exists() else {}
+    known = {f["name"]: f["sha256"] for s in old.values() for f in s["files"]}
+    for name in (n for *_, names in SOURCES.values() for n in names):
+        # The team fills real_roman_urdu.csv by hand, so only that file may change.
+        if name == "real_roman_urdu.csv":
+            continue
+        if known.get(name, sha256(RAW / name)) != sha256(RAW / name) and "--accept-changes" not in sys.argv:
+            raise SystemExit(f"{name} changed since it was registered. Check it, then use --accept-changes")
+        (RAW / name).chmod(stat.S_IREAD)
     sources = {}
     for key, (title, url, licence, names) in SOURCES.items():
         counts = {k: v for k, v in old.get(key, {}).items() if k.startswith("rows_")}

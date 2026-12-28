@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 import s2_translit
-from common import SEED, extract_urls, html_to_text, mask, normalise, strip_reply, tokens
+from common import SEED, extract_urls, html_to_text, normalise, prepare, strip_reply
 from s1_manifest import ROOT, raw, read, write
 from urlfeat import canonical, is_valid, registered_domain, split_url
 
@@ -23,8 +23,11 @@ MAIL = {  # source: (file, labels kept). Spam rows are not phishing, so they are
     "enron": ("Enron.csv", 0), "spamassassin": ("SpamAssasin.csv", 0),
     "ling": ("Ling.csv", 0), "ceas": ("CEAS_08.csv", 0),
 }
-_SPACED_URL = re.compile(r"\bhttp : / / (\S+(?: [./] \S+)*(?: /)?)")
-_PLACEHOLDER = re.compile(r"<\s*(?:#|decimal|time|url|email|name|long|link)\s*>", re.I)
+_SPACED_URL = re.compile(
+    r"\bhttp : / / ((?:[\w-]+ \. )+?(?:com?(?: \. (?:uk|in|jp|au|nz|za|br))?|net|org|edu|gov|mil|info|biz|[a-z]{2})(?!\S)"
+    r"(?: / [^\s.]+(?: \. (?:html?|aspx?|php|pdf|cfm|jsp|gif|jpg))?(?!\S))*(?: /(?!\S))?)")
+_LINK, _NUMBER = re.compile(r"<\s*(?:url|link)\s*>", re.I), re.compile(r"<\s*(?:#|decimal|time|long|name)\s*>", re.I)
+_MAIL = re.compile(r"<\s*email\s*>", re.I)
 
 
 def digest(text):
@@ -39,6 +42,17 @@ def is_degenerate(text):
 
 def join_spaced_urls(text):
     return _SPACED_URL.sub(lambda m: "http://" + m.group(1).replace(" ", ""), text)
+
+
+def fill_placeholders(text):
+    """The SMS corpus hides values as <#> or <DECIMAL>. Use our own mask tokens for them."""
+    return _MAIL.sub("<EMAIL>", _NUMBER.sub("<NUM>", _LINK.sub("<URL>", html.unescape(text))))
+
+
+def opening_key(prepared, row):
+    """Long messages with the same first 30 words are copies of one template."""
+    words = prepared.split()
+    return " ".join(words[:30]) if len(words) >= 30 else f"row {row}"
 
 
 def link_groups(groups, *keys):
@@ -99,7 +113,7 @@ def latin_share(text):
 
 
 def arabic_share(text):
-    letters = [c for c in text if c.isalpha()]
+    letters = [c for c in re.sub("<[A-Z]+>", "", text) if c.isalpha()]
     return sum("\u0600" <= c <= "\u06ff" for c in letters) / len(letters) if letters else 0
 
 
@@ -153,7 +167,7 @@ def load_sms(counts):
     group = [f"sms:{i}" for i in d.index]
     frames = []
     for lang, column in (("en", "text"), ("ur", "text_ur"), ("ar", "text_ar"), ("roman_ur", "text_ur")):
-        text = d[column].fillna("").astype(str).map(html.unescape).map(lambda t: _PLACEHOLDER.sub("<NUM>", t))
+        text = d[column].fillna("").astype(str).map(fill_placeholders)
         counts.start("sms", len(d))
         bad = text.map(is_degenerate) if lang != "en" else pd.Series(False, index=d.index)
         counts.drop("sms", f"{lang}: translation repeats itself", bad.sum())
@@ -165,7 +179,9 @@ def load_sms(counts):
             text = text.map(lambda t: s2_translit.romanise(t, words, letters))
         rows = pd.DataFrame({"text": text.map(normalise), "label": label, "lang": lang, "source": "sms",
                              "group": group})
-        frames.append(rows[~bad & (rows.text != "")])
+        empty = ~bad & (rows.text == "")
+        counts.drop("sms", f"{lang}: empty", empty.sum())
+        frames.append(rows[~bad & ~empty])
     return frames
 
 
@@ -178,16 +194,17 @@ def build_text(counts):
         counts.drop(source, "same text with both labels", n)
     d = d[~conflict]
     # Link before removing duplicates, so translations of duplicate messages stay together.
-    d["masked"] = d.text.map(lambda t: digest(" ".join(tokens(mask(t)))))
-    d["group"] = link_groups(d.group, d.masked)
+    d["masked"] = d.text.map(prepare)
+    d["opening"] = [opening_key(t, i) for i, t in enumerate(d.masked)]
+    d["group"] = link_groups(d.group, d.masked, d.opening)
     repeated = d.duplicated("hash")
     for source, n in d[repeated].source.value_counts().items():
         counts.drop(source, "exact duplicate", n)
     d = d[~repeated].reset_index(drop=True)
     d["stratum"] = d.source + ":" + d.label.astype(str)
     d["split"] = assign_splits(d)
-    check_no_leak(d, ["hash", "group", "masked"])
-    return d.drop(columns=["masked", "stratum"])
+    check_no_leak(d, ["hash", "group", "masked", "opening"])
+    return d.drop(columns=["masked", "opening", "stratum"])
 
 
 def common_crawl_urls():
@@ -203,8 +220,8 @@ def build_urls(counts, text):
     counts.start("phiusiil", len(p))
     phishing = p[p.label_int == 0].phiusiil_url  # in PhiUSIIL 1 means legitimate, so it is inverted here
     homes = p[p.label_int == 1].phiusiil_url
-    counts.drop("phiusiil", "safe homepages above the cap", len(homes) - SAFE_HOMEPAGES)
-    homes = homes.sample(SAFE_HOMEPAGES, random_state=SEED)
+    counts.drop("phiusiil", "safe homepages above the cap", max(0, len(homes) - SAFE_HOMEPAGES))
+    homes = homes.sample(min(SAFE_HOMEPAGES, len(homes)), random_state=SEED)
     crawl = common_crawl_urls()
     counts.start("commoncrawl", len(crawl))
     safe_mail = text[(text.split == "train") & (text.label == 0) & (text.source != "sms")]
@@ -241,6 +258,15 @@ def build_urls(counts, text):
     return pd.concat([old.drop(columns="stratum"), d[recent].assign(split="temporal")], ignore_index=True)
 
 
+def url_shapes(urls):
+    """Share of links with a path, with www. and with https, to expose shortcuts (SPEC 4.4)."""
+    d = urls.assign(path=urls.url.map(lambda u: split_url(u).rest != ""), www=urls.url.str.contains(r"://www\.", case=False),
+                    https=urls.url.str.lower().str.startswith("https"), length=urls.url.str.len())
+    table = d.groupby(["label", "source"])[["path", "www", "https", "length"]].mean()
+    return {f"{label} {source}": {k: round(float(v), 3) for k, v in row.items()}
+            for (label, source), row in table.iterrows()}
+
+
 def main():
     counts = Counts()
     text = build_text(counts)
@@ -260,8 +286,11 @@ def main():
         "url_sources": {s: int(n) for s, n in urls.source.value_counts().items()},
         "shared_text": check_no_leak(text, ["hash", "group"]),
         "shared_urls": check_no_leak(urls[urls.split != "temporal"], ["hash", "group"]), "seed": SEED,
-        "domains_in_temporal_and_training": int(
+        # The newest links are kept apart by date, not by domain, so some use a domain seen in training.
+        "temporal_links": int((urls.split == "temporal").sum()),
+        "temporal_links_on_a_training_domain": int(
             urls[urls.split == "temporal"].group.isin(set(urls[urls.split == "train"].group)).sum()),
+        "url_shape_by_source": url_shapes(urls),
     }
     (ROOT / "reports" / "data.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(text_table, urls.groupby(["label", "source", "split"]).size().unstack(fill_value=0), sep="\n\n")

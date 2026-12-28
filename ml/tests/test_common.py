@@ -82,3 +82,29 @@ def test_strip_reply_drops_quoted_thread_after_original_message():
 def test_strip_reply_keeps_an_answer_written_below_the_quote():
     body = "On Mon, 3 Jan 2005, Bob Smith wrote:\n> old question\n\nMy answer."
     assert common.strip_reply(body).strip() == "My answer."
+
+
+def test_prepare_joins_neighbouring_numbers_and_ignores_punctuation_style():
+    assert common.prepare("Win $ 400 , 000 now!") == common.prepare("win $400,000 now") == "win <NUM> now"
+
+
+def test_letters_only_leaves_no_links_or_numbers():
+    assert common.letters_only("Pay 500 at http://a.test/x or a@b.test") == "pay at or"
+
+
+def test_normalise_is_fast_on_long_runs_of_accents():
+    start = time.perf_counter()
+    common.normalise("a" + "\u0301\u0316" * 25_000)
+    assert time.perf_counter() - start < 0.3
+
+
+def test_arabic_question_mark_is_not_part_of_a_link():
+    assert common.extract_urls("دیکھیں http://x.test/a؟ اور www.y.test؛") == ["http://x.test/a", "www.y.test"]
+
+
+def test_html_keeps_the_target_of_an_unclosed_link():
+    assert "http://a.test" in common.html_to_text("<p>Go <a href='http://a.test'>here")
+
+
+def test_mail_address_in_angle_brackets_is_not_html():
+    assert "a@site.test" in common.html_to_text("From <a@site.test> to <b@site.test>")
