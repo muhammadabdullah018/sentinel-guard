@@ -53,8 +53,8 @@ print(json.dumps([[text.model.probabilities([m])[0], text.score(m)] for m in mes
 
 @released
 def test_fixed_messages_keep_their_scores_without_pytorch():
-    if json.loads((MODELS / "manifest.json").read_text(encoding="utf-8"))["text_model_version"] != "text-v1":
-        pytest.skip("the expected scores belong to model text-v1")
+    if json.loads((MODELS / "manifest.json").read_text(encoding="utf-8"))["text_model_version"] not in ("text-v1", "text-v2"):  # the same model file
+        pytest.skip("the expected scores belong to models text-v1 and text-v2")
     run = subprocess.run([sys.executable, "-c", WITHOUT_TRAINING_PACKAGES], cwd=ROOT, capture_output=True, text=True,
                          input=json.dumps([m for m, *_ in FIXED]), timeout=300)
     assert run.returncode == 0, run.stderr[-2000:]
