@@ -6,7 +6,6 @@ import type { Settings, Usage } from "@/lib/types";
 import { Loading, Notice } from "./parts";
 
 const two = (n: number) => n.toFixed(2);
-const FINE = 0.0001;
 
 export function ConfigDesk() {
   const [saved, setSaved] = useState<(Settings & { defaults: Settings | null }) | null>(null);
@@ -57,10 +56,10 @@ export function ConfigDesk() {
           <h2 id="rules" className="text-heading">When to raise the alarm</h2>
           <div className="mt-6 flex flex-col gap-8">
             <Slider label="Call it Malicious above" value={draft.malicious_threshold} min={0.02} max={0.99}
-              onChange={(v) => change({ malicious_threshold: v, suspicious_threshold: Math.min(draft.suspicious_threshold, Number((v - 0.01).toFixed(4))) })}
+              onChange={(v) => change({ malicious_threshold: v, suspicious_threshold: Math.min(draft.suspicious_threshold, Number((Math.max(v, 0.02) - 0.01).toFixed(4))) })}
               help="Lower catches more phishing and also stops more normal messages. Higher does the opposite." />
-            <Slider label="Call it Suspicious from" value={draft.suspicious_threshold} min={0.01} max={Math.max(0.01, Number((draft.malicious_threshold - 0.01).toFixed(4)))}
-              onChange={(v) => change({ suspicious_threshold: v })} help="Anything between this and the Malicious line is worth a second look. Below it, the message is Safe." />
+            <Slider label="Call it Suspicious from" value={draft.suspicious_threshold} min={0.02} max={0.99}
+              onChange={(v) => change({ suspicious_threshold: Math.min(v, Number((draft.malicious_threshold - 0.01).toFixed(4))) })} help="Anything between this and the Malicious line is worth a second look. Below it, the message is Safe." />
             <Slider label="Weight of the wording" value={draft.w_nlp} min={0} max={1} onChange={(v) => change({ w_nlp: v, w_url: Number((1 - v).toFixed(4)) })}
               help={`When a message has a link, the wording counts ${two(draft.w_nlp)} and the link counts ${two(draft.w_url)}. Without a link, only the wording counts.`} />
           </div>
@@ -83,9 +82,9 @@ function Slider({ label, value, min, max, onChange, help }: { label: string; val
     <div>
       <div className="flex items-baseline justify-between gap-4">
         <label htmlFor={id} className="text-lead">{label}</label>
-        <output htmlFor={id} className="number text-heading font-bold">{value < 0.1 ? value.toFixed(4) : two(value)}</output>
+        <output htmlFor={id} className="number text-heading font-bold">{two(value)}</output>
       </div>
-      <input id={id} type="range" min={min} max={max} step={max < 0.1 ? FINE : 0.01} value={value} aria-describedby={`${id}-help`}
+      <input id={id} type="range" min={min} max={max} step={0.01} value={value} aria-describedby={`${id}-help`}
         onChange={(e) => onChange(Number(e.target.value))} className="mt-2 h-11 w-full cursor-pointer" style={{ accentColor: "var(--accent)" }} />
       <p id={`${id}-help`} className="text-small text-ink-2">{help}</p>
     </div>

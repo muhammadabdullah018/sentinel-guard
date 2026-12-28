@@ -114,7 +114,7 @@ class UrlBranch:
         each = calibrate(self.config["calibrator"], self.booster.predict(matrix))
         worst = int(np.argmax(each))
         push = self.booster.predict(matrix.slice([worst]), pred_contribs=True)[0][:-1]
-        reasons = [self.config["features"][i] for i in np.argsort(-push)[:3] if push[i] > 0]
+        reasons = [self.config["features"][i] for i in np.argsort(-push)[:3] if push[i] > 0.05]
         return {"score": round(float(each[worst]), 4), "reasons": reasons}
 
 

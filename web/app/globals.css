@@ -50,11 +50,11 @@
 
   /* Message text in its own script. Nastaliq is tall: less line height clips its letters. */
   .script { overflow-wrap: anywhere; white-space: pre-wrap; unicode-bidi: plaintext; text-align: start; }
-  .script:lang(ur) { font-family: var(--font-urdu), serif; line-height: 2.2; }
+  .script:lang(ur):not(:lang(ur-Latn)) { font-family: var(--font-urdu), serif; line-height: 2.2; }
   .script:lang(ar) { font-family: var(--font-arabic), serif; line-height: 1.8; font-size: 1.1em; }
   /* One line of mixed text, for lists. */
   .script-line { unicode-bidi: plaintext; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .script-line:lang(ur) { font-family: var(--font-urdu), serif; line-height: 2.2; }
+  .script-line:lang(ur):not(:lang(ur-Latn)) { font-family: var(--font-urdu), serif; line-height: 2.2; }
   .script-line:lang(ar) { font-family: var(--font-arabic), serif; line-height: 1.8; }
 
   /* A word the model used. The line draws itself in reading direction. */

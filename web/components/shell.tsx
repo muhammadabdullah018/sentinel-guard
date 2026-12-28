@@ -25,12 +25,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-dvh">
       <a href="#main" className="button button-primary fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">Skip to the page</a>
       <aside data-world="night" className="sticky top-0 flex h-dvh w-[72px] shrink-0 flex-col gap-8 bg-ground px-3 py-6 text-ink lg:w-[248px] lg:px-4">
-        <Link href="/" className="flex min-h-11 items-center gap-3 px-2 font-display text-lead font-bold" style={{ fontStretch: "115%" }} aria-label="Sentinel-Guard, Threat Scan">
+        <Link href="/" className="flex min-h-11 items-center gap-3 px-2 font-display text-body font-bold" style={{ fontStretch: "115%" }} aria-label="Sentinel-Guard, Threat Scan">
           <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" className="shrink-0 text-accent">
             <path d="M4 6h15l9 10-9 10H4z" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
             <circle cx="19" cy="16" r="2.6" fill="currentColor" />
           </svg>
-          <span className="hidden lg:inline">Sentinel-Guard</span>
+          <span className="hidden whitespace-nowrap lg:inline">Sentinel-Guard</span>
         </Link>
         <nav aria-label="Screens">
           <ul className="flex flex-col gap-1">
@@ -42,7 +42,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     className={`relative flex min-h-12 items-center gap-3 rounded-control px-3 text-small transition-colors duration-hover hover:text-ink ${here ? "font-bold text-ink" : "text-ink-2"}`}>
                     {here && <motion.span layoutId={still ? undefined : "screen"} transition={{ type: "spring", stiffness: 520, damping: 42 }} className="absolute inset-0 rounded-control bg-sheet" />}
                     <span className={`relative ${here ? "text-accent" : ""}`}>{s.icon}</span>
-                    <span className="relative sr-only lg:not-sr-only">{s.name}</span>
+                    <span className="relative"><span className="sr-only lg:not-sr-only">{s.name}</span></span>
                   </Link>
                 </li>
               );

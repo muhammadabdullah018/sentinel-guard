@@ -4,7 +4,7 @@ const color = (name: string) => `var(--${name})`;
 
 // Names describe the job, not the hue. tokens.css gives each name its value in both worlds.
 export default {
-  content: ["./app/**/*.tsx", "./components/**/*.tsx"],
+  content: ["./app/**/*.tsx", "./components/**/*.tsx", "./lib/**/*.ts"],
   theme: {
     colors: {
       transparent: "transparent",

@@ -2,7 +2,8 @@
 import { useLenis } from "lenis/react";
 import { useEffect, useRef, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
-import { LANGUAGES, LINK_REASONS, percent, score, scriptOf, tone } from "@/lib/format";
+import { LANGUAGES, LINK_REASONS, percent, score, script, scriptOf, tone } from "@/lib/format";
+import { readable } from "@/lib/marks";
 import type { ScanResult } from "@/lib/types";
 import { Exhibit, Links, Notice, ScoreBar } from "./parts";
 
@@ -68,14 +69,14 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
           ) : (
             <div className="flex flex-col gap-6 p-6 lg:p-8">
               <label className="flex flex-col gap-2 text-small font-bold">Message
-                <textarea ref={field} value={message} maxLength={MAX} rows={11} data-lenis-prevent {...draft} disabled={busy} autoFocus
+                <textarea ref={field} value={message} maxLength={MAX} rows={8} data-lenis-prevent {...draft} disabled={busy} autoFocus
                   aria-invalid={empty} aria-describedby={empty ? "empty" : undefined} placeholder="Paste a message in English, Urdu, Roman Urdu or Arabic"
                   onChange={(e) => { setMessage(e.target.value); setEmpty(false); }}
                   className="script field resize-y py-3 text-body font-normal" />
               </label>
               {empty && <p id="empty" role="alert" className="-mt-4 text-small text-malicious">Paste a message first.</p>}
               <label className="flex flex-col gap-2 text-small font-bold">Links, one per line
-                <textarea value={links} rows={3} data-lenis-prevent dir="ltr" disabled={busy} spellCheck={false} onChange={(e) => setLinks(e.target.value)}
+                <textarea value={links} rows={2} data-lenis-prevent dir="ltr" disabled={busy} spellCheck={false} onChange={(e) => setLinks(e.target.value)}
                   placeholder="Optional. Links inside the message are found on their own." className="field resize-y py-3 font-normal" />
               </label>
             </div>
@@ -116,8 +117,8 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
   );
 }
 
-function Findings({ done: { result }, lit, onLight }: { done: Done; lit?: number | null; onLight?: (r: number | null) => void }) {
-  const [colour] = [tone[result.verdict]];
+function Findings({ done: { result, message }, lit, onLight }: { done: Done; lit?: number | null; onLight?: (r: number | null) => void }) {
+  const colour = tone[result.verdict];
   return (
     <div className="flex flex-col gap-6">
       <div className={`rounded-sheet px-5 py-6 ${colour.tint} ${colour.text}`}>
@@ -128,7 +129,7 @@ function Findings({ done: { result }, lit, onLight }: { done: Done; lit?: number
       </div>
       <ScoreBar title="NLP Threat Score" value={result.nlp_score} />
       <ScoreBar title="URL Risk Score" value={result.url_score} />
-      <Reasons result={result} lit={lit} onLight={onLight} />
+      <Reasons result={result} message={message} lit={lit} onLight={onLight} />
       <p className="text-small text-ink-2">
         Language: <strong className="text-ink">{LANGUAGES[result.language] ?? result.language}</strong>{" "}
         ({percent(result.language_confidence)} sure). Took {result.processing_time_ms} ms.
@@ -137,9 +138,9 @@ function Findings({ done: { result }, lit, onLight }: { done: Done; lit?: number
   );
 }
 
-function Reasons({ result, lit, onLight }: { result: ScanResult; lit?: number | null; onLight?: (r: number | null) => void }) {
+function Reasons({ result, message, lit, onLight }: { result: ScanResult; message: string; lit?: number | null; onLight?: (r: number | null) => void }) {
   const { text, url } = result.indicators;
-  const readable = (r: string) => r.replace(/<NUM>/g, "a number").replace(/<URL>/g, "a link").replace(/<EMAIL>/g, "an email address");
+  const words = readable(message, text);
   return (
     <div className="flex flex-col gap-4 text-small">
       <div>
@@ -149,7 +150,7 @@ function Reasons({ result, lit, onLight }: { result: ScanResult; lit?: number | 
             {text.map((r, i) => (
               <li key={r} onMouseEnter={() => onLight?.(i)} onMouseLeave={() => onLight?.(null)} onFocus={() => onLight?.(i)} onBlur={() => onLight?.(null)}
                 tabIndex={onLight ? 0 : undefined} className={`rounded-sheet px-2 py-1 transition-colors duration-hover ${lit === i ? "bg-line" : ""}`}>
-                <bdi className="script-line font-bold">{readable(r)}</bdi>
+                <bdi lang={script(result.language).lang} className="script-line inline-block max-w-full font-bold">{words[i]}</bdi>
               </li>
             ))}
           </ul>
@@ -169,9 +170,11 @@ function Reasons({ result, lit, onLight }: { result: ScanResult; lit?: number | 
 /** Covers everything until the operator closes it (BR-13). A native dialog keeps focus inside. */
 function Overlay({ done, onDismiss }: { done: Done; onDismiss: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const lenis = useLenis();
   useEffect(() => {
-    dialog.current?.showModal();
+    if (!dialog.current?.open) dialog.current?.showModal();
+    button.current?.focus();
     lenis?.stop();
     document.documentElement.style.overflow = "hidden";
     return () => { lenis?.start(); document.documentElement.style.overflow = ""; };
@@ -180,21 +183,21 @@ function Overlay({ done, onDismiss }: { done: Done; onDismiss: () => void }) {
   return (
     <dialog ref={dialog} role="alertdialog" aria-labelledby="alarm" data-world="night" data-lenis-prevent onCancel={(e) => e.preventDefault()}
       onKeyDown={(e) => { if (e.key === "Escape") e.preventDefault(); }}
-      className="appear m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-ground text-ink">
-      <div className="mx-auto grid min-h-dvh max-w-[1200px] content-center gap-8 p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 lg:p-12">
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-ground text-ink">
+      <div className="appear mx-auto grid min-h-dvh max-w-[1200px] content-center gap-8 p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 lg:p-12">
         <div>
           <h2 id="alarm" className="text-malicious"><span className="stamp text-hero sm:text-stamp">Malicious</span></h2>
           <p className="mt-8 max-w-[44ch] text-lead">Do not open its links, reply, or share any code or password.</p>
           <div className="mt-8 max-h-[34vh] overflow-y-auto rounded-sheet bg-sheet p-5" data-lenis-prevent tabIndex={0} aria-label="Message">
             <Exhibit message={done.message} reasons={result.indicators.text} language={result.language} className="text-body" />
           </div>
-          <button className="button button-primary mt-8 min-h-12 px-6 text-body" onClick={onDismiss} autoFocus>Close and scan another</button>
+          <button ref={button} className="button button-primary mt-8 min-h-12 px-6 text-body" onClick={onDismiss}>Close and scan another</button>
         </div>
         <div className="flex flex-col gap-6 self-center">
           <p className="text-body">Composite score <span className="number text-heading font-bold">{score(result.composite_score)}</span></p>
           <ScoreBar title="NLP Threat Score" value={result.nlp_score} />
           <ScoreBar title="URL Risk Score" value={result.url_score} />
-          <Reasons result={result} />
+          <Reasons result={result} message={done.message} />
           <p className="text-small text-ink-2">Event <span className="number break-all">{result.event_id}</span></p>
         </div>
       </div>

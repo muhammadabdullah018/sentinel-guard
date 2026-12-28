@@ -13,7 +13,7 @@ export function script(language: string) {
 /** Before a scan the language is unknown, so guess from the letters only. */
 export function scriptOf(text: string) {
   const letters = text.match(/[\u0600-\u06ff]/g)?.length ?? 0;
-  if (letters < text.length / 4) return script("en");
+  if (!letters || letters < text.length / 4) return script("en");
   return script(/[\u0679\u0688\u0691\u06ba\u06be\u06c1\u06cc\u06d2\u06a9\u06af\u067e\u0686]/.test(text) ? "ur" : "ar");
 }
 

@@ -7,9 +7,9 @@ Work from the first unchecked task. Tick a task only after its check has passed.
 | Item | State |
 |---|---|
 | Last updated | 2026-12-28 |
-| Current phase | 2 |
-| Code written | Data pipeline |
-| Models trained | None |
+| Current phase | 6 (TextCNN is training). Phase 4 waits for Supabase |
+| Code written | Data pipeline, training, API, database rules, dashboard |
+| Models trained | Provisional `v0` |
 | Commits | Local, on `master` |
 | Blocked on the user | Supabase project and `.env` (phase 4); real Roman Urdu messages (phase 6) |
 
@@ -49,31 +49,31 @@ Already on disk: project folders, `.git`, `.gitignore`, `requirements.txt`, `doc
 
 ## Phase 2: Fast models
 
-- [ ] `s4_langid.py`: detector, results per language, short-text results
-- [ ] `s5_text.py`: majority, Naive Bayes, TF-IDF + logistic regression
-- [ ] `urlfeat.py` with tests, then `s6_url.py`: logistic regression, XGBoost
-- [ ] Calibration, provisional thresholds and limits, on validation data only
-- [ ] Provisional release `v0` so the API can start
-- [ ] Read the top features of each model and look for shortcuts
-- [ ] Start `s7_textcnn.py` in the background (phase 6)
+- [x] `s4_langid.py`: detector, results per language, short-text results
+- [x] `s5_text.py`: majority, Naive Bayes, TF-IDF + logistic regression
+- [x] `urlfeat.py` with tests, then `s6_url.py`: logistic regression, XGBoost
+- [x] Calibration, provisional thresholds and limits, on validation data only
+- [x] Provisional release `v0` so the API can start
+- [x] Read the top features of each model and look for shortcuts
+- [x] Start `s7_textcnn.py` in the background (phase 6)
 
 **Check:** each model beats its baseline on validation, or the result is recorded. No test set has been opened.
 
 ## Phase 3: API
 
-- [ ] Rule tests first: SRS Appendix E table, weights, thresholds
-- [ ] Model loader with hash checks, `/health`
-- [ ] Scoring in parallel with time-outs, reasons, low-confidence rule
-- [ ] `/scan` with every check in SPEC 5.1 order
-- [ ] Rate limits, body limit, clean errors, security log
-- [ ] `/events`, export, settings, keys, usage
-- [ ] Hostile-input tests, including blocked sockets and a changed model file
+- [x] Rule tests first: SRS Appendix E table, weights, thresholds
+- [x] Model loader with hash checks, `/health`
+- [x] Scoring in parallel with time-outs, reasons, low-confidence rule
+- [x] `/scan` with every check in SPEC 5.1 order
+- [x] Rate limits, body limit, clean errors, security log
+- [x] `/events`, export, settings, keys, usage
+- [x] Hostile-input tests, including blocked sockets and a changed model file
 
 **Check:** `pytest api/tests ml` passes. Skipped database tests are listed as skipped.
 
 ## Phase 4: Database (needs the user's Supabase project)
 
-- [ ] `001_schema.sql`, `002_rls.sql`, `003_retention.sql`
+- [x] `001_schema.sql`, `002_rls.sql`, `003_retention.sql` (tested on a local PostgreSQL, not on Supabase yet)
 - [ ] Apply to `sentinel-guard` only; create the organisation, first key and default settings
 - [ ] Set `org_id` in the operator user's `app_metadata`
 - [ ] Enable Realtime on `scan_events`
@@ -83,13 +83,13 @@ Already on disk: project folders, `.git`, `.gitignore`, `requirements.txt`, `doc
 
 ## Phase 5: Dashboard
 
-- [ ] Read `DESIGN.md`; build `tokens.css`, Tailwind theme and fonts (Urdu and Arabic not clipped)
-- [ ] Lenis smooth scroll: one instance, inner areas excluded, off for reduced motion
-- [ ] App shell: sidebar, login, CSP nonce, security headers
-- [ ] Threat Scan with verdict, scores, language, reasons, overlay, all error states
-- [ ] Live Dashboard with Realtime, metrics, filters, connection indicator
-- [ ] Audit Log with paging, search, detail pane, CSV
-- [ ] System Config with key, threshold, weights, usage
+- [x] Read `DESIGN.md`; build `tokens.css`, Tailwind theme and fonts (Urdu and Arabic not clipped)
+- [x] Lenis smooth scroll: one instance, inner areas excluded, off for reduced motion
+- [x] App shell: sidebar, login, CSP nonce, security headers
+- [x] Threat Scan with verdict, scores, language, reasons, overlay, all error states
+- [x] Live Dashboard with Realtime, metrics, filters, connection indicator
+- [x] Audit Log with paging, search, detail pane, CSV
+- [x] System Config with key, threshold, weights, usage
 - [ ] Motion and hover pass from `DESIGN.md`, with reduced-motion fallback
 - [ ] Browser check of every screen at 768, 1280 and 1920 px, keyboard and contrast
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defang, glow, split } from "../lib/marks.ts";
+import { defang, glow, readable, split } from "../lib/marks.ts";
 import { scriptOf } from "../lib/format.ts";
 
 const text = (pieces: { text: string }[]) => pieces.map((p) => p.text).join("");
@@ -31,6 +31,10 @@ test("Urdu reasons are found", () => {
   assert.deepEqual(marked(split("آپ کا اکاؤنٹ بند ہے", ["اکاؤنٹ"])), [["اکاؤنٹ", 0]]);
 });
 
+test("reasons are shown as whole words from the message", () => {
+  assert.deepEqual(readable("Kal 5 baje milte hain http://a.test", ["ilt", "<URL>", "gone"]), ["milte", "a link", "gone"]);
+});
+
 test("nothing is lost and odd reasons do not break it", () => {
   const message = "a (b) [c] $^ 50% off";
   assert.equal(text(split(message, ["(b", "[", "$^", "<EMAIL>", ""])), message);
@@ -53,4 +57,5 @@ test("the script of a draft is guessed from its letters", () => {
   assert.equal(scriptOf("آپ کا اکاؤنٹ").lang, "ur");
   assert.equal(scriptOf("تم تعليق حسابك").lang, "ar");
   assert.equal(scriptOf("Your account").dir, "ltr");
+  assert.equal(scriptOf("").dir, "ltr");
 });

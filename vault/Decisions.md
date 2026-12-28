@@ -17,3 +17,10 @@ The big decisions are in `GOAL.md`. This page lists the smaller ones made while 
 | 2026-12-28 | Messages that differ only in numbers or links, or share their first 30 words, share a split | Stricter than the exact-duplicate rule. It lowers template leakage but cannot rule it out |
 | 2026-12-28 | The transliterator rejects spellings that belong to another word | The training corpus has systematic errors |
 | 2026-12-28 | Mails are cut at 10,000 characters for training | Keeps memory low; few mails are longer |
+| 2026-12-28 | Words that name a mail collection or its owners are removed | They were among the strongest features. The model was learning the corpus. TF-IDF validation PR-AUC went from 0.978 to 0.976 without them |
+| 2026-12-28 | Punctuation is dropped before the text models | Enron and Ling put spaces around punctuation, which gave the source away |
+| 2026-12-28 | Every language and label pair has the same total weight in training | English has ten times more rows |
+| 2026-12-28 | Platt and isotonic are compared by 5-fold cross-validation inside the validation split | Isotonic always wins on the rows it was fitted on |
+| 2026-12-28 | TF-IDF uses the `lbfgs` solver | `liblinear` copies the matrix and ran out of memory |
+| 2026-12-28 | `tools/local_supabase.py`: a local stand-in for sign-in, database and live feed | The Supabase project does not exist yet. It allows real tests now and is a fallback without internet. It is not Supabase and says so |
+| 2026-12-28 | The live numbers come from `/usage`, then grow with each live event | Supabase returns at most 1,000 rows, so counting in the browser would be wrong on a busy day |

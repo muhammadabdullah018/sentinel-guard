@@ -60,6 +60,15 @@ export function split(message: string, reasons: string[], limit = 60): Piece[] {
   return out;
 }
 
+/** The words a reason stands for in this message. The model may only have used a piece of one. */
+export function readable(message: string, reasons: string[]): string[] {
+  const pieces = split(message, reasons);
+  return reasons.map((r, i) => {
+    const seen = pieces.find((p) => p.reason === i && !p.link)?.text;
+    return seen ?? r.replace(/<NUM>/g, "a number").replace(/<URL>/g, "a link").replace(/<EMAIL>/g, "an email address");
+  });
+}
+
 /** Characters an attacker can hide in a message, for the UV lamp. */
 const HIDDEN = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff]/u;
 const LATIN = /\p{Script=Latin}/u;

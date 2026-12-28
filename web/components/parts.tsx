@@ -26,6 +26,9 @@ const BAR: Record<string, string> = {
   "URL Risk Score": "The link model's estimate for the riskiest link",
 };
 
+/** A model is never completely sure, so the ends are not rounded to 0 or 100. */
+const chance = (value: number) => (value >= 0.995 ? "more than 99 in 100" : value < 0.005 ? "less than 1 in 100" : `${Math.round(value * 100)} in 100`);
+
 export function ScoreBar({ title, value }: { title: "NLP Threat Score" | "URL Risk Score"; value: number | null }) {
   return (
     <div>
@@ -37,7 +40,7 @@ export function ScoreBar({ title, value }: { title: "NLP Threat Score" | "URL Ri
         aria-valuenow={value ?? 0} aria-valuetext={value === null ? "No URL" : score(value)}>
         {value !== null && <div key={value} className="bar h-full bg-ink" style={{ width: `${value * 100}%` }} />}
       </div>
-      <p className="mt-1 text-caption text-ink-2">{value === null ? "The message has no link to check." : `${BAR[title]}: ${Math.round(value * 100)} in 100.`}</p>
+      <p className="mt-1 text-caption text-ink-2">{value === null ? "The message has no link to check." : `${BAR[title]}: ${chance(value)}.`}</p>
     </div>
   );
 }

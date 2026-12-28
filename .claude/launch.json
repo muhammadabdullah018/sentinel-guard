@@ -1,8 +1,42 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "local-supabase", "runtimeExecutable": ".venv/Scripts/python.exe", "runtimeArgs": ["-X", "utf8", "tools/local_supabase.py"], "port": 54321 },
-    { "name": "api-local", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "set SENTINEL_ENV_FILE=.env.local-demo&& set PYTHONUTF8=1&& .venv\\Scripts\\python.exe -m uvicorn api.app:app --port 8000 --log-level warning"], "port": 8000 },
-    { "name": "web-local", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "set SENTINEL_ENV_FILE=.env.local-demo&& cd web && npm run dev"], "port": 3000 }
+    {
+      "name": "local-supabase",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-X",
+        "utf8",
+        "tools/local_supabase.py"
+      ],
+      "port": 54321
+    },
+    {
+      "name": "api-local",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set SENTINEL_ENV_FILE=.env.local-demo&& set PYTHONUTF8=1&& .venv\\Scripts\\python.exe -m uvicorn api.app:app --port 8000 --log-level warning"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "web-local",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set SENTINEL_ENV_FILE=.env.local-demo&& cd web && npm run dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web-local-built",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set SENTINEL_ENV_FILE=.env.local-demo&& cd web && npm run start"
+      ],
+      "port": 3000
+    }
   ]
 }
