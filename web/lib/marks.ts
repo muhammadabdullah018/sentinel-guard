@@ -125,6 +125,36 @@ export function split(text: string, reasons: string[], limit = 60): Piece[] {
   return out;
 }
 
+/** Which part of a message made it dangerous: its words, its links or both. The models score the two apart. */
+export type Danger = { words: boolean; links: boolean };
+export function dangerOf(scan: { verdict: string | null; nlp_score: number | null; url_score: number | null }): Danger {
+  if (scan.verdict !== "Malicious" && scan.verdict !== "Suspicious") return { words: false, links: false };
+  const words = scan.nlp_score ?? 0;
+  const links = scan.url_score ?? 0;
+  const calm = words < 0.2; // under the released line for Suspicious (0.2222), so the words are not the cause
+  return { words: !calm && words >= links / 2, links: scan.url_score !== null && (calm || links >= words / 2) };
+}
+
+const LINE_END = /(?<=[.!?\u06d4\u061f]\s|\n)/u; // also the Urdu full stop and the Arabic question mark
+const MOST_LINES = 3;
+
+/** The message line by line. "hot" lines hold most of what raised the score. For the reader only: the models score the whole message. */
+export function lines(pieces: Piece[], danger: Danger): { pieces: Piece[]; hot: boolean }[] {
+  const out: Piece[][] = [[]];
+  for (const piece of pieces) {
+    for (const text of piece.link || piece.reason !== undefined ? [piece.text] : piece.text.split(LINE_END)) {
+      out[out.length - 1].push({ ...piece, text });
+      if (/(?:[.!?\u06d4\u061f]\s|\n)$/u.test(text)) out.push([]);
+    }
+  }
+  const heat = out.map((line) => {
+    const reasons = new Set(danger.words ? line.filter((p) => !p.link && p.reason !== undefined).map((p) => p.reason) : []);
+    return reasons.size + (danger.links && line.some((p) => p.link) ? 1 : 0);
+  });
+  const hottest = heat.map((h, i) => [h, i]).filter(([h]) => h > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, MOST_LINES).map(([, i]) => i);
+  return out.map((line, i) => ({ pieces: line, hot: hottest.includes(i) })).filter((l) => l.pieces.length > 0);
+}
+
 /** The words a reason stands for in this message. The model may only have used a piece of one. */
 export function readable(message: string, reasons: string[]): string[] {
   const pieces = split(message, reasons);

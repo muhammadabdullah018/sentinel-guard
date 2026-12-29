@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { LANGUAGES, LINK_REASONS, percent, score, script, scriptOf, timeOf, tone } from "@/lib/format";
-import { defang, readable } from "@/lib/marks";
+import { dangerOf, defang, readable } from "@/lib/marks";
 import type { ScanEvent, ScanResult } from "@/lib/types";
 import { Exhibit, Links, LowConfidence, Notice, ScoreBar, VerdictWord } from "./parts";
 
@@ -63,7 +63,7 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
           {done ? (
             <div className="p-6 lg:p-8">
               <h2 className="mb-3 text-small font-bold" style={{ fontStretch: "100%", letterSpacing: 0 }}>Message</h2>
-              <Exhibit message={done.message} reasons={done.result.indicators.text} language={done.result.language} lit={lit} onLight={setLit}
+              <Exhibit message={done.message} reasons={done.result.indicators.text} language={done.result.language} danger={dangerOf(done.result)} lit={lit} onLight={setLit}
                 className="max-h-[55vh] min-h-[220px] max-w-[70ch] overflow-y-auto text-body" />
               <div className="mt-6"><Links text={done.message} submitted={done.urls} /></div>
             </div>
@@ -219,7 +219,7 @@ function Overlay({ done, onDismiss }: { done: Done; onDismiss: () => void }) {
           <p className="mt-4"><LowConfidence on={result.low_confidence} /></p>
           <p className="mt-4 max-w-[44ch] text-lead">Do not open its links, reply, or share any code or password.</p>
           <div className="mt-8 max-h-[34vh] overflow-y-auto rounded-sheet bg-sheet p-5" data-lenis-prevent tabIndex={0} aria-label="Message">
-            <Exhibit message={done.message} reasons={result.indicators.text} language={result.language} className="text-body" />
+            <Exhibit message={done.message} reasons={result.indicators.text} language={result.language} danger={dangerOf(result)} className="text-body" />
           </div>
           <button ref={button} className="button button-primary mt-8 min-h-12 px-6 text-body" onClick={onDismiss}>Close and scan another</button>
         </div>

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Problem } from "@/lib/client";
 import { script, score, tone } from "@/lib/format";
-import { defangLine, linksIn, split } from "@/lib/marks";
+import { defangLine, lines, linksIn, split, type Danger, type Piece } from "@/lib/marks";
 import type { Verdict } from "@/lib/types";
 
 export function PageHead({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
@@ -59,15 +59,13 @@ export function ScoreBar({ title, value }: { title: "NLP Threat Score" | "URL Ri
   );
 }
 
-/** The message as evidence. React escapes every piece, so submitted markup stays text (FR-47). */
-export function Exhibit({ message, reasons, language, lit, onLight, className = "" }: {
-  message: string; reasons: string[]; language: string; lit?: number | null; onLight?: (reason: number | null) => void; className?: string;
+/** The message as evidence. React escapes every piece, so submitted markup stays text (FR-47). Lines that raised the score are underlined. */
+export function Exhibit({ message, reasons, language, danger, lit, onLight, className = "" }: {
+  message: string; reasons: string[]; language: string; danger: Danger; lit?: number | null; onLight?: (reason: number | null) => void; className?: string;
 }) {
   const { lang, dir } = script(language);
   let count = 0;
-  return (
-    <div lang={lang} dir={dir} data-lenis-prevent className={`script ${className}`}>
-      {split(message, reasons).map((p, i) =>
+  const piece = (p: Piece, i: number) =>
         p.reason === undefined ? (
           p.link ? <bdi key={i} dir="ltr" className="number text-small">{p.text}</bdi> : <span key={i}>{p.text}</span>
         ) : (
@@ -76,8 +74,16 @@ export function Exhibit({ message, reasons, language, lit, onLight, className = 
             onMouseEnter={() => onLight?.(p.reason!)} onMouseLeave={() => onLight?.(null)} onFocus={() => onLight?.(p.reason!)} onBlur={() => onLight?.(null)}>
             {p.text}
           </span>
-        ),
-      )}
+        );
+  const all = lines(split(message, reasons), danger);
+  return (
+    <div className="min-w-0">
+      <div lang={lang} dir={dir} data-lenis-prevent className={`script ${className}`}>
+        {all.map((line, i) => line.hot
+          ? <mark key={i} className="danger-line" tabIndex={0} title="This line raised the score">{line.pieces.map(piece)}</mark>
+          : <span key={i}>{line.pieces.map(piece)}</span>)}
+      </div>
+      {all.some((line) => line.hot) && <p className="mt-3 text-caption text-ink-2"><span aria-hidden="true" className="danger-line">Red line</span>: this part raised the score most.</p>}
     </div>
   );
 }

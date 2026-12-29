@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { problemOf, request, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, LINK_REASONS, percent, score, script, timeOf } from "@/lib/format";
-import { defang } from "@/lib/marks";
+import { dangerOf, defang } from "@/lib/marks";
 import { WHERE } from "@/lib/mail";
 import type { ScanEvent, Verdict } from "@/lib/types";
 import { useMail, useNewScans } from "@/lib/use-live";
@@ -185,7 +185,7 @@ function Detail({ event: e, onClose }: { event: ScanEvent; onClose: () => void }
       </div>
       {e.payload_text === null ? <p className="text-ink-2">The text was removed after 30 days. The scores and the hash stay.</p> : (
         <>
-          <Exhibit message={e.payload_text} reasons={e.indicators.text} language={e.language} className="text-small" />
+          <Exhibit message={e.payload_text} reasons={e.indicators.text} language={e.language} danger={dangerOf(e)} className="text-small" />
           <Links text={e.payload_text} />
         </>
       )}

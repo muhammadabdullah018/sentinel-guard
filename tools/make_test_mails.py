@@ -4,7 +4,10 @@ Texts are real messages from the 'stream' set, which was kept out of training an
 fixed seed. The models are not asked, so the queue also holds messages they get wrong. Links come from the OpenPhish list:
 only the list is downloaded, never a site on it.
 
-Usage: .venv/Scripts/python tools/make_test_mails.py [--offline]
+With --panel the messages are the ones listed in PANEL below: picked by a person because an audience can follow them. They are
+real messages from the same set, but no longer a random sample, so what the models get right on them is not a measurement.
+
+Usage: .venv/Scripts/python tools/make_test_mails.py [--offline] [--panel]
 """
 import argparse
 import json
@@ -36,6 +39,28 @@ NOT_SHOWN = re.compile(r"sex|seks|xxx|porn|shag|nude|naked|nanga|horny|fuck|\bdi
                        # jokes about God, self-harm and love messages
                        r"\bgod\b|allah|khuda|خدا|الله|اللَّه|suicid|qatal|خودکش|انتحار|darlin|princess|الأميرة|شیرینی|بہت خوبصورت|مجنون", re.I)
 
+# The first 8 signs of each message's hash. Picked by reading them, before the models were asked about any.
+PANEL = """edd551c0 fec27c1f 8e5a2589 36fdd8bd 9fa316dc 59812eb9 4c6e702d 4f7a3d54 7334c1ba c2e94d17 fd8f7b84 c61daf1b 2944a380
+a47ab75c 0d8c2b46 2038bd1b 00649804 374116d0 a9eee31a 47b568d6 6b5f6d1c 86a68458 acd12147 878c3218
+58c3b6fa e72404d2 06af478c 1ed667e2 86d49c56 fd9625cb 48a87e01 c5711fd2 f7c4314e
+65f06470 5ecea940 5accd822 1c1f3d15 ea79e309 3bfaccf5 4cc5c2e0 a098f5b1 5f53ddb6 e75f1f35 f93f6c22""".split()
+BRANDS = ("paypal", "citibank", "facebook", "instagram", "dhl", "fedex", "aramex", "coinbase", "iclou", "yahoo", "netflix", "bybit", "wallet",
+          "shopee", "whatsapp", "microsoft", "office", "amazon", "roblox")
+
+
+def picked(table):
+    """The messages of PANEL. Only 'stream' counts, so none of them was used for training or testing."""
+    rows = table[(table.split == "stream") & table.hash.str[:8].isin(PANEL)]
+    if len(rows) != len(PANEL):
+        raise SystemExit(f"Only {len(rows)} of the {len(PANEL)} picked messages are in the 'stream' set.")
+    return [{"text": m.text, "malicious": bool(m.label), "lang": m.lang} for m in rows.itertuples()]
+
+
+def readable_links(links):
+    """At most two short links for each well-known name, in the order of the list."""
+    short = [u for u in links if len(u) <= 60 and "?" not in u]
+    return list(dict.fromkeys(u for brand in BRANDS for u in [u for u in short if brand in u.lower()][:2]))
+
 
 def choose(table, seed=SEED):
     """An equal share for every language, and English fills what the others do not have."""
@@ -61,11 +86,13 @@ def fresh(feed, known_hashes):
 def main():
     options = argparse.ArgumentParser()
     options.add_argument("--offline", action="store_true")
+    options.add_argument("--panel", action="store_true")
+    options = options.parse_args()
     clean = ROOT / "ml" / "data" / "clean"
-    feed, source = fetch_feed(options.parse_args().offline)
+    feed, source = fetch_feed(options.offline)
     links = fresh(feed, off_limits(pd.read_parquet(clean / "urls.parquet", columns=["hash", "split"])))
-    links = random.Random(SEED).sample(links, min(LINKS, len(links)))
-    messages = choose(pd.read_parquet(clean / "text.parquet"))
+    links = readable_links(links) if options.panel else random.Random(SEED).sample(links, min(LINKS, len(links)))
+    messages = (picked if options.panel else choose)(pd.read_parquet(clean / "text.parquet"))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"messages": messages, "links": links}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{sum(m['malicious'] for m in messages)} phishing and {sum(not m['malicious'] for m in messages)} safe messages, "
