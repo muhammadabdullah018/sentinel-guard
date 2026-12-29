@@ -1,12 +1,15 @@
 "use client";
 import { createBrowserClient } from "@supabase/ssr";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, percent, score, script, timeOf } from "@/lib/format";
 import { merge, untilTomorrow } from "@/lib/feed";
 import { defang } from "@/lib/marks";
+import { WHERE } from "@/lib/mail";
 import type { ScanEvent, Usage, Verdict } from "@/lib/types";
+import { useMail } from "@/lib/use-live";
 import { Loading, LowConfidence, Notice, PageHead, VerdictWord } from "./parts";
 
 const PREVIEW = 140;
@@ -20,6 +23,7 @@ const tidy = (e: ScanEvent): ScanEvent => ({
 export function LiveFeed({ url, publishableKey }: { url: string; publishableKey: string }) {
   const [events, setEvents] = useState<ScanEvent[] | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const mail = useMail();
   const [link, setLink] = useState<Link>("connecting");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [verdict, setVerdict] = useState<Verdict | "">("");
@@ -94,6 +98,8 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
     (!verdict || e.verdict === verdict) && (!from || e.created_at.slice(0, 10) >= from) && (!to || e.created_at.slice(0, 10) <= to),
   ), [events, verdict, from, to]);
 
+  const mailed = useMemo(() => new Map(mail?.items.map((m) => [m.event_id, m.place])), [mail]);
+  const placed = (place: string) => mail?.items.filter((m) => m.place === place).length ?? 0;
   const today = usage?.today;
   const stream = usage?.stream;
   return (
@@ -116,6 +122,14 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
           items{stream.malicious > 0 && <> (<span className="number">{percent(stream.caught / stream.malicious, 1)}</span>)</>}, and <span className="number">{stream.false_alarms}</span> of{" "}
           <span className="number">{stream.safe}</span> safe messages wrongly{stream.safe > 0 && <> (<span className="number">{percent(stream.false_alarms / stream.safe, 1)}</span>)</>}.</>}
       </p>
+
+      {mail && mail.items.length > 0 && (
+        <Link href="/mail" className="card row group mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3 text-small">
+          <strong className="flex items-center gap-2">{mail.running && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-signal" />}Mail Guard {mail.running ? "is running" : "is stopped"}</strong>
+          <span className="text-ink-2">Last {mail.items.length} mails: <b className="text-malicious">{placed("bin")} in the Bin</b>, <b className="text-suspicious">{placed("spam")} in Spam</b>, <b className="text-safe">{placed("inbox")} in the inbox</b></span>
+          <span className="go ms-auto font-bold">Open Mail Guard →</span>
+        </Link>
+      )}
 
       <div className="mt-6 flex flex-wrap items-end gap-4 text-small">
         <label className="flex flex-col gap-1">Verdict
@@ -148,7 +162,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
                   {isNew && e.verdict === "Malicious" && <span aria-hidden="true" className="pulse-once pointer-events-none absolute inset-0 bg-malicious-tint opacity-0" />}
                   <time dateTime={e.created_at} title={dayOf(e.created_at)} className="number relative text-small text-ink-2">{timeOf(e.created_at)}</time>
                   <span className="relative"><VerdictWord verdict={e.verdict} /><span className="block ps-2"><LowConfidence on={e.low_confidence} /></span></span>
-                  <span className="relative col-start-2 text-small text-ink-2 xl:col-start-auto">{LANGUAGES[e.language] ?? e.language}</span>
+                  <span className="relative col-start-2 text-small text-ink-2 xl:col-start-auto">{LANGUAGES[e.language] ?? e.language}{mailed.has(e.event_id) && <span className="block text-caption font-bold text-accent">Mail, {WHERE[mailed.get(e.event_id)!]}</span>}</span>
                   <span lang={lang} dir={dir} className="script-line relative col-start-2 min-w-0 xl:col-start-auto">{text ?? "Text removed after 30 days"}</span>
                   <span className="number relative col-start-2 text-small text-ink-2 xl:col-start-auto">
                     Text {score(e.nlp_score)}, link {e.url_score === null ? "none" : score(e.url_score)}
@@ -178,7 +192,7 @@ function Status({ link }: { link: Link }) {
 
 function Figure({ name, value, note }: { name: string; value: string; note: string }) {
   return (
-    <div className="border-line p-4 [&:nth-child(even)]:border-s [&:nth-child(n+3)]:border-t lg:p-5 lg:[&:not(:first-child)]:border-s lg:[&:nth-child(n+3)]:border-t-0">
+    <div className="figure border-line p-4 [&:nth-child(even)]:border-s [&:nth-child(n+3)]:border-t lg:p-5 lg:[&:not(:first-child)]:border-s lg:[&:nth-child(n+3)]:border-t-0">
       <dt className="text-small text-ink-2">{name}</dt>
       <dd className="number mt-1 text-title font-bold">{value}</dd>
       <dd className="mt-0.5 text-caption text-ink-2">{note}</dd>

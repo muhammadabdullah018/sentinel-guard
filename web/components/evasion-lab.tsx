@@ -51,7 +51,7 @@ export function EvasionLab({ start }: { start: string }) {
     <section id="evasion" aria-labelledby="evasion-title" data-lamp={lamp ? "on" : "off"} className="relative scroll-mt-20 overflow-hidden card">
       <span aria-hidden="true" className="lamp-night" style={{ left: origin.left, top: origin.top, "--reach": origin.reach } as React.CSSProperties} />
       <div data-world={lamp ? "night" : "lit"} className="lamp-content relative p-6 text-ink lg:p-10">
-        <h2 id="evasion-title" className="text-title">Evasion Lab</h2>
+        <h2 id="evasion-title" className="text-title">Fool it</h2>
         <p className="mt-2 max-w-[62ch] text-ink-2">Attackers change a message so a model misses it. Pick a trick, score the message before and after, then switch on the lamp to see what was hidden.</p>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

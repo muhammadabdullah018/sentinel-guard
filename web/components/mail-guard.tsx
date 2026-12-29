@@ -141,7 +141,7 @@ export function MailGuard() {
   const here = Boolean(open) && open!.mail_id === state?.waiting_for; // the sender waits for the open mail
   const ready = Boolean(running && state?.test_mails);
   return (
-    <div className="mx-auto max-w-[1500px] p-6 lg:p-8">
+    <div className="mx-auto max-w-[1500px] p-6 lg:p-8 xl:flex xl:h-dvh xl:flex-col xl:overflow-hidden xl:py-6">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <h1 className="text-title">Mail Guard</h1>
@@ -156,7 +156,7 @@ export function MailGuard() {
           )}
         </div>
         {state && (
-          <div className="card mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 p-4 lg:px-5">
+          <div className="card mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 p-4 lg:px-5">
             <div className="min-w-0 flex-1 basis-[300px]">
               <p className="font-bold">{gmail ? <>Gmail: <bdi className="break-all">{state.address}</bdi></> : "Practice inbox"}</p>
               <p className="text-small text-ink-2">{gmail ? "Connected. The password is kept in memory only." : "Mails stay on this computer. Connect Gmail to see it work in your real mailbox."}</p>
@@ -187,8 +187,8 @@ export function MailGuard() {
       {!state && !lost && <div className="mt-6"><Loading rows={8} /></div>}
 
       {state && (
-        <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-          <div className="min-w-0">
+        <div className="mt-5 grid items-start gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_420px] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+          <div className="flex min-w-0 flex-col xl:min-h-0">
             <form className="flex flex-wrap items-end gap-3 text-small" onSubmit={(e) => { e.preventDefault(); if (ready) act("next", "mail/next", { kind: kind || null }); }}>
               <label className="flex flex-col gap-1 font-bold">Test mail
                 <select className="field w-44 font-normal" value={kind} onChange={(e) => setKind(e.target.value)}>
@@ -220,7 +220,7 @@ export function MailGuard() {
           {reading ? (
             <Reader key={reading.mail_id} mail={reading} waiting={here ? waiting : null} running={running} busy={busy} act={act} onClose={close} />
           ) : (
-            <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-1">
+            <div data-lenis-prevent className="grid content-start items-start gap-6 md:grid-cols-2 xl:min-h-0 xl:grid-cols-1 xl:overflow-y-auto">
               <section aria-labelledby="changed" className="card p-6">
                 <h2 id="changed" className="text-lead">If a link is added on the way</h2>
                 <p className="mt-2 text-small">
@@ -295,7 +295,7 @@ function MailList({ state, open, fresh, onOpen }: { state: MailState; open: stri
     );
   }
   return (
-    <ol aria-label="Mails, newest first" className="overflow-hidden card">
+    <ol aria-label="Mails, newest first" data-lenis-prevent className="card overflow-x-hidden xl:min-h-0 xl:overflow-y-auto">
       {state.items.map((m) => {
         const isNew = fresh.has(m.mail_id);
         const { lang } = scriptOf(m.subject);
@@ -333,7 +333,7 @@ function Reader({ mail: m, waiting, running, busy, act, onClose }: {
   const moved = m.place === "spam" || m.place === "bin";
   return (
     <aside ref={box} tabIndex={-1} aria-labelledby="subject" data-lenis-prevent
-      className="appear order-first flex min-w-0 flex-col gap-5 overflow-y-auto rounded-sheet bg-sheet p-6 shadow-lift outline-none xl:sticky xl:top-6 xl:order-none xl:max-h-[calc(100dvh-48px)]">
+      className="appear order-first flex min-w-0 flex-col gap-5 overflow-y-auto card p-6 outline-none xl:order-none xl:min-h-0">
       <div className="flex items-start justify-between gap-4">
         <div>
           <Swap id={m.verdict ?? "none"} still={still}><Verdict mail={m} className="text-lead" /></Swap>

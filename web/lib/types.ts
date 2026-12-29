@@ -29,11 +29,17 @@ export type Settings = {
   w_url: number;
 };
 
+export type Slot = { at: string; safe: number; suspicious: number; malicious: number };
+
 export type Usage = {
   calls_this_month: number;
   daily: { day: string; calls: number }[];
   today: { total: number; flagged: number; mean_score: number | null };
   stream: { malicious: number; caught: number; safe: number; false_alarms: number };
+  by_day: Slot[];
+  recent: Slot[]; // five minutes each, the last two hours
+  languages: { language: string; total: number; malicious: number }[];
+  mail: { total: number; inbox: number; spam: number; bin: number; erased: number } | null; // today
 };
 
 /** Mail Guard, as agreed in docs/MAIL-GUARD.md. */

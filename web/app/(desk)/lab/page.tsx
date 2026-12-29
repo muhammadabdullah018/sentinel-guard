@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { ModelLab } from "@/components/model-lab";
+import type { Sample } from "@/components/scan-desk";
 import samples from "@/lib/samples.json";
 
 export const metadata: Metadata = { title: "Model Lab" };
 
 export default function Page() {
-  return <ModelLab start={samples[0]?.message ?? ""} />;
+  return <ModelLab samples={samples as Sample[]} />;
 }

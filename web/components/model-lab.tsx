@@ -1,14 +1,16 @@
 "use client";
-import { useLenis } from "lenis/react";
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { LANGUAGES, percent, script } from "@/lib/format";
 import { MODEL_NAMES, RELEASE_NOTES, type Metrics, type Report } from "@/lib/lab";
 import { Bars, Intervals, Matrix, Reliability, type Range } from "./charts";
 import { EvasionLab } from "./evasion-lab";
+import { Explore } from "./explore";
 import { Loading, Notice } from "./parts";
+import { ScanDesk, type Sample } from "./scan-desk";
 
-const CHAPTERS = [["data", "Data"], ["training", "Training"], ["winner", "Which model won"], ["results", "Results"], ["fails", "Where it fails"], ["evasion", "Evasion Lab"]] as const;
+const CHAPTERS = [["try", "Try it"], ["explore", "How good is it?"], ["evasion", "Fool it"], ["training", "How it works"], ["data", "What it learned from"], ["winner", "Which model won"], ["results", "All results"], ["fails", "Where it fails"]] as const;
+const Here = createContext("try");
 const SPLITS = [["train", "Training"], ["val", "Validation"], ["test", "Test"]] as const;
 const count = (n: number) => n.toLocaleString("en");
 
@@ -18,52 +20,49 @@ function range(name: string, m: Metrics, key: "recall" | "fpr" | "accuracy", n: 
   return { name, value, low, high, n };
 }
 
-export function ModelLab({ start }: { start: string }) {
+export function ModelLab({ samples }: { samples: Sample[] }) {
   const [report, setReport] = useState<Report | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [here, setHere] = useState("data");
-  const lenis = useLenis();
+  const [here, setHere] = useState("try");
   const refresh = useCallback(() => { setProblem(null); load<Report>("lab/report").then(setReport, (e) => setProblem(problemOf(e))); }, []);
   useEffect(refresh, [refresh]);
+  // The address names the open tab, so a link to one of them works, and so do back and forward.
   useEffect(() => {
-    // The chapters appear after the page has loaded, so a #chapter in the address is followed here.
-    const target = report && location.hash && document.getElementById(location.hash.slice(1));
-    if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: "instant" }));
-  }, [report]);
-  useEffect(() => {
-    if (!report) return;
-    const watch = new IntersectionObserver((all) => all.forEach((e) => e.isIntersecting && setHere(e.target.id)), { rootMargin: "-20% 0px -60% 0px" });
-    CHAPTERS.forEach(([id]) => { const el = document.getElementById(id); if (el) watch.observe(el); });
-    return () => watch.disconnect();
-  }, [report]);
+    const follow = () => { const id = location.hash.slice(1); if (CHAPTERS.some(([c]) => c === id)) setHere(id); };
+    follow();
+    addEventListener("hashchange", follow);
+    return () => removeEventListener("hashchange", follow);
+  }, []);
 
   return (
-    <div className="mx-auto max-w-[1280px] p-6 lg:p-8">
+    <div className="mx-auto max-w-[1500px] p-6 lg:p-8">
       <h1 className="text-title">Model Lab</h1>
       <p className="mt-2 max-w-[62ch] text-lead text-ink-2">Every model here was trained by the team, on this laptop, from random or default values. Nothing pretrained was used.</p>
-      <nav aria-label="Chapters" className="sticky top-0 z-20 -mx-6 mt-6 bg-ground px-6 lg:-mx-8 lg:px-8">
-        <ul className="flex gap-1 overflow-x-auto border-b border-line py-2" data-lenis-prevent-horizontal>
+      <nav aria-label="Chapters" className="sticky top-0 z-20 -mx-6 mt-4 bg-ground px-6 lg:-mx-8 lg:px-8">
+        <ul className="flex gap-1 overflow-x-auto py-2" data-lenis-prevent-horizontal>
           {CHAPTERS.map(([id, name]) => (
             <li key={id}>
               <a href={`#${id}`} aria-current={here === id ? "true" : undefined}
-                onClick={(e) => { if (lenis) { e.preventDefault(); lenis.scrollTo(`#${id}`); history.replaceState(null, "", `#${id}`); } }}
-                className={`flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-small transition-colors duration-hover ${here === id ? "bg-chosen font-bold text-ink" : "text-ink-2 hover:text-ink"}`}>{name}</a>
+                onClick={(e) => { e.preventDefault(); history.replaceState(null, "", `#${id}`); setHere(id); }}
+                className={`flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-small transition-colors duration-hover ${here === id ? "bg-ink font-bold text-sheet" : "text-ink-2 hover:bg-chosen hover:text-ink"}`}>{name}</a>
             </li>
           ))}
         </ul>
       </nav>
+      {here === "try" && <Chapter id="try" title="Scan a message" lead="Paste any message, or press a sample. Both models read it and show what they found."><ScanDesk samples={samples} /></Chapter>}
       {problem && <div className="mt-8"><Notice problem={problem} retry={refresh} /></div>}
-      {!report && !problem && <div className="mt-8"><Loading rows={8} /></div>}
-      {report && <Chapters report={report} start={start} />}
+      {!report && !problem && here !== "try" && <div className="mt-8"><Loading rows={8} /></div>}
+      {report && <Here.Provider value={here}><Chapters report={report} start={samples[0]?.message ?? ""} /></Here.Provider>}
     </div>
   );
 }
 
 function Chapter({ id, title, lead, children }: { id: string; title: string; lead: string; children: React.ReactNode }) {
+  if (useContext(Here) !== id) return null;
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 pt-16">
+    <section id={id} aria-labelledby={`${id}-title`} className="appear pt-6">
       <h2 id={`${id}-title`} className="text-title">{title}</h2>
-      <p className="mb-8 mt-2 max-w-[65ch] text-ink-2">{lead}</p>
+      <p className="mb-6 mt-1 max-w-[65ch] text-ink-2">{lead}</p>
       {children}
     </section>
   );
@@ -111,7 +110,9 @@ function Chapters({ report, start }: { report: Report; start: string }) {
     <>
       {!test && <p role="note" className="mt-8 rounded-sheet bg-suspicious-tint p-4"><strong>Development version {report.version}.</strong> The final test has not been run. Results below come from validation data, which was also used to choose the settings, so they look a little better than reality.</p>}
 
-      <Chapter id="data" title="Data" lead="Public datasets only. Copies and near copies were kept in one split, so the test measures new messages and not memory.">
+      <Chapter id="explore" title="How good is it?" lead="No detector is perfect. See how often this one is right, and what changes when it is stricter."><Explore report={report} /></Chapter>
+
+      <Chapter id="data" title="What it learned from" lead="Public datasets only. Copies and near copies were kept in one split, so the test measures new messages and not memory.">
         <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Sheet>
             <h3 className="mb-3 text-lead">Where it came from</h3>
@@ -151,7 +152,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
         </div>
       </Chapter>
 
-      <Chapter id="training" title="Training" lead="Three models work together. Two of them score, and one tells which language the message is in.">
+      <Chapter id="training" title="How it works" lead="Three models work together. Two of them score, and one tells which language the message is in.">
         <div className="grid gap-6 lg:grid-cols-3">
           <Sheet><h3 className="text-lead">Text model</h3><p className="mt-2 text-small">
             {report.text_model.kind === "textcnn" ? "A small neural network that looks for telling phrases of 3 to 5 words. Every weight started as a random number." : "Turns words and pieces of words into numbers, then weighs them."}{" "}
@@ -248,7 +249,7 @@ function Chapters({ report, start }: { report: Report; start: string }) {
         </div>
       </Chapter>
 
-      <div className="pb-24 pt-16"><EvasionLab start={start} /></div>
+      {useContext(Here) === "evasion" && <div className="appear pt-6"><EvasionLab start={start} /></div>}
     </>
   );
 }

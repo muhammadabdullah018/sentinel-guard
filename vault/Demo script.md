@@ -5,6 +5,14 @@ tags:
 
 # Demo script
 
+> [!important] The screens changed on 2026-12-29
+> - The first screen is now **Overview**: counts, a chart, where the mails went, and the spam and deleted mail. Start the show here.
+> - **Threat Scan** has moved: open **Model Lab**, tab **Try it**. Where this page says "Threat Scan", go there.
+> - **Evasion Lab** is the tab **Fool it**. The tab **How good is it?** explains the results with 100 squares: use it when somebody asks about accuracy.
+> - Open **Overview** in one window and **Mail Guard** in another. When Mail Guard moves a mail, the Overview, the Live Dashboard and the Audit Log change on their own.
+> - A test mail now follows about 10 seconds after a safe one, even if nobody opens it.
+
+
 About 8 minutes. The high point is **Mail Guard**. Practise it twice.
 
 ## Before the committee comes

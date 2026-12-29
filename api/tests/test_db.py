@@ -306,3 +306,27 @@ def test_old_senders_subjects_and_notes_are_wiped(store, database):
     assert kept["subject"] == "hello" and kept["steps"][0]["note"] == "New mail."
     with psycopg.connect(database["api"]) as c, pytest.raises(psycopg.errors.InsufficientPrivilege):
         c.execute("select private.wipe_old_payloads()")
+
+
+def test_the_overview_counts_by_verdict_time_language_and_place(store, database):
+    for verdict in ("Safe", "Malicious", "Malicious", "Suspicious"):
+        store.add_event(ORG_A, event(verdict=verdict))
+    store.add_event(ORG_B, event(verdict="Malicious"))
+    with psycopg.connect(database["admin"], autocommit=True) as c:
+        for place in ("bin", "bin", "spam"):
+            c.execute("insert into mail_log (mail_id, org_id, sender, subject, place) values (gen_random_uuid(), %s, 's', 't', %s)", (ORG_A, place))
+    usage = store.usage(ORG_A)
+    last = {"safe": 1, "suspicious": 1, "malicious": 2}
+    assert len(usage["by_day"]) == 14 and {k: usage["by_day"][-1][k] for k in last} == last
+    assert len(usage["recent"]) == 24 and {k: sum(s[k] for s in usage["recent"]) for k in last} == last
+    assert usage["languages"] == [{"language": "en", "total": 4, "malicious": 2}]
+    assert usage["mail"] == {"total": 3, "inbox": 0, "spam": 1, "bin": 2, "erased": 0}
+
+
+def test_the_counts_work_in_a_database_without_the_mail_log(store, database):
+    with psycopg.connect(database["admin"], autocommit=True) as c:
+        c.execute("alter table mail_log rename to mail_log_away")
+        try:
+            assert store.usage(ORG_A)["mail"] is None
+        finally:
+            c.execute("alter table mail_log_away rename to mail_log")

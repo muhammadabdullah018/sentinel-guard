@@ -55,8 +55,8 @@ export function appPassword(typed: string): string | null {
 export function waitingText(state: MailState, open: string | null): string | null {
   if (!state.running || !state.waiting_for) return null;
   const elsewhere = state.mailbox === "gmail" ? ", or open it in Gmail" : "";
-  if (open === state.waiting_for) return `The next test mail comes when you close this one${elsewhere}.`;
-  return `The next test mail comes when you open and close the newest test mail here${elsewhere}.`;
+  if (open === state.waiting_for) return `The next test mail comes when you close this one${elsewhere}, or on its own after 10 seconds.`;
+  return "The next test mail comes on its own in about 10 seconds.";
 }
 
 /** One sentence for screen readers about the newest change, or null when nothing changed. */
@@ -71,3 +71,6 @@ export function newsOf(before: MailState | null, now: MailState): string | null 
   });
   return m ? `${m.verdict ?? unchecked(m)}, now in ${PLACES[m.place]}: ${subjectOf(m)}` : null;
 }
+
+/** Where a mail is, inside a sentence. */
+export const WHERE: Record<MailItem["place"], string> = { inbox: "in the inbox", spam: "in Spam", bin: "in the Bin", erased: "erased" };

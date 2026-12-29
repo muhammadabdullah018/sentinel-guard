@@ -6,7 +6,7 @@ import { load, problemOf, type Problem } from "@/lib/client";
 import { LANGUAGES, LINK_REASONS, percent, score, script, scriptOf, timeOf, tone } from "@/lib/format";
 import { defang, readable } from "@/lib/marks";
 import type { ScanEvent, ScanResult } from "@/lib/types";
-import { Exhibit, Links, LowConfidence, Notice, PageHead, ScoreBar, VerdictWord } from "./parts";
+import { Exhibit, Links, LowConfidence, Notice, ScoreBar, VerdictWord } from "./parts";
 
 export type Sample = { language: string; name: string; message: string };
 type Done = { result: ScanResult; message: string; urls: string[] };
@@ -55,9 +55,9 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
 
   const draft = scriptOf(message);
   return (
-    <div className="mx-auto grid max-w-[1500px] items-start gap-8 p-6 lg:p-8 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] xl:gap-12">
+    <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] xl:gap-8">
       <section aria-labelledby="title" className="min-w-0">
-        <div className="mb-6"><PageHead id="title" title="Threat Scan">Paste a message. Two models read it and explain what they found.</PageHead></div>
+        <h2 id="title" className="sr-only">Scan a message</h2>
         {problem && <div className="mb-4"><Notice problem={problem} /></div>}
         <form onSubmit={scan} noValidate className="relative overflow-hidden card" aria-busy={busy}>
           {done ? (
@@ -70,7 +70,7 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
           ) : (
             <div className="flex flex-col gap-6 p-6 lg:p-8">
               <label className="flex flex-col gap-2 text-small font-bold">Message
-                <textarea ref={field} value={message} maxLength={MAX} rows={8} data-lenis-prevent {...draft} disabled={busy} autoFocus
+                <textarea ref={field} value={message} maxLength={MAX} rows={8} data-lenis-prevent {...draft} disabled={busy}
                   aria-invalid={empty} aria-describedby={empty ? "empty" : undefined} placeholder="Paste a message in English, Urdu, Roman Urdu or Arabic"
                   onChange={(e) => { setMessage(e.target.value); setEmpty(false); }}
                   className="script field resize-y py-3 text-body font-normal" />
@@ -105,7 +105,7 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
         </form>
       </section>
 
-      <section aria-label="Result" ref={verdict} tabIndex={-1} className="min-w-0 outline-none xl:sticky xl:top-8 xl:pt-[86px]" aria-live="polite">
+      <section aria-label="Result" ref={verdict} tabIndex={-1} className="min-w-0 outline-none xl:sticky xl:top-20" aria-live="polite">
         {done ? <Findings done={done} lit={lit} onLight={setLit} /> : (
           busy ? <p className="card p-5" role="status">Two models are reading the message: one for the wording, one for the links.</p> : <Recent />
         )}

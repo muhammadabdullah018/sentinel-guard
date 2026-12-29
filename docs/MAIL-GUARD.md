@@ -47,7 +47,7 @@ It puts test mails straight into the user's **own** mailbox with IMAP `APPEND`. 
 - Three kinds, in the order phishing, safe, phishing, changed on the way. "Changed on the way" is a safe message with a signature hash, to which a phishing link was added afterwards.
 - Every test mail has the sender `Sentinel-Guard test <test@sentinel-guard.invalid>` and the header `X-Sentinel-Test`.
 - `tools/make_test_mails.py` writes the queue to `ml/data/work/test_mails.json`, which is not committed.
-- The next mail comes when the current one is finished: Mail Guard removed it, the user opened it in Gmail, or the user closed it on the dashboard. "Send next now" skips the wait.
+- The next mail comes when the current one is finished: Mail Guard removed it, the user opened it in Gmail, the user closed it on the dashboard, or nobody opened a safe mail for 10 seconds. "Send next now" skips the wait.
 
 Without a Gmail account in `.env` the same screen works with a **practice inbox** in memory. The screen says which one is in use.
 
