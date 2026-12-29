@@ -57,8 +57,13 @@ export function originOf(host: string | null): string | null {
 /** Not HttpOnly: the live feed reads the session in the browser. Plain http is for this laptop only. */
 export const cookieRules = (host: string | null) => ({ sameSite: "lax" as const, secure: !LOCAL.test(host ?? "") });
 
-/** The scoring API, or null if the address is not safe: the operator's token travels with every call. */
-export function apiBase(value: string | undefined): string | null {
+/**
+ * The scoring API, or null if the address is not safe: the operator's token travels with every call.
+ * `inside` is set by Vercel itself (the binding in vercel.json). It is an address on Vercel's own network that
+ * nobody can type in by mistake, so it is used as it is.
+ */
+export function apiBase(value: string | undefined, inside?: string): string | null {
+  if (inside) return inside.replace(/\/+$/, "");
   const address = (value || "http://127.0.0.1:8000").replace(/\/+$/, "");
   const local = address.startsWith("http://") && LOCAL.test(address.slice("http://".length));
   return local || address.startsWith("https://") ? address : null;

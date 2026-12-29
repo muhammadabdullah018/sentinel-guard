@@ -33,6 +33,7 @@ test("the shared file wins, and nothing else in it is used", async () => {
 
 test("a local build works without any setting, a Vercel build does not", async () => {
   assert.deepEqual(await load({}), { SUPABASE_URL: "", SUPABASE_PUBLISHABLE_KEY: "" });
-  await assert.rejects(load({ VERCEL: "1" }), /missing SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SENTINEL_API/);
+  await assert.rejects(load({ VERCEL: "1" }), /missing SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY\./);
+  assert.equal((await load(HOST)).SUPABASE_URL, "https://db.example"); // the scoring service is bound later
   await assert.rejects(load({ ...HOST, SENTINEL_API: "http://api.example" }), /SENTINEL_API must start with https/);
 });
