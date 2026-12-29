@@ -453,7 +453,7 @@ function Connect({ busy, onSend, onCancel }: { busy: boolean; onSend: (address: 
   }
 
   return (
-    <form id="connect" onSubmit={send} noValidate aria-labelledby="connect-title" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }}
+    <form id="connect" onSubmit={send} onInput={() => setErrors({})} noValidate aria-labelledby="connect-title" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }}
       className="appear mt-6 grid gap-x-12 gap-y-6 card p-6 lg:grid-cols-2 lg:p-8">
       <div className="flex flex-col gap-4">
         <h2 id="connect-title" className="text-lead">Connect Gmail</h2>
