@@ -76,10 +76,10 @@ export default function Page() {
       <section aria-labelledby="release" className="card p-6 lg:p-8">
         <h2 id="release" className="text-heading">May version 2 be released?</h2>
         <p className="mt-2 max-w-[70ch] text-ink-2">Rule FR-77 of the SRS has these conditions. One is missed by a very small margin, so version 2 is released as a recorded exception.</p>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-5">
           {checks.map(([name, met]) => (
-            <li key={name} className={`flex items-start gap-3 rounded-control p-4 text-small ${met ? "bg-safe-tint" : "bg-malicious-tint"}`}>
-              <strong className={`shrink-0 ${met ? "text-safe" : "text-malicious"}`}>{met ? "Met" : "Missed"}</strong><span>{name.charAt(0).toUpperCase() + name.slice(1)}</span>
+            <li key={name} className="flex items-start gap-4 border-t border-line py-3 text-small">
+              <strong className={`w-14 shrink-0 ${met ? "text-safe" : "text-malicious"}`}>{met ? "Met" : "Missed"}</strong><span>{name.charAt(0).toUpperCase() + name.slice(1)}</span>
             </li>
           ))}
         </ul>
@@ -95,7 +95,7 @@ function List({ name, count, all, colour, items }: { name: string; count: number
   return (
     <div>
       <h3 className={`text-lead ${colour}`}>{name}: <span className="number">{count}</span> <span className="text-small font-normal text-ink-2">of {all}</span></h3>
-      <ul className="mt-3 flex flex-col gap-2 text-small">{items.map((i) => <li key={i} className="border-s-2 border-line ps-3">{i}</li>)}</ul>
+      <ul className="mt-3 flex flex-col gap-2 text-small">{items.map((i) => <li key={i} className="border-t border-line pt-2">{i}</li>)}</ul>
     </div>
   );
 }

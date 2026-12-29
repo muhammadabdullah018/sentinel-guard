@@ -1,5 +1,7 @@
 # Design: Forensic desk
 
+> **Changed on 2026-12-29, at the user's request.** The dashboard looked like a template. It now follows the public website: neutral light ground, ink for the chrome and the main button, thin edges in place of shadows, one text face, smaller titles, a grouped light sidebar, and blue only for data and focus. The Live Dashboard is light as well. Night is kept for the alarm and the UV lamp. Where this file still names the old colours or sizes, `web/app/tokens.css` is right.
+
 The locked design system for the dashboard and the extension. If a design skill suggests another palette, font or theme, this file wins. Behaviour is in `SPEC.md`.
 
 ## The idea

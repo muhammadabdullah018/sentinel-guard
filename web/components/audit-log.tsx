@@ -110,13 +110,13 @@ export function AuditLog() {
             <div className="card">
               <table className="w-full table-fixed border-collapse text-small">
                 <caption className="sr-only">Stored scans, newest first. Times are in UTC.</caption>
-                <thead className="sticky top-0 z-10 bg-sheet text-left">
+                <thead className="text-left text-caption text-ink-2">
                   <tr className="border-b border-line [&>th]:px-4 [&>th]:py-3">
                     <th scope="col" className="w-[132px]">Time (UTC)</th>
                     <th scope="col" className="w-[124px]">Verdict</th>
                     <th scope="col">Message</th>
                     <th scope="col" className="hidden w-[118px] lg:table-cell">Language</th>
-                    <th scope="col" className="hidden w-[96px] text-right md:table-cell">Score</th>
+                    <th scope="col" className="hidden w-[112px] text-right md:table-cell">Score</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -125,7 +125,7 @@ export function AuditLog() {
                     const chosen = open?.event_id === e.event_id;
                     return (
                       <tr key={e.event_id} aria-selected={chosen} onClick={(x) => { opener.current = x.currentTarget.querySelector("button"); setOpen(e); }}
-                        className={`row group cursor-pointer border-b border-line transition-colors duration-hover last:border-0 hover:bg-ground [&>td]:px-4 [&>td]:py-2 ${chosen ? "bg-ground" : ""}`}>
+                        className={`row group cursor-pointer border-b border-line last:border-0 [&>td]:px-4 [&>td]:py-2 ${chosen ? "bg-ground" : ""}`}>
                         <td className="number text-ink-2"><span className="block">{timeOf(e.created_at)}</span><span className="block text-caption">{dayOf(e.created_at)}</span></td>
                         <td><VerdictWord verdict={e.verdict} /><span className="block ps-2"><LowConfidence on={e.low_confidence} /></span></td>
                         <td>
@@ -136,7 +136,7 @@ export function AuditLog() {
                           </button>
                         </td>
                         <td className="hidden text-ink-2 lg:table-cell">{LANGUAGES[e.language] ?? e.language}</td>
-                        <td className="number hidden text-right md:table-cell">{score(e.composite_score)}</td>
+                        <td className="number hidden whitespace-nowrap text-right md:table-cell">{score(e.composite_score)}<span aria-hidden="true" className="go ps-2">→</span></td>
                       </tr>
                     );
                   })}

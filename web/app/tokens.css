@@ -1,20 +1,20 @@
 /* Every raw colour in the project lives in this file (DESIGN.md). */
 :root {
-  --desk: #E6EAEE;
-  --sheet: #FBFCFC;
-  --ink: #10162B;
-  --ink-2: #4A5268;
-  --luminol: #2340E0;
-  --luminol-deep: #1A30B0;
-  --edge: #7B859C;
-  --hairline: #CBD2DA;
+  --desk: #F5F6F6;
+  --sheet: #FFFFFF;
+  --ink: #17191C;
+  --ink-2: #565C64;
+  --luminol: #1D4ED8;
+  --luminol-deep: #1A3FA8;
+  --edge: #868C94;
+  --hairline: #E2E4E7;
 
-  --night: #0B1026;
-  --night-2: #151C3D;
-  --night-text: #EEF2FF;
-  --night-text-2: #A9B4D6;
+  --night: #111214;
+  --night-2: #1B1D20;
+  --night-text: #F2F3F4;
+  --night-text-2: #A8ADB4;
   --glow: #7FD8FF;
-  --night-edge: #66719A;
+  --night-edge: #6C727A;
 
   --d-press: 140ms;
   --d-hover: 200ms;
@@ -38,6 +38,10 @@
   --on-accent: var(--sheet);
   --border: var(--edge);
   --divider: var(--hairline);
+  --chosen: #E9EAEC;
+  --strong: var(--ink);
+  --strong-hover: #33373D;
+  --on-strong: var(--sheet);
   --safe: #0F6B4A;
   --safe-tint: #DDF1E8;
   --suspicious: #8A4B00;
@@ -59,7 +63,11 @@
   --accent-hover: var(--night-text);
   --on-accent: var(--night);
   --border: var(--night-edge);
-  --divider: rgb(102 113 154 / 0.35);
+  --divider: rgb(108 114 122 / 0.35);
+  --chosen: #2A2D31;
+  --strong: var(--night-text);
+  --strong-hover: #FFFFFF;
+  --on-strong: var(--night);
   --safe: #4FD6A0;
   --safe-tint: rgb(79 214 160 / 0.14);
   --suspicious: #FFB84D;
