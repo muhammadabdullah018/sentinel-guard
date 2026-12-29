@@ -26,10 +26,15 @@ export const tone: Record<Verdict, { text: string; tint: string; fill: string }>
   Malicious: { text: "text-malicious", tint: "bg-malicious-tint", fill: "bg-malicious" },
 };
 
-const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" });
-const day = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+/** Every time on the screen is Pakistan time. The database and the CSV file keep UTC. */
+const ZONE = "Asia/Karachi";
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: ZONE });
+const day = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: ZONE });
 export const timeOf = (iso: string) => clock.format(new Date(iso));
 export const dayOf = (iso: string) => day.format(new Date(iso));
+export const PAKISTAN = 5 * 3_600_000; // ahead of UTC, all year
+/** The day in Pakistan as 2026-12-29, to compare with a date field. */
+export const dateOf = (iso: string) => new Date(Date.parse(iso) + PAKISTAN).toISOString().slice(0, 10);
 
 /** What each link feature means, in the words of a person and not of the model. */
 export const LINK_REASONS: Record<string, string> = {

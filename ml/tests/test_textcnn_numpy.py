@@ -22,17 +22,17 @@ FIXED = [
     ("ok", 0.17004180, 0.1167, []),
     ("Please send the invoice", 0.51557451, 0.2222, ["please send the invoice"]),
     ("Your account will be closed today unless you confirm your password", 0.83260071, 0.2222,
-     ["your account will", "you confirm your password", "account will be closed today"]),
+     ["your account will", "you confirm your password"]),
     ("Congratulations! You won a prize, call now to claim it", 1.0, 1.0,
-     ["prize call now to claim", "won a prize call now", "call now to claim it"]),
+     ["prize call now to claim", "you won a"]),
     ("Aap ka account band ho jaye ga, abhi apna pin bhejein", 0.00000219, 0.0024,
-     ["aap ka account", "ka account band ho jaye", "ho jaye ga abhi apna"]),
+     ["aap ka account", "ho jaye ga abhi apna"]),
     ("آپ کا اکاؤنٹ بند کر دیا جائے گا، ابھی تصدیق کریں", 0.98987657, 0.6786,
-     ["کر دیا جائے گا ابھی", "کا اکاؤنٹ بند کر دیا", "اکاؤنٹ بند کر دیا جائے"]),
+     ["کر دیا جائے گا ابھی", "آپ کا اکاؤنٹ"]),
     ("تم إيقاف حسابك، يرجى تأكيد كلمة المرور الآن", 0.05185571, 0.0783,
-     ["إيقاف حسابك يرجى تأكيد كلمة", "تم إيقاف حسابك يرجى تأكيد", "حسابك يرجى تأكيد كلمة المرور"]),
+     ["إيقاف حسابك يرجى تأكيد كلمة"]),
     ("meeting notes for monday " * 300 + "confirm your password now or your account will be closed", 0.76044905, 0.2222,
-     ["password now or your account", "confirm your password now or", "your password now or your"]),
+     ["password now or your account", "will be closed", "for monday confirm"]),
 ]
 
 # The packages that are only installed for training are blocked, as in the deployed API.

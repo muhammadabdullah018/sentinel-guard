@@ -1,3 +1,4 @@
+import { LINK_REASONS } from "./format.ts";
 /** Splits a message into plain pieces, links and the words the model used. Text only, never markup. */
 export type Piece = { text: string; reason?: number; link?: boolean };
 
@@ -162,6 +163,42 @@ export function readable(message: string, reasons: string[]): string[] {
     const seen = pieces.find((p) => p.reason === i && !p.link)?.text;
     return seen ?? r.replace(/<NUM>/g, "a number").replace(/<URL>/g, "a link").replace(/<EMAIL>/g, "an email address");
   });
+}
+
+type Judged = { verdict: string | null; nlp_score: number | null; url_score: number | null; low_confidence: boolean | null; urls_truncated?: boolean; indicators: { text: string[]; url: string[] } | null };
+const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+
+/** The verdict in one or two plain sentences, made only from what the models gave back. `changed`: Mail Guard saw a sign of a change on the way. */
+export function whyOf(scan: Judged, message: string, changed = false): string {
+  if (!scan.verdict) return "The models gave no answer, so it is not called Safe.";
+  if (scan.verdict === "Safe") return scan.url_score === null ? "The wording does not read like a scam, and there is no link." : "Neither the wording nor the links look dangerous enough together.";
+  const danger = dangerOf(scan);
+  const why: string[] = [];
+  if (danger.words) {
+    const words = readable(defang(message), scan.indicators?.text.filter((r) => r !== "<URL>") ?? []);
+    why.push(`The wording reads like a scam${words.length ? `: ${list(words.map((w) => `\u201c\u2068${w}\u2069\u201d`))} raised the score most` : ""}.`);
+  }
+  if (danger.links) {
+    const signs = (scan.indicators?.url ?? []).map((r) => LINK_REASONS[r]).filter(Boolean).slice(0, 2);
+    why.push(`A link looks like known phishing links${signs.length ? `. What stood out: ${list(signs.map((x) => x[0].toLowerCase() + x.slice(1)))}` : ""}.`);
+  }
+  if (changed) why.push("The mail was changed after it was sent.");
+  if (scan.verdict === "Suspicious" && scan.low_confidence) why.push("The models know too little of this text to call it Safe.");
+  if (scan.urls_truncated) why.push("Only the first 20 links were checked.");
+  return why.join(" ") || "The two scores together are over the line.";
+}
+
+/** Takes the next item in random order. Nothing comes twice before all were used, and never twice in a row. */
+export function draw<T>(bag: T[], all: T[], last?: T, random = Math.random): T {
+  if (!bag.length) {
+    bag.push(...all);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    if (bag.length > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop()!);
+  }
+  return bag.pop()!;
 }
 
 const LATIN = /\p{Script=Latin}/u;

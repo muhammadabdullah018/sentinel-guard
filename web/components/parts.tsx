@@ -88,6 +88,11 @@ export function Exhibit({ message, reasons, language, danger, lit, onLight, clas
   );
 }
 
+/** One plain answer to "why?". */
+export function Why({ children }: { children: string }) {
+  return <p dir="auto" className="max-w-[62ch] text-body"><strong>Why: </strong>{children}</p>;
+}
+
 /** Links shown so they cannot be clicked. The original can only be copied, as text (FR-48). */
 export function Links({ text, submitted = [] }: { text: string; submitted?: string[] }) {
   const links = [...new Set([...linksIn(text), ...submitted])].slice(0, 20);

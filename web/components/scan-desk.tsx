@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { LANGUAGES, LINK_REASONS, percent, score, script, scriptOf, timeOf, tone } from "@/lib/format";
-import { dangerOf, defang, readable } from "@/lib/marks";
+import { dangerOf, defang, draw, readable, whyOf } from "@/lib/marks";
 import type { ScanEvent, ScanResult } from "@/lib/types";
-import { Exhibit, Links, LowConfidence, Notice, ScoreBar, VerdictWord } from "./parts";
+import { Exhibit, Links, LowConfidence, Notice, ScoreBar, VerdictWord, Why } from "./parts";
 
-export type Sample = { language: string; name: string; message: string };
-type Done = { result: ScanResult; message: string; urls: string[] };
+export type Sample = { language: string; name: string; message: string; phishing: boolean };
+type Done = { result: ScanResult; message: string; urls: string[]; sample: Sample | null };
 
 const MAX = 50_000;
 
@@ -21,6 +21,8 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [lit, setLit] = useState<number | null>(null);
+  const [sample, setSample] = useState<Sample | null>(null);
+  const bags = useRef<Record<string, Sample[]>>({});
   const field = useRef<HTMLTextAreaElement>(null);
   const verdict = useRef<HTMLDivElement>(null);
 
@@ -44,7 +46,7 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
     setProblem(null);
     try {
       const result = await load<ScanResult>("scan", { method: "POST", body: { message, urls } });
-      setDone({ result, message, urls });
+      setDone({ result, message, urls, sample: sample?.message === message && !urls.length ? sample : null });
       if (result.verdict !== "Malicious") requestAnimationFrame(() => verdict.current?.focus());
     } catch (error) {
       setProblem(problemOf(error));
@@ -95,9 +97,12 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
             {!done && samples.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 sm:ms-auto" role="group" aria-label="Fill in a sample">
                 <span className="text-small text-ink-2">Try a sample:</span>
-                {samples.map((s) => (
-                  <button key={s.language} type="button" className="button button-quiet" disabled={busy}
-                    onClick={() => { setMessage(s.message); setLinks(""); setEmpty(false); setProblem(null); }}>{s.name}</button>
+                {[...new Map(samples.map((s) => [s.language, s.name]))].map(([language, name]) => (
+                  <button key={language} type="button" className="button button-quiet" disabled={busy} title={`Another real message in ${name}`}
+                    onClick={() => {
+                      const next = draw((bags.current[language] ??= []), samples.filter((s) => s.language === language), sample ?? undefined);
+                      setSample(next); setMessage(next.message); setLinks(""); setEmpty(false); setProblem(null);
+                    }}>{name}</button>
                 ))}
               </div>
             )}
@@ -135,7 +140,7 @@ function Recent() {
             const { lang, dir } = script(e.language);
             return (
               <li key={e.event_id} className="row border-t border-line px-5 py-3">
-                <div className="flex items-center justify-between gap-3"><VerdictWord verdict={e.verdict} /><time dateTime={e.created_at} className="number text-caption text-ink-2">{timeOf(e.created_at)} UTC</time></div>
+                <div className="flex items-center justify-between gap-3"><VerdictWord verdict={e.verdict} /><time dateTime={e.created_at} className="number text-caption text-ink-2">{timeOf(e.created_at)}</time></div>
                 <p lang={lang} dir={dir} className="script-line mt-1.5 text-small">{e.payload_text === null ? "Text removed after 30 days" : defang(e.payload_text.slice(0, 200)).slice(0, 90)}</p>
               </li>
             );
@@ -146,13 +151,15 @@ function Recent() {
   );
 }
 
-function Findings({ done: { result, message }, lit, onLight }: { done: Done; lit?: number | null; onLight?: (r: number | null) => void }) {
+function Findings({ done: { result, message, sample }, lit, onLight }: { done: Done; lit?: number | null; onLight?: (r: number | null) => void }) {
   const colour = tone[result.verdict];
   return (
     <div className="flex flex-col gap-6">
       <div className={`rounded-sheet px-5 py-6 ${colour.tint} ${colour.text}`}>
         <p className="stamp text-hero 2xl:text-stamp" role="status">{result.verdict}</p>
         <p className="mt-4 text-body text-ink">Composite score <span className="number font-bold">{score(result.composite_score)}</span></p>
+        <div className="mt-4 text-ink"><Why>{whyOf(result, message)}</Why></div>
+        {sample && <p className="mt-3 text-small text-ink">This is a real message the models never trained on. The data set marks it as <strong>{sample.phishing ? "a scam" : "normal"}</strong>.</p>}
         {result.low_confidence && <p className="mt-1 text-small text-ink"><strong>Low confidence.</strong> The models know too little of this text, so it cannot be called Safe.</p>}
         {result.urls_truncated && <p className="mt-1 text-small text-ink">Only the first 20 links were checked, so it cannot be called Safe.</p>}
       </div>

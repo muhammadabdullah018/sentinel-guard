@@ -53,3 +53,5 @@ def test_reasons_are_pieces_of_the_text():
     text = "w2 w3 w4 w5 w6 w7 w8"
     found = t.top_ngrams(net, {f"w{i}": i for i in range(2, 50)}, text, 3)
     assert len(found) <= 3 and all(f in text for f in found)
+    words = " ".join(found).split()
+    assert len(words) == len(set(words))  # no reason repeats a word of another

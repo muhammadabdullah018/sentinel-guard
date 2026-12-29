@@ -7,7 +7,7 @@ import json
 import math
 import pickle
 import zipfile
-from collections import Counter, OrderedDict
+from collections import Counter, OrderedDict, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -32,21 +32,24 @@ def window_scores(net, index, prepared):
 
 
 def top_ngrams(net, index, prepared, count):
-    """Phrases at the max-pool positions that add most to the output, in the best window."""
+    """Phrases at the max-pool positions that add most to the output, in the best window. No two share a word, so each says something new."""
     words, scores = prepared.split(), window_scores(net, index, prepared)
     best = max(range(len(scores)), key=scores.__getitem__)
     start = min(best * STEP, max(len(words) - LENGTH, 0))
     piece = words[start: start + LENGTH]
-    push = Counter()
+    push, spots = Counter(), defaultdict(set)
     for width, pushes in zip(WIDTHS, net.pushes(encode(index, " ".join(piece)))):
         for position, value in pushes:
-            push[" ".join(piece[position: position + width])] += value
-    found = []
+            phrase = " ".join(piece[position: position + width])
+            push[phrase] += value
+            spots[phrase].update(range(position, position + width))
+    found, used = [], set()
     for phrase, value in push.most_common():
         if value <= 0 or len(found) == count:
             break
-        if phrase and not any(phrase in f or f in phrase for f in found):
+        if phrase and not used & spots[phrase] and not any(phrase in f or f in phrase for f in found):
             found.append(phrase)
+            used |= spots[phrase]
     return found
 
 

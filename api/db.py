@@ -142,18 +142,19 @@ class Store:
                       (org, key_hash, key_encrypted))
 
     def usage(self, org):
+        """Days and months are those of Pakistan. Written as five hours, because the local database knows no zone names and Pakistan has no summer time."""
         with self._transaction(org) as c:
             month = c.execute("select count(*) as n from public.scan_events "
-                              "where created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'").fetchone()["n"]
+                              "where created_at >= date_trunc('month', now() at time zone interval '5 hours') at time zone interval '5 hours'").fetchone()["n"]
             days = c.execute("""
                 select d::date::text as day, count(e.event_id) as calls
-                from generate_series((now() at time zone 'utc')::date - 13, (now() at time zone 'utc')::date, interval '1 day') d
+                from generate_series(date_trunc('day', now() at time zone interval '5 hours') - interval '13 days', now() at time zone interval '5 hours', interval '1 day') d
                 left join public.scan_events e
-                  on e.created_at >= d at time zone 'utc' and e.created_at < (d + interval '1 day') at time zone 'utc'
+                  on e.created_at >= d at time zone interval '5 hours' and e.created_at < (d + interval '1 day') at time zone interval '5 hours'
                 group by d order by d""").fetchall()
             today = c.execute("select count(*) as total, count(*) filter (where verdict <> 'Safe') as flagged, "
                               "avg(composite_score)::float8 as mean_score from public.scan_events "
-                              "where created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'").fetchone()
+                              "where created_at >= date_trunc('day', now() at time zone interval '5 hours') at time zone interval '5 hours'").fetchone()
             # Only Malicious counts. A link sent alone is always at least Suspicious (no words, low
             # confidence), so counting Suspicious would make every link look caught.
             stream = c.execute("select count(*) filter (where t.is_malicious) as malicious, "
@@ -161,13 +162,13 @@ class Store:
                                "count(*) filter (where not t.is_malicious) as safe, "
                                "count(*) filter (where not t.is_malicious and e.verdict = 'Malicious') as false_alarms "
                                "from public.stream_truth t join public.scan_events e using (event_id) "
-                               "where t.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'").fetchone()
+                               "where t.created_at >= date_trunc('day', now() at time zone interval '5 hours') at time zone interval '5 hours'").fetchone()
             kinds = ", ".join(f"count(e.event_id) filter (where e.verdict = '{v}') as {v.lower()}" for v in ("Safe", "Suspicious", "Malicious"))
             by_day = c.execute(f"""
                 select d::date::text as at, {kinds}
-                from generate_series((now() at time zone 'utc')::date - 13, (now() at time zone 'utc')::date, interval '1 day') d
+                from generate_series(date_trunc('day', now() at time zone interval '5 hours') - interval '13 days', now() at time zone interval '5 hours', interval '1 day') d
                 left join public.scan_events e
-                  on e.created_at >= d at time zone 'utc' and e.created_at < (d + interval '1 day') at time zone 'utc'
+                  on e.created_at >= d at time zone interval '5 hours' and e.created_at < (d + interval '1 day') at time zone interval '5 hours'
                 group by d order by d""").fetchall()
             recent = c.execute(f"""
                 select b as at, {kinds}
@@ -179,7 +180,7 @@ class Store:
             # A database that does not have the Mail Guard table yet must still answer.
             mail = c.execute("select to_regclass('public.mail_log') is not null as there").fetchone()["there"] and c.execute(
                 "select count(*) as total, " + ", ".join(f"count(*) filter (where place = '{p}') as {p}" for p in ("inbox", "spam", "bin", "erased"))
-                + " from public.mail_log where created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'").fetchone()
+                + " from public.mail_log where created_at >= date_trunc('day', now() at time zone interval '5 hours') at time zone interval '5 hours'").fetchone()
         return {"calls_this_month": month, "daily": days, "today": today, "stream": stream,
                 "by_day": by_day, "recent": recent, "languages": languages, "mail": mail or None}
 

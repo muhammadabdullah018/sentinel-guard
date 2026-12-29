@@ -5,9 +5,9 @@ import { emailProblem } from "@/app/auth/rules";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, LINK_REASONS, score, scriptOf, timeOf } from "@/lib/format";
 import { appPassword, closing, kindOf, newsOf, oneLine, PLACES, STEPS, subjectOf, unchecked, waitingText, WARNINGS } from "@/lib/mail";
-import { dangerOf } from "@/lib/marks";
+import { dangerOf, whyOf } from "@/lib/marks";
 import type { MailItem, MailState } from "@/lib/types";
-import { Exhibit, Links, Loading, LowConfidence, Notice, ScoreBar, VerdictWord } from "./parts";
+import { Exhibit, Links, Loading, LowConfidence, Notice, ScoreBar, VerdictWord, Why } from "./parts";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 type Act = (name: string, path: string, body?: object) => Promise<boolean>;
@@ -228,7 +228,7 @@ export function MailGuard() {
               </div>
             )}
             <MailList state={state} folder={folder} open={open?.mail_id ?? null} fresh={fresh.current} onOpen={show} />
-            <p className="mt-2 min-h-6 text-caption text-ink-2">{(!here && waiting) || "Times are in UTC."}</p>
+            <p className="mt-2 min-h-6 text-caption text-ink-2">{(!here && waiting) || "Times are in Pakistan time."}</p>
           </div>
 
           {reading ? (
@@ -392,6 +392,7 @@ function Reader({ mail: m, waiting, running, busy, act, onClose }: {
       )}
       {m.payload_text !== null ? (
         <>
+          {m.verdict && <Why>{whyOf({ ...m, low_confidence: Boolean(m.low_confidence) }, m.payload_text, m.warnings.length > 0)}</Why>}
           <Exhibit message={m.payload_text} reasons={m.indicators?.text ?? []} language={m.language ?? "other"} danger={dangerOf(m)} className="text-small" />
           <Links text={m.payload_text} />
         </>
@@ -425,7 +426,7 @@ function Reader({ mail: m, waiting, running, busy, act, onClose }: {
             </li>
           ))}
         </ol>
-        <p className="text-caption text-ink-2">Times are in UTC, {dayOf(m.created_at)}.</p>
+        <p className="text-caption text-ink-2">Times are in Pakistan time, {dayOf(m.created_at)}.</p>
       </section>
     </aside>
   );
