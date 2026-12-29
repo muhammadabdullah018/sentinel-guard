@@ -39,6 +39,7 @@ test("why: only what the models gave back, and links stay harmless", () => {
   assert.match(said, /wording reads like a scam.*Verify your.*raised/);
   assert.match(said, /the link looks random/);
   assert.doesNotMatch(whyOf({ ...scan, indicators: { text: ["account at"], url: [] } }, "account at http://a.test"), /http:/);
+  assert.doesNotMatch(whyOf({ ...scan, indicators: { text: ["khanay lenhttp"], url: [] } }, "khanay lenhttp://a.test/x"), /hxxp/);
   assert.match(whyOf({ ...scan, verdict: "Suspicious", nlp_score: 0.01 }, "Hello", true), /^A link looks.*changed after it was sent/);
   assert.match(whyOf({ ...scan, verdict: "Safe", nlp_score: 0.01, url_score: null }, "Hello"), /no link/);
   assert.match(whyOf({ ...scan, verdict: null }, "Hello"), /not called Safe/);

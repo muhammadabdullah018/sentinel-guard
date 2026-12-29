@@ -175,7 +175,7 @@ export function whyOf(scan: Judged, message: string, changed = false): string {
   const danger = dangerOf(scan);
   const why: string[] = [];
   if (danger.words) {
-    const words = readable(defang(message), scan.indicators?.text.filter((r) => r !== "<URL>") ?? []);
+    const words = readable(defang(message), scan.indicators?.text.filter((r) => r !== "<URL>") ?? []).filter((w) => !/hxxp|\[\.\]/i.test(w));
     why.push(`The wording reads like a scam${words.length ? `: ${list(words.map((w) => `\u201c\u2068${w}\u2069\u201d`))} raised the score most` : ""}.`);
   }
   if (danger.links) {
