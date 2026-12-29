@@ -19,8 +19,14 @@ from s3_clean_split import digest  # noqa: E402
 from urlfeat import canonical, is_valid, split_url  # noqa: E402
 
 OUT = ROOT / "ml" / "data" / "work" / "test_mails.json"
-PHISHING, SAFE, LINKS = 60, 40, 40
-SHORTEST, LONGEST = 40, 1500  # characters, so it looks like a mail and can be read on the screen
+PHISHING, SAFE, LINKS = 60, 60, 40
+SHORTEST, LONGEST = 40, 2000  # characters, so it can be read on the screen
+# Real mail. Enron is left out: its text has a space around every sign and looks broken. The other languages exist as SMS only.
+MAILS = ("ceas", "spamassassin", "nazario", "nigerian")
+# Signed blocks, quoted replies and unfilled forms are hard to read aloud. Again about the text, never about a score.
+UNREADABLE = re.compile(r"-----|[}>|]{2}|(?:^|\s)[}>|]\s|%\w|={3}|_{3}|\bwrote:|writes:|In a message dated|- - -|unsubscribe|mailing list|working class|skrev|schrieb|followup|"
+                        # talk between programmers, which an audience cannot follow
+                        r"patch|kernel|spamd|spamassas|postfix|postmap|perl|cpan|python|bayes|compil|config|--\w|linux|suse|\bbug|driver|server|threads?::", re.I)
 
 # Some of the real messages are sexual, abusive or make jokes about religion. They stay in the data, but are not shown to an
 # audience. This looks at words only, never at a score, so it does not favour messages the models get right.
@@ -35,10 +41,15 @@ def choose(table, seed=SEED):
     """An equal share for every language, and English fills what the others do not have."""
     rows = table[(table.split == "stream") & table.text.str.len().between(SHORTEST, LONGEST)]
     rows = rows[[not NOT_SHOWN.search(t) for t in rows.text]]
+    if "source" in rows:
+        english = rows.source.isin(MAILS) & (rows.text.str.len() >= 120) & ~rows.text.str.contains(UNREADABLE) & rows.text.str[0].str.isalpha()
+        rows = rows[english | (rows.lang != "en")]
+    # No two begin alike, so the list does not look like one mail sent again and again.
+    rows = rows[~rows.text.str.lower().str.replace(r"[\d\W_]+", " ", regex=True).str[:24].duplicated()]
     chosen = []
     for label, total in ((1, PHISHING), (0, SAFE)):
         group = rows[rows.label == label].sample(frac=1, random_state=seed)
-        share = group.groupby("lang").head(total // rows.lang.nunique())
+        share = group[group.lang != "en"].groupby("lang").head(6)
         chosen.append(pd.concat([share, group.drop(share.index).query("lang == 'en'")]).head(total))
     return [{"text": m.text, "malicious": bool(m.label), "lang": m.lang} for m in pd.concat(chosen).itertuples()]
 

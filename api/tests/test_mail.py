@@ -316,12 +316,12 @@ def test_the_order_and_the_changed_mail(state):
             kinds.append(desk.rows[0]["test_kind"])
             await desk.step()
             await desk.guard.closed(desk.guard.waiting)
-        assert kinds == ["phishing", "safe", "phishing", "changed"]
-        changed, safe = desk.rows[0], desk.rows[2]
+        assert kinds == ["phishing", "safe", "changed", "safe"]
+        changed, safe = desk.rows[1], desk.rows[2]
         assert changed["warnings"] == ["body_changed"] and changed["verdict"] in ("Suspicious", "Malicious") and changed["place"] != "inbox"
-        assert "evil.test" in desk.store.stored[-1]["payload_text"]
+        assert "evil.test" in desk.store.stored[-2]["payload_text"]
         assert safe["verdict"] == "Safe" and safe["warnings"] == [] and desk.steps(2) == ["arrived", "scored", "checked", "kept", "opened"]
-        assert [t[1:] for t in desk.store.truth] == [(True, "mail en"), (False, "mail ur"), (True, "mail en")]  # not for "changed"
+        assert [t[1:] for t in desk.store.truth] == [(True, "mail en"), (False, "mail ur"), (False, "mail ur")]  # not for "changed"
     played(state, story)
 
 

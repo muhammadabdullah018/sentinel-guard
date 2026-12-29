@@ -14,9 +14,9 @@ test("a subject is one short line without a working link", () => {
 });
 
 test("the kind of a test mail is not told before the verdict", () => {
-  assert.equal(kindOf(mail()), "Test mail");
-  assert.equal(kindOf(mail({ verdict: "Malicious" })), "Test mail: phishing");
-  assert.equal(kindOf(mail({ verdict: "Suspicious", test_kind: "changed" })), "Test mail: changed on the way");
+  assert.equal(kindOf(mail()), "Checking…");
+  assert.equal(kindOf(mail({ verdict: "Malicious" })), "Phishing test");
+  assert.equal(kindOf(mail({ verdict: "Suspicious", test_kind: "changed" })), "Changed on the way test");
   assert.equal(kindOf(mail({ test_kind: null })), "Real mail");
 });
 

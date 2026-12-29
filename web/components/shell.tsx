@@ -30,8 +30,6 @@ const GROUPS = [
   ] },
 ];
 
-const SIDE = "nav group relative min-h-11 w-full items-center gap-3 rounded-control px-3.5 text-small text-ink-2 transition-colors duration-hover hover:text-ink";
-
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const still = useReducedMotion();
@@ -42,16 +40,23 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setFolded(!folded);
     try { localStorage.setItem("sidebar", folded ? "open" : "folded"); } catch { /* not remembered then */ }
   }
-  const words = folded ? "sr-only" : "sr-only lg:not-sr-only";
+  const words = folded ? "sr-only" : "sr-only lg:not-sr-only lg:!whitespace-nowrap";
   const tip = `pointer-events-none absolute left-full z-50 ms-3 whitespace-nowrap rounded-control bg-ink px-2.5 py-1.5 text-caption font-bold text-sheet opacity-0 -translate-x-1 transition duration-hover ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 ${folded ? "" : "lg:hidden"}`;
   return (
     <div className="flex min-h-dvh">
       <a href="#main" className="button button-primary fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">Skip to the page</a>
-      <aside className={`sticky top-0 z-30 flex h-dvh w-[72px] shrink-0 flex-col px-3 py-5 transition-[width] duration-panel ease-out ${folded ? "" : "lg:w-[232px]"}`}>
-        <Link href="/" className="nav flex min-h-11 items-center gap-3 px-2.5 font-display text-body font-bold" style={{ fontStretch: "110%" }} aria-label="Sentinel-Guard, Overview">
-          <Mark className="nav-icon h-6 w-7 shrink-0" />
-          <span className={`whitespace-nowrap ${words}`}>Sentinel-Guard</span>
-        </Link>
+      <aside data-world="night" className={`sticky top-0 z-30 flex h-dvh w-[72px] shrink-0 flex-col bg-ground px-3 py-5 text-ink transition-[width] duration-panel ease-out ${folded ? "" : "lg:w-[232px]"}`}>
+        <div className={`flex items-center gap-1 ${folded ? "flex-col" : "flex-col lg:flex-row lg:justify-between"}`}>
+          <Link href="/" className="nav flex min-h-11 items-center gap-2.5 ps-2.5 font-display text-[0.9375rem] font-bold" style={{ fontStretch: "106%" }} aria-label="Sentinel-Guard, Overview">
+            <Mark className="nav-icon h-6 w-7 shrink-0" />
+            <span className={`whitespace-nowrap ${words}`}>Sentinel-Guard</span>
+          </Link>
+          <button type="button" onClick={fold} aria-expanded={!folded} aria-label={folded ? "Open the sidebar" : "Close the sidebar"}
+            className="nav group relative hidden h-11 w-11 shrink-0 place-items-center rounded-control text-ink-2 transition-colors duration-hover hover:bg-sheet hover:text-ink lg:grid">
+            <span className="nav-icon">{icon("M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9.500 4v16")}</span>
+            <span aria-hidden="true" className={tip}>Open the sidebar</span>
+          </button>
+        </div>
         <nav aria-label="Screens" className="mt-6">
           {GROUPS.map((group) => (
             <div key={group.name} className="mb-4">
@@ -75,20 +80,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </nav>
-        <div className="mt-auto flex flex-col gap-0.5">
-          <button type="button" onClick={fold} aria-expanded={!folded} className={`${SIDE} hidden lg:flex`}>
-            <span className="nav-icon">{icon("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18" + (folded ? "M13.500 9.500L16 12l-2.500 2.500" : "M16 9.500L13.500 12l2.500 2.500"))}</span>
-            <span className={`whitespace-nowrap ${words}`}>{folded ? "Open the sidebar" : "Fold the sidebar"}</span>
-            <span aria-hidden="true" className={tip}>Open the sidebar</span>
+        <form action={signOut} className="mt-auto">
+          <button className="group relative flex min-h-11 w-full items-center gap-3 rounded-control bg-malicious-tint px-3.5 text-small font-bold text-malicious transition-colors duration-hover hover:bg-malicious hover:text-ground">
+            <span>{icon("M10 4H5v16h5M14 8l4 4-4 4M18 12H9")}</span>
+            <span className={`whitespace-nowrap ${words}`}>Sign out</span>
+            <span aria-hidden="true" className={tip}>Sign out</span>
           </button>
-          <form action={signOut}>
-            <button className={`${SIDE} flex`}>
-              <span className="nav-icon">{icon("M10 4H5v16h5M14 8l4 4-4 4M18 12H9")}</span>
-              <span className={`whitespace-nowrap ${words}`}>Sign out</span>
-              <span aria-hidden="true" className={tip}>Sign out</span>
-            </button>
-          </form>
-        </div>
+        </form>
       </aside>
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">{children}</main>
     </div>
