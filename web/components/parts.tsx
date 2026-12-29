@@ -75,7 +75,7 @@ export function Exhibit({ message, reasons, language, danger, lit, onLight, clas
             {p.text}
           </span>
         );
-  const all = lines(split(message, reasons), danger);
+  const all = lines(split(message, danger.words ? reasons : []), danger); // words are marked only where they are the cause
   return (
     <div className="min-w-0">
       <div lang={lang} dir={dir} data-lenis-prevent className={`script ${className}`}>

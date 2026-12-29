@@ -159,7 +159,7 @@ function Findings({ done: { result, message, sample }, lit, onLight }: { done: D
         <p className="stamp text-hero 2xl:text-stamp" role="status">{result.verdict}</p>
         <p className="mt-4 text-body text-ink">Composite score <span className="number font-bold">{score(result.composite_score)}</span></p>
         <div className="mt-4 text-ink"><Why>{whyOf(result, message)}</Why></div>
-        {sample && <p className="mt-3 text-small text-ink">This is a real message the models never trained on. The data set marks it as <strong>{sample.phishing ? "a scam" : "normal"}</strong>.</p>}
+        <Truth sample={sample} />
         {result.low_confidence && <p className="mt-1 text-small text-ink"><strong>Low confidence.</strong> The models know too little of this text, so it cannot be called Safe.</p>}
         {result.urls_truncated && <p className="mt-1 text-small text-ink">Only the first 20 links were checked, so it cannot be called Safe.</p>}
       </div>
@@ -181,7 +181,7 @@ function Reasons({ result, message, lit, onLight }: { result: ScanResult; messag
     <div className="flex flex-col gap-4 text-small">
       <div>
         <h3 className="mb-1.5 text-body">What pushed the wording score up</h3>
-        {text.length ? (
+        {!dangerOf(result).words ? <p className="text-ink-2">The wording did not raise the alarm.</p> : text.length ? (
           <ul className="flex flex-col">
             {text.map((r, i) => (
               <li key={r} onMouseEnter={() => onLight?.(i)} onMouseLeave={() => onLight?.(null)} onFocus={() => onLight?.(i)} onBlur={() => onLight?.(null)}
@@ -201,6 +201,11 @@ function Reasons({ result, message, lit, onLight }: { result: ScanResult; messag
       <p className="text-ink-2">Reasons show what the models used. They do not prove intent.</p>
     </div>
   );
+}
+
+/** For a sample the right answer is known, so the reader can compare. */
+function Truth({ sample }: { sample: Sample | null }) {
+  return sample && <p className="mt-3 text-small text-ink">This is a real message the models never trained on. The data set marks it as <strong>{sample.phishing ? "a scam" : "normal"}</strong>.</p>;
 }
 
 /** Covers everything until the operator closes it (BR-13). A native dialog keeps focus inside. */
@@ -225,6 +230,8 @@ function Overlay({ done, onDismiss }: { done: Done; onDismiss: () => void }) {
           <h2 id="alarm" className="text-malicious"><span className="stamp text-hero sm:text-stamp">Malicious</span></h2>
           <p className="mt-4"><LowConfidence on={result.low_confidence} /></p>
           <p className="mt-4 max-w-[44ch] text-lead">Do not open its links, reply, or share any code or password.</p>
+          <div className="mt-6"><Why>{whyOf(result, done.message)}</Why></div>
+          <Truth sample={done.sample} />
           <div className="mt-8 max-h-[34vh] overflow-y-auto rounded-sheet bg-sheet p-5" data-lenis-prevent tabIndex={0} aria-label="Message">
             <Exhibit message={done.message} reasons={result.indicators.text} language={result.language} danger={dangerOf(result)} className="text-body" />
           </div>
