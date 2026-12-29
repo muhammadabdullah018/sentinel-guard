@@ -8,6 +8,12 @@ export function orgOf(user: { app_metadata?: Record<string, unknown> } | null | 
   return typeof id === "string" && UUID.test(id) ? id : null;
 }
 
+/** The account behind the one-click button. Everybody can use it, so it may look and scan, but not change or take anything. */
+export const ONE_CLICK_EMAIL = "dashboard@sentinel-guard.invalid"; // .invalid: no mailbox exists, so nobody can reset the password by mail
+const NOT_VIEW_ONLY = new Set(["PUT settings", "GET keys/active", "POST keys/regenerate"]);
+export const mayCall = (user: { app_metadata?: Record<string, unknown> } | null, call: string): boolean =>
+  user?.app_metadata?.view_only !== true || !NOT_VIEW_ONLY.has(call);
+
 /** The organisation written in an access token, or null. Only to compare: the token is not checked here. */
 export function orgInToken(token: string | undefined): string | null {
   try {
@@ -77,6 +83,7 @@ const FAILURES = {
   github_failed: "Sign-in with GitHub did not work. Try again, or use your email and password.",
   link_expired: "That link has expired, was used before, or was opened in another browser. Try to sign in, or ask for a new link.",
   link_failed: "The sign-in service did not answer, so the link was not checked. Open it again in a few minutes.",
+  one_click_failed: "The dashboard could not be opened with one click. Try again in a minute, or use your email and password.",
 };
 export type Failure = keyof typeof FAILURES;
 

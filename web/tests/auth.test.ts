@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  accountErrors, apiBase, cookieRules, detour, emailProblem, failureOf, failureText, isQuiet, linkFailureOf, mailLinkOf, orgInToken, orgOf, originOf,
+  accountErrors, apiBase, cookieRules, detour, emailProblem, failureOf, failureText, isQuiet, linkFailureOf, mailLinkOf, mayCall, orgInToken, orgOf, originOf,
   passwordHint, passwordProblem, signInErrors, signUpStateOf,
 } from "../app/auth/rules.ts";
 
@@ -14,6 +14,15 @@ test("only a real organisation id from app_metadata gives access", () => {
   assert.equal(orgOf({ user_metadata: { org_id: ORG } } as never), null); // the user can write this one
   assert.equal(orgOf({}), null);
   assert.equal(orgOf(null), null);
+});
+
+test("the open account may look and scan, but not take the key or change the rules", () => {
+  const open = { app_metadata: { org_id: ORG, view_only: true } };
+  for (const call of ["PUT settings", "GET keys/active", "POST keys/regenerate"]) {
+    assert.equal(mayCall(open, call), false, call);
+    assert.equal(mayCall({ app_metadata: { org_id: ORG } }, call), true, call);
+  }
+  for (const call of ["POST scan", "GET events", "GET settings", "GET usage"]) assert.equal(mayCall(open, call), true, call);
 });
 
 test("a signed-out visitor sees the public site and the sign-in page only", () => {
