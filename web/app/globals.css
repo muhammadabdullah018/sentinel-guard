@@ -89,23 +89,18 @@
   .script-line:lang(ur):not(:lang(ur-Latn)) { font-family: var(--font-urdu), serif; line-height: 2.2; }
   .script-line:lang(ar) { font-family: var(--font-arabic), serif; line-height: 1.8; }
 
-  /* A word the model used. The line draws itself in reading direction. */
-  .mark { position: relative; display: inline-block; max-width: 100%; cursor: help; border-radius: 2px; }
-  .mark::after {
-    content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: var(--accent);
-    transform-origin: left; animation: draw var(--d-reveal) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms);
-  }
-  [dir="rtl"] .mark::after { transform-origin: right; }
-  .mark[data-lit="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  /* Words the model used. Pointing at a reason lights them up. */
+  .mark { border-radius: 2px; transition: background-color var(--d-hover) var(--ease-out); }
+  .mark[data-lit="true"] { background-color: var(--malicious-tint); }
 
-  /* A line that raised the score. Always underlined; pointing at it or clicking it fills it. A link in it is the dangerous part. */
-  .danger-line {
-    background: transparent; color: inherit; border-radius: 3px; cursor: help; outline-offset: 2px;
-    text-decoration: underline 2px var(--malicious); text-underline-offset: 0.3em; transition: background-color var(--d-hover) var(--ease-out);
+  /* What raised the score. The line draws itself in reading direction, and follows the words onto the next line. */
+  .danger {
+    padding-bottom: 2px; background-image: linear-gradient(var(--malicious), var(--malicious)); background-repeat: no-repeat;
+    background-position: 0 100%; background-size: 100% 2px;
+    animation: underline var(--d-reveal) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms);
   }
-  .danger-line:hover, .danger-line:focus { background: var(--malicious-tint); }
-  .danger-line .mark::after { background: var(--malicious); }
-  .danger-line bdi { color: var(--malicious); font-weight: 700; }
+  [dir="rtl"] .danger { background-position: 100% 100%; }
+  bdi.danger { color: var(--malicious); font-weight: 700; }
 
   .stamp {
     display: inline-block; border: 3px solid currentColor; border-radius: 5px; padding: 0.06em 0.22em 0.1em;
@@ -140,11 +135,12 @@
 @keyframes sweep { from { transform: translateY(0); } to { transform: translateY(var(--sweep, 260px)); } }
 @keyframes appear { from { opacity: 0; transform: translateY(8px); } }
 @keyframes pulse { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes underline { from { background-size: 0 2px; } }
 @keyframes fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 120ms !important; animation-delay: 0ms !important; transition-duration: 0ms !important; animation-iteration-count: 1 !important; }
-  .mark::after, .stamp, .bar, .appear { animation-name: fade; }
+  .danger, .stamp, .bar, .appear { animation-name: fade; }
   .sweep, .pulse-once { animation: none; opacity: 0; }
   .grow-bar, .beat { animation: none; }
   .go { transform: none; }

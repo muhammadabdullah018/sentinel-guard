@@ -136,24 +136,21 @@ export function dangerOf(scan: { verdict: string | null; nlp_score: number | nul
   return { words: !calm && words >= links / 2, links: scan.url_score !== null && (calm || links >= words / 2) };
 }
 
-const LINE_END = /(?<=[.!?\u06d4\u061f]\s|\n)/u; // also the Urdu full stop and the Arabic question mark
-const MOST_LINES = 3;
-
-/** The message line by line. "hot" lines hold most of what raised the score. For the reader only: the models score the whole message. */
-export function lines(pieces: Piece[], danger: Danger): { pieces: Piece[]; hot: boolean }[] {
-  const out: Piece[][] = [[]];
-  for (const piece of pieces) {
-    for (const text of piece.link || piece.reason !== undefined ? [piece.text] : piece.text.split(LINE_END)) {
-      out[out.length - 1].push({ ...piece, text });
-      if (/(?:[.!?\u06d4\u061f]\s|\n)$/u.test(text)) out.push([]);
-    }
-  }
-  const heat = out.map((line) => {
-    const reasons = new Set(danger.words ? line.filter((p) => !p.link && p.reason !== undefined).map((p) => p.reason) : []);
-    return reasons.size + (danger.links && line.some((p) => p.link) ? 1 : 0);
+/**
+ * The message in pieces. "hot" ones are underlined: the phrases that raised the score, or the links when a link is the cause.
+ * Each phrase once, the strongest first, and never more than half of the message, so that it stays clear what stands out.
+ */
+export function suspicious(message: string, reasons: string[], danger: Danger): (Piece & { hot: boolean })[] {
+  const pieces = split(message, danger.words ? reasons : []);
+  const hot = new Set<Piece>();
+  let room = message.length / 2;
+  reasons.forEach((_, r) => {
+    const found = pieces.find((p) => p.reason === r && !p.link);
+    if (!found || (hot.size && found.text.length > room)) return;
+    hot.add(found);
+    room -= found.text.length;
   });
-  const hottest = heat.map((h, i) => [h, i]).filter(([h]) => h > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, MOST_LINES).map(([, i]) => i);
-  return out.map((line, i) => ({ pieces: line, hot: hottest.includes(i) })).filter((l) => l.pieces.length > 0);
+  return pieces.map((p) => ({ ...p, hot: p.link ? danger.links : hot.has(p) }));
 }
 
 /** The words a reason stands for in this message. The model may only have used a piece of one. */
