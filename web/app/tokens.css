@@ -1,19 +1,19 @@
 /* Every raw colour in the project lives in this file (DESIGN.md). */
 :root {
-  --desk: #F5F6F6;
+  --desk: #EDEEF0;
   --sheet: #FFFFFF;
   --ink: #17191C;
   --ink-2: #565C64;
-  --luminol: #1D4ED8;
-  --luminol-deep: #1A3FA8;
+  --luminol: #C23400;
+  --luminol-deep: #9E2A00;
   --edge: #868C94;
-  --hairline: #E2E4E7;
+  --hairline: #E6E8EA;
 
   --night: #111214;
   --night-2: #1B1D20;
   --night-text: #F2F3F4;
   --night-text-2: #A8ADB4;
-  --glow: #7FD8FF;
+  --glow: #FF8A5C;
   --night-edge: #6C727A;
 
   --d-press: 140ms;
@@ -38,7 +38,8 @@
   --on-accent: var(--sheet);
   --border: var(--edge);
   --divider: var(--hairline);
-  --chosen: #E9EAEC;
+  --chosen: #DEE0E4;
+  --signal: #FF4B12;
   --strong: var(--ink);
   --strong-hover: #33373D;
   --on-strong: var(--sheet);
@@ -65,6 +66,7 @@
   --border: var(--night-edge);
   --divider: rgb(108 114 122 / 0.35);
   --chosen: #2A2D31;
+  --signal: #FF6A3A;
   --strong: var(--night-text);
   --strong-hover: #FFFFFF;
   --on-strong: var(--night);

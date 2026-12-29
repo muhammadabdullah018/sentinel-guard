@@ -16,6 +16,7 @@ export default {
       edge: color("border"),
       line: color("divider"),
       chosen: color("chosen"),
+      signal: color("signal"),
       safe: { DEFAULT: color("safe"), tint: color("safe-tint") },
       suspicious: { DEFAULT: color("suspicious"), tint: color("suspicious-tint") },
       malicious: { DEFAULT: color("malicious"), tint: color("malicious-tint") },

@@ -48,6 +48,7 @@ POLL_SECONDS = 2
 BIN_SECONDS = 8  # from Spam to the Bin, so there is time to see it and to put it back
 EARLIER_SECONDS = 3600  # how far the clocks of this computer and of Gmail may differ
 PAUSE_SECONDS = 3  # before the next test mail
+READ_SECONDS = 10  # a safe mail that nobody opens holds the next one up no longer than this
 MAX_TRIES, RETRY_SECONDS = 5, 5
 QUEUE = ROOT / "ml" / "data" / "work" / "test_mails.json"
 TEST_SENDER, TEST_DOMAIN = "test@sentinel-guard.invalid", "sentinel-guard.invalid"
@@ -606,7 +607,7 @@ class Guard:
         self.lock, self.switch = asyncio.Lock(), asyncio.Lock()
         self.wire = threading.Lock()
         self.failures = security.SlidingWindow(5)
-        self.task = self.stopping = self.problem = self.waiting = None
+        self.task = self.stopping = self.problem = self.waiting = self.read_until = None
         self.protect_all, self.token, self.last, self.next_at = False, "", 0, 0.0
         self.messages, self.links, self.pools, self.order = [], [], {}, itertools.cycle(ORDER)
         self.box = PracticeBox()
@@ -887,6 +888,9 @@ class Guard:
             if not await self.look_for(mail):
                 return
         else:
+            self.read_until = self.read_until or self.clock() + READ_SECONDS
+            if self.clock() >= self.read_until:
+                self.finish()
             return
         await self.save(mail)
         self.finish()
@@ -925,7 +929,7 @@ class Guard:
         mail.uid = await self.call(self.box.append, raw)
         mail.note("arrived", "The test sender put this mail in the inbox.", mailbox=self.box.kind)
         await self.save(mail)
-        self.waiting = mail.mail_id
+        self.waiting, self.read_until = mail.mail_id, None
 
     async def send_now(self, kind):
         async with self.lock:

@@ -338,11 +338,22 @@ def test_a_warning_lifts_safe_to_suspicious_even_if_the_link_model_sees_nothing(
     played(state, story)
 
 
-def test_a_safe_mail_waits_until_it_was_opened(state):
+def test_a_safe_mail_nobody_opens_does_not_stop_the_test_mails(state):
     async def story(desk):
         await desk.guard.send("safe")
-        for _ in range(3):
-            await desk.step(30)
+        await desk.step()
+        await desk.step(9)
+        assert len(desk.rows) == 1
+        await desk.step(2)
+        await desk.step(3)
+        assert len(desk.rows) == 2 and "opened" not in desk.steps(-1)
+    played(state, story)
+
+
+def test_the_next_mail_comes_sooner_when_a_safe_one_was_opened(state):
+    async def story(desk):
+        await desk.guard.send("safe")
+        await desk.step()
         assert len(desk.rows) == 1
         desk.box.opened.add(desk.guard.mails[desk.guard.waiting].uid)
         await desk.step()
@@ -498,7 +509,7 @@ def test_the_guard_gives_up_after_some_tries_and_says_so(state):
         await desk.guard.send("phishing")
         for _ in range(10):
             await desk.step(5)
-        assert desk.steps().count("failed") == 2 and "Move it yourself" in desk.rows[0]["steps"][-1]["note"] and desk.rows[0]["place"] == "inbox"
+        assert desk.steps(-1).count("failed") == 2 and "Move it yourself" in desk.rows[-1]["steps"][-1]["note"] and desk.rows[-1]["place"] == "inbox"
     played(state, story)
 
 

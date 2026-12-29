@@ -28,9 +28,9 @@ test("only the mail the sender waits for is reported as closed", () => {
 });
 
 test("the waiting line names Gmail only when Gmail is used", () => {
-  assert.equal(waitingText(state(), "a"), "The next test mail comes when you close this one, or open it in Gmail.");
-  assert.equal(waitingText(state({ mailbox: "practice" }), "a"), "The next test mail comes when you close this one.");
-  assert.match(waitingText(state(), null)!, /open and close/);
+  assert.equal(waitingText(state(), "a"), "The next test mail comes when you close this one, or open it in Gmail, or on its own after 10 seconds.");
+  assert.equal(waitingText(state({ mailbox: "practice" }), "a"), "The next test mail comes when you close this one, or on its own after 10 seconds.");
+  assert.match(waitingText(state(), null)!, /on its own/);
   assert.equal(waitingText(state({ running: false }), "a"), null);
   assert.equal(waitingText(state({ waiting_for: null }), "a"), null);
 });
