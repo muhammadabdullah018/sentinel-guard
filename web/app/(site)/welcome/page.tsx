@@ -7,6 +7,7 @@ import { Marquee } from "@/components/site/marquee";
 import { MetalStage, MetalStill } from "@/components/site/metal";
 import { Story } from "@/components/site/story";
 import { Thread } from "@/components/site/thread";
+import { OneClick, oneClickOn } from "@/app/login/one-click";
 import { LINK_REASONS } from "@/lib/format";
 import { defang, defangLink, glow, linksIn, readable, split } from "@/lib/marks";
 import { RELEASE_NOTES } from "@/lib/lab";
@@ -64,7 +65,7 @@ export default function Home() {
               <span>Sentinel-Guard finds it, <i>in messages and links,</i> <i>in four languages.</i></span>
             </h1>
             <div className="hero-actions">
-              <Link href="/login" className="btn btn-solid">Open the dashboard</Link>
+              {oneClickOn() ? <OneClick /> : <Link href="/login" className="btn btn-solid">Open the dashboard</Link>}
               <Link href="/how-it-works" className="btn btn-line">See how it works</Link>
             </div>
           </div>

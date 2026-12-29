@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { apiBase } from "@/app/auth/rules";
+import { apiBase, mayCall } from "@/app/auth/rules";
 import { configured, orgOf, serverSupabase } from "@/lib/server";
 
 const API = apiBase(process.env.SENTINEL_API, process.env.SENTINEL_SERVICE);
@@ -67,6 +67,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
   if (!user.user || !data.session) return fail(401, "not_signed_in", "Sign in again.");
   // The API counts every refusal towards a lock-out that all operators share, so it must not see this account.
   if (!orgOf(user.user)) return fail(403, "no_access", "This account has no access yet. The project owner must add it.");
+  if (!mayCall(user.user, `${request.method} ${path}`)) return fail(403, "view_only", "This is the open account. Sign in with your own to do this.");
   const bearer = { authorization: `Bearer ${data.session.access_token}` };
 
   try {
