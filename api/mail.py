@@ -52,7 +52,7 @@ READ_SECONDS = 10  # a safe mail that nobody opens holds the next one up no long
 MAX_TRIES, RETRY_SECONDS = 5, 5
 QUEUE = ROOT / "ml" / "data" / "work" / "test_mails.json"
 TEST_SENDER, TEST_DOMAIN = "test@sentinel-guard.invalid", "sentinel-guard.invalid"
-ORDER = ("phishing", "safe", "phishing", "changed")
+ORDER = ("phishing", "safe", "changed", "safe")  # as many good mails as bad ones
 PLACES = {"inbox": "the inbox", "spam": "Spam", "bin": "the Bin"}
 WARNINGS = {
     "body_changed": "The text was changed after the sender signed it.",

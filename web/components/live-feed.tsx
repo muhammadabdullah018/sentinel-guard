@@ -126,7 +126,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
       {mail && mail.items.length > 0 && (
         <Link href="/mail" className="card row group mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3 text-small">
           <strong className="flex items-center gap-2">{mail.running && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-signal" />}Mail Guard {mail.running ? "is running" : "is stopped"}</strong>
-          <span className="text-ink-2">Last {mail.items.length} mails: <b className="text-malicious">{placed("bin")} in the Bin</b>, <b className="text-suspicious">{placed("spam")} in Spam</b>, <b className="text-safe">{placed("inbox")} in the inbox</b></span>
+          <span className="text-ink-2">Last {mail.items.length} mails: <b className="text-malicious">{placed("bin")} deleted</b>, <b className="text-suspicious">{placed("spam")} in Spam</b>, <b className="text-safe">{placed("inbox")} in the inbox</b></span>
           <span className="go ms-auto font-bold">Open Mail Guard →</span>
         </Link>
       )}

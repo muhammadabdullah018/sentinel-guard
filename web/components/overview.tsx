@@ -54,7 +54,7 @@ export function Overview({ url, publishableKey }: { url: string; publishableKey:
             <Figure name="Checked today" value={all} note={`${usage.calls_this_month.toLocaleString("en")} this month`} />
             <Figure name="Malicious" value={today.malicious} note={all ? `${Math.round((today.malicious / all) * 100)}% of today` : "None yet"} tone="text-malicious" />
             <Figure name="Suspicious" value={today.suspicious} note="Worth a second look" tone="text-suspicious" />
-            <Figure name="Mails removed" value={removed} note={usage.mail ? `${usage.mail.spam} in Spam, ${usage.mail.bin} in the Bin` : "Mail Guard is not set up here"} />
+            <Figure name="Mails removed" value={removed} note={usage.mail ? `${usage.mail.spam} in Spam, ${usage.mail.bin} deleted` : "Mail Guard is not set up here"} />
           </dl>
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Timeline usage={usage} />
@@ -137,7 +137,7 @@ function Timeline({ usage }: { usage: Usage }) {
 }
 
 function MailWent({ mail }: { mail: Usage["mail"] }) {
-  const rows = mail && ([["Stayed in the inbox", mail.inbox, "bg-calm"], ["Moved to Spam", mail.spam, "bg-watch"], ["Moved to the Bin", mail.bin, "bg-malicious"], ["Erased test mails", mail.erased, "bg-edge"]] as const);
+  const rows = mail && ([["Stayed in the inbox", mail.inbox, "bg-calm"], ["Moved to Spam", mail.spam, "bg-watch"], ["Deleted", mail.bin, "bg-malicious"], ["Erased test mails", mail.erased, "bg-edge"]] as const);
   return (
     <Card id="went" title="Where today’s mails went">
       {!rows || !mail.total ? <p className="text-small text-ink-2">{rows ? "No mail was checked today. Start Mail Guard and the mails appear here." : "Mail Guard runs only on the team’s own computer."}</p> : (
@@ -168,7 +168,7 @@ function Removed({ mail, onState }: { mail: MailState | null; onState: (s: MailS
   }
   const number = (p: string) => gone.filter((m) => m.place === p).length;
   return (
-    <Card id="removed" title="Spam and deleted mail" aside={<Choice name="Folder" value={only} onChange={setOnly} options={[["all", `All ${gone.length}`], ["spam", `Spam ${number("spam")}`], ["bin", `Bin ${number("bin")}`]] as const} />}>
+    <Card id="removed" title="Spam and deleted mail" aside={<Choice name="Folder" value={only} onChange={setOnly} options={[["all", `All ${gone.length}`], ["spam", `Spam ${number("spam")}`], ["bin", `Deleted ${number("bin")}`]] as const} />}>
       {problem && <div className="mb-4"><Notice problem={problem} /></div>}
       {!shown.length ? <p className="text-small text-ink-2">{gone.length ? "Nothing in this folder." : "No mail was removed. Dangerous mails appear here the moment Mail Guard moves them."}</p> : (
         <ul className="-mx-3">

@@ -9,14 +9,14 @@ export function oneLine(text: string, max = 160): string {
 
 export const subjectOf = (m: MailItem) => oneLine(m.subject) || "(no subject)";
 
-export const PLACES: Record<MailItem["place"], string> = { inbox: "Inbox", spam: "Spam", bin: "Bin", erased: "Erased" };
+export const PLACES: Record<MailItem["place"], string> = { inbox: "Inbox", spam: "Spam", bin: "Deleted", erased: "Erased" };
 
-const KINDS = { phishing: "phishing", safe: "safe", changed: "changed on the way" };
+const KINDS = { phishing: "Phishing test", safe: "Good mail test", changed: "Changed on the way test" };
 
 /** The kind stays hidden until the verdict is there, so the people watching can guess first. */
 export function kindOf(m: Pick<MailItem, "test_kind" | "verdict">): string {
   if (!m.test_kind) return "Real mail";
-  return m.verdict ? `Test mail: ${KINDS[m.test_kind]}` : "Test mail";
+  return m.verdict ? KINDS[m.test_kind] : "Checking…";
 }
 
 /** What stands in the place of a verdict that is missing. Never "Safe" (BR-18). */
@@ -73,4 +73,4 @@ export function newsOf(before: MailState | null, now: MailState): string | null 
 }
 
 /** Where a mail is, inside a sentence. */
-export const WHERE: Record<MailItem["place"], string> = { inbox: "in the inbox", spam: "in Spam", bin: "in the Bin", erased: "erased" };
+export const WHERE: Record<MailItem["place"], string> = { inbox: "in the inbox", spam: "in Spam", bin: "deleted", erased: "erased" };

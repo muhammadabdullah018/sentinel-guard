@@ -18,7 +18,7 @@ export function MailGuard() {
   const [failed, setFailed] = useState<Problem | null>(null); // a button did not work
   const [busy, setBusy] = useState("");
   const [news, setNews] = useState("");
-  const [kind, setKind] = useState("");
+  const [folder, setFolder] = useState<Folder>("all");
   const [erase, setErase] = useState(false);
   const [protect, setProtect] = useState(false); // chosen before the start, and off again after every reload
   const [connecting, setConnecting] = useState(false);
@@ -187,50 +187,59 @@ export function MailGuard() {
       {!state && !lost && <div className="mt-6"><Loading rows={8} /></div>}
 
       {state && (
-        <div className="mt-5 grid items-start gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_420px] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-[196px_minmax(0,1fr)] xl:min-h-0 xl:flex-1 xl:grid-cols-[196px_minmax(0,1fr)_400px] xl:grid-rows-[minmax(0,1fr)] xl:items-stretch">
+          <div className="flex min-w-0 flex-col gap-5 lg:row-span-2 xl:row-span-1 xl:min-h-0 xl:overflow-y-auto" data-lenis-prevent>
+            <nav aria-label="Mail folders">
+              <ul className="flex gap-1 overflow-x-auto lg:flex-col">
+                {FOLDERS.map(([id, name, d]) => (
+                  <li key={id} className="shrink-0">
+                    <button type="button" aria-pressed={folder === id} onClick={() => setFolder(id)}
+                      className={`nav flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-small transition-colors duration-hover ${folder === id ? "bg-sheet font-bold text-ink" : "text-ink-2 hover:bg-chosen hover:text-ink"}`}>
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`nav-icon shrink-0 ${folder === id ? "text-accent" : ""}`}><path d={d} /></svg>
+                      <span className="flex-1 text-start">{name}</span>
+                      <span className="number text-caption">{inFolder(state.items, id).length}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div>
+              <h2 className="mb-2 px-3 text-caption font-normal text-ink-2">Send a test mail now</h2>
+              <div className="flex flex-wrap gap-2 lg:flex-col">
+                {([["safe", "Good mail"], ["phishing", "Phishing"], ["changed", "Changed on the way"]] as const).map(([k, name]) => (
+                  <button key={k} type="button" className="button button-quiet lg:justify-start" disabled={!ready} aria-disabled={Boolean(busy)} onClick={() => act(k, "mail/next", { kind: k })}>{busy === k ? "Sending…" : name}</button>
+                ))}
+              </div>
+              {!running && <p className="mt-2 px-3 text-caption text-ink-2">Press Start first.</p>}
+            </div>
+            <button type="button" ref={eraser} className="min-h-11 self-start px-3 text-small text-ink-2 underline decoration-line underline-offset-4 transition-colors duration-hover hover:text-malicious hover:decoration-malicious" aria-expanded={erase} onClick={() => setErase(!erase)}>Remove test mails</button>
+          </div>
           <div className="flex min-w-0 flex-col xl:min-h-0">
-            <form className="flex flex-wrap items-end gap-3 text-small" onSubmit={(e) => { e.preventDefault(); if (ready) act("next", "mail/next", { kind: kind || null }); }}>
-              <label className="flex flex-col gap-1 font-bold">Test mail
-                <select className="field w-44 font-normal" value={kind} onChange={(e) => setKind(e.target.value)}>
-                  <option value="">Next in turn</option><option value="phishing">Phishing</option><option value="safe">Safe</option><option value="changed">Changed on the way</option>
-                </select>
-              </label>
-              <button className="button button-quiet" disabled={!ready} aria-disabled={Boolean(busy)}>{busy === "next" ? "Sending…" : "Send next now"}</button>
-              <button type="button" ref={eraser} className="button button-quiet sm:ms-auto" aria-expanded={erase} onClick={() => setErase(!erase)}>Remove test mails</button>
-            </form>
             {erase && (
               <Confirm text="Erase all test mails from the inbox, Spam and Bin? Real mail is not touched." yes={busy === "erase" ? "Erasing…" : "Erase test mails"} no="Keep them"
                 onYes={async () => { await act("erase", "mail/cleanup"); setErase(false); eraser.current?.focus(); }} onNo={() => { setErase(false); eraser.current?.focus(); }} />
             )}
             {!state.test_mails && (
-              <div className="mt-4 card p-5">
+              <div className="card mb-4 p-5">
                 <h2 className="text-lead">There are no test mails</h2>
                 <p className="mt-1 text-small">Run this in the project folder, then press {running ? "Stop and Start" : "Start"}:</p>
-                <p className="number mt-2 break-all rounded-control bg-ground px-3 py-2 text-small">.venv/Scripts/python tools/make_test_mails.py</p>
+                <p className="mt-2 break-all rounded-control bg-ground px-3 py-2 text-small">.venv/Scripts/python tools/make_test_mails.py</p>
               </div>
             )}
-            {/* Always one line high, so the list does not move when the text changes. */}
-            <div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-x-6 text-small">
-              <p className="text-ink-2">{(!here && waiting) || (state.items.length ? "Newest first. Times are in UTC." : "")}</p>
-              {!open && <a href="#changed" className="inline-flex min-h-11 items-center text-accent underline underline-offset-4 xl:hidden">If a link is added on the way</a>}
-            </div>
-            <MailList state={state} open={open?.mail_id ?? null} fresh={fresh.current} onOpen={show} />
+            <MailList state={state} folder={folder} open={open?.mail_id ?? null} fresh={fresh.current} onOpen={show} />
+            <p className="mt-2 min-h-6 text-caption text-ink-2">{(!here && waiting) || "Times are in UTC."}</p>
           </div>
 
           {reading ? (
             <Reader key={reading.mail_id} mail={reading} waiting={here ? waiting : null} running={running} busy={busy} act={act} onClose={close} />
           ) : (
-            <div data-lenis-prevent className="grid content-start items-start gap-6 md:grid-cols-2 xl:min-h-0 xl:grid-cols-1 xl:overflow-y-auto">
+            <div data-lenis-prevent className="grid content-start items-start gap-4 md:grid-cols-2 lg:col-start-2 xl:col-start-auto xl:min-h-0 xl:grid-cols-1 xl:overflow-y-auto">
               <section aria-labelledby="changed" className="card p-6">
                 <h2 id="changed" className="text-lead">If a link is added on the way</h2>
                 <p className="mt-2 text-small">
-                  A signed mail carries a hash of its text. Mail Guard computes it again, so a later change shows. It also compares the address a link shows with its real
-                  target, and scores every link without opening it. A mail without a signature has no hash, so only the two models can catch it.
+                  Mail Guard compares the mail with its signature, compares the address a link shows with its real target, and scores every link without opening it. Press
+                  “Changed on the way” to see it. A mail without a signature can only be judged by the two models.
                 </p>
-                <button className="button button-quiet mt-4" disabled={!ready} aria-disabled={Boolean(busy)} onClick={() => act("changed", "mail/next", { kind: "changed" })}>
-                  {busy === "changed" ? "Sending…" : "Send a changed mail"}
-                </button>
-                {!running && <p className="mt-2 text-caption text-ink-2">Press Start first.</p>}
               </section>
               <Protect gmail={gmail} running={running} on={all} busy={busy === "protect"}
                 onChange={async (next) => { if (running) await act("protect", "mail/start", { protect_all: next }); else setProtect(next); }} />
@@ -243,7 +252,7 @@ export function MailGuard() {
 }
 
 function Status({ running, all, lost }: { running: boolean; all: boolean; lost: boolean }) {
-  const words = lost ? "No answer. Trying again" : !running ? "Stopped" : all ? "Running: all new mail" : "Running: test mails only";
+  const words = lost ? "No answer. Trying again" : !running ? "Stopped" : all ? "Running: test mails and your real mail" : "Running: good and dangerous test mails";
   return (
     <p className={`flex items-center gap-2.5 text-small font-bold ${lost ? "text-malicious" : running ? "text-accent" : "text-ink-2"}`}>
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">
@@ -281,45 +290,62 @@ function Verdict({ mail, className = "" }: { mail: MailItem; className?: string 
   return <span className={`inline-block whitespace-nowrap rounded-sheet border border-dashed border-edge px-2 py-0.5 text-small font-bold text-ink ${className}`}>{unchecked(mail)}</span>;
 }
 
-function MailList({ state, open, fresh, onOpen }: { state: MailState; open: string | null; fresh: Set<string>; onOpen: (mail: MailItem, button: HTMLElement) => void }) {
+type Folder = "all" | "inbox" | "spam" | "bin";
+const FOLDERS: [Folder, string, string][] = [
+  ["all", "All mail", "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM22 7.500l-9 5.700a2 2 0 0 1-2 0L2 7.500"],
+  ["inbox", "Inbox", "M22 13h-6l-2 3h-4l-2-3H2M5.500 5h13L22 13v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"],
+  ["spam", "Spam", "M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16.500v.01"],
+  ["bin", "Deleted", "M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6M14 10v6"],
+];
+const inFolder = (items: MailItem[], folder: Folder) => items.filter((m) => folder === "all" || m.place === folder);
+const EMPTY: Record<Folder, string> = { all: "", inbox: "No mail is in the inbox.", spam: "No mail is in Spam. Suspicious mail comes here.", bin: "Nothing was deleted. Malicious mail comes here, by way of Spam." };
+
+/** The first words after the subject, the way mail programs show them. */
+const snippet = (m: MailItem) => (m.payload_text ? oneLine(m.payload_text.slice(m.subject.length, m.subject.length + 400), 140) : "");
+
+function MailList({ state, folder, open, fresh, onOpen }: { state: MailState; folder: Folder; open: string | null; fresh: Set<string>; onOpen: (mail: MailItem, button: HTMLElement) => void }) {
   const still = Boolean(useReducedMotion());
-  if (!state.items.length) {
+  const items = inFolder(state.items, folder);
+  if (!items.length) {
     return (
       <div className="card p-12 text-center">
-        <h2 className="text-lead">{state.running ? "No mail yet" : "Mail Guard is not started"}</h2>
-        <p className="mt-1 text-ink-2">
-          {!state.running ? (state.test_mails ? "Press Start. The first test mail then arrives here." : "Make the test mails first, then press Start.")
-            : state.test_mails ? "The first test mail arrives here in a moment." : "New mail appears here on its own."}
-        </p>
+        <h2 className="text-lead">{state.items.length ? EMPTY[folder] : state.running ? "No mail yet" : "Mail Guard is not started"}</h2>
+        {!state.items.length && (
+          <p className="mt-1 text-ink-2">
+            {!state.running ? (state.test_mails ? "Press Start. The first mail then arrives here." : "Make the test mails first, then press Start.")
+              : state.test_mails ? "The first mail arrives here in a moment." : "New mail appears here on its own."}
+          </p>
+        )}
       </div>
     );
   }
   return (
-    <ol aria-label="Mails, newest first" data-lenis-prevent className="card overflow-x-hidden xl:min-h-0 xl:overflow-y-auto">
-      {state.items.map((m) => {
-        const isNew = fresh.has(m.mail_id);
-        const { lang } = scriptOf(m.subject);
-        return (
-          <motion.li key={m.mail_id} layout={still ? false : "position"} initial={isNew && !still ? { opacity: 0, x: -28 } : false} animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.28, ease: EASE }} className="row border-b border-line last:border-0">
-            {isNew && m.verdict === "Malicious" && <span aria-hidden="true" className="pulse-once pointer-events-none absolute inset-0 bg-malicious-tint opacity-0" />}
-            <button aria-expanded={open === m.mail_id} onClick={(e) => onOpen(m, e.currentTarget)}
-              className={`group relative grid w-full grid-cols-[88px_minmax(0,1fr)_128px] items-center gap-4 px-4 py-3 text-start transition-colors duration-hover -outline-offset-2 hover:bg-ground ${open === m.mail_id ? "bg-ground" : ""}`}>
-              <time dateTime={m.created_at} className="number text-small text-ink-2">{timeOf(m.created_at)}<span className="block text-caption">{dayOf(m.created_at)}</span></time>
-              <span className="min-w-0 transition-transform duration-hover ease-out group-hover:translate-x-1.5 group-focus-visible:translate-x-1.5 motion-reduce:transform-none">
-                <bdi dir="auto" lang={lang} className="script-line block text-left font-bold">{subjectOf(m)}</bdi>
-                <span className="flex min-w-0 gap-2 text-small text-ink-2">
-                  <span className="shrink-0">{kindOf(m)}</span><span aria-hidden="true">·</span><bdi dir="auto" className="script-line min-w-0">{oneLine(m.sender, 120)}</bdi>
+    <ol aria-label="Mails, newest first" data-lenis-prevent className="card overflow-x-hidden p-1.5 xl:min-h-0 xl:overflow-y-auto">
+      <AnimatePresence initial={false} mode="popLayout">
+        {items.map((m) => {
+          const isNew = fresh.has(m.mail_id);
+          return (
+            <motion.li key={m.mail_id} layout={still ? false : "position"} initial={isNew && !still ? { opacity: 0, y: -16 } : false} animate={{ opacity: 1, y: 0 }} exit={still ? undefined : { opacity: 0, x: 40 }}
+              transition={{ duration: 0.28, ease: EASE }} className="relative">
+              {isNew && m.verdict === "Malicious" && <span aria-hidden="true" className="pulse-once pointer-events-none absolute inset-0 rounded-control bg-malicious-tint opacity-0" />}
+              <button aria-expanded={open === m.mail_id} onClick={(e) => onOpen(m, e.currentTarget)}
+                className={`group relative grid w-full grid-cols-[6px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control px-3 py-2.5 text-start transition-colors duration-hover hover:bg-ground ${open === m.mail_id ? "bg-ground" : ""}`}>
+                <span aria-hidden="true" className={`h-9 w-1.5 rounded-full transition-transform duration-hover ease-out group-hover:scale-y-110 ${m.verdict === "Malicious" ? "bg-malicious" : m.verdict === "Suspicious" ? "bg-watch" : m.verdict === "Safe" ? "bg-safe" : "bg-calm"}`} />
+                <span className="min-w-0">
+                  <bdi dir="auto" lang={scriptOf(m.subject).lang} className="script-line block text-left font-bold">{subjectOf(m)}</bdi>
+                  <span className="flex min-w-0 gap-2 text-small text-ink-2">
+                    <span className="shrink-0 font-bold">{kindOf(m)}</span><bdi dir="auto" lang={scriptOf(snippet(m)).lang} className="script-line min-w-0">{m.test_kind ? snippet(m) : oneLine(m.sender, 120)}</bdi>
+                  </span>
                 </span>
-              </span>
-              <span className="flex flex-col items-start gap-1">
-                <Swap id={m.verdict ?? "none"} still={still}><Verdict mail={m} /></Swap>
-                <Swap id={m.place} still={still}><span className="ps-2 text-small text-ink-2">{m.place !== "erased" && "In: "}<strong className="text-ink">{PLACES[m.place]}</strong></span></Swap>
-              </span>
-            </button>
-          </motion.li>
-        );
-      })}
+                <span className="flex flex-col items-end gap-1">
+                  <time dateTime={m.created_at} title={dayOf(m.created_at)} className="number text-caption text-ink-2">{timeOf(m.created_at)}</time>
+                  <Swap id={`${m.verdict}${m.place}`} still={still}><span className="flex items-center gap-2"><span className="text-caption text-ink-2">{PLACES[m.place]}</span><Verdict mail={m} /></span></Swap>
+                </span>
+              </button>
+            </motion.li>
+          );
+        })}
+      </AnimatePresence>
     </ol>
   );
 }
