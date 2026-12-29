@@ -5,6 +5,7 @@ import { emailProblem } from "@/app/auth/rules";
 import { load, problemOf, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, LINK_REASONS, score, scriptOf, timeOf } from "@/lib/format";
 import { appPassword, closing, kindOf, newsOf, oneLine, PLACES, STEPS, subjectOf, unchecked, waitingText, WARNINGS } from "@/lib/mail";
+import { dangerOf } from "@/lib/marks";
 import type { MailItem, MailState } from "@/lib/types";
 import { Exhibit, Links, Loading, LowConfidence, Notice, ScoreBar, VerdictWord } from "./parts";
 
@@ -391,7 +392,7 @@ function Reader({ mail: m, waiting, running, busy, act, onClose }: {
       )}
       {m.payload_text !== null ? (
         <>
-          <Exhibit message={m.payload_text} reasons={m.indicators?.text ?? []} language={m.language ?? "other"} className="text-small" />
+          <Exhibit message={m.payload_text} reasons={m.indicators?.text ?? []} language={m.language ?? "other"} danger={dangerOf(m)} className="text-small" />
           <Links text={m.payload_text} />
         </>
       ) : (

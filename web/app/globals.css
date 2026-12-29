@@ -98,6 +98,15 @@
   [dir="rtl"] .mark::after { transform-origin: right; }
   .mark[data-lit="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
+  /* A line that raised the score. Always underlined; pointing at it or clicking it fills it. A link in it is the dangerous part. */
+  .danger-line {
+    background: transparent; color: inherit; border-radius: 3px; cursor: help; outline-offset: 2px;
+    text-decoration: underline 2px var(--malicious); text-underline-offset: 0.3em; transition: background-color var(--d-hover) var(--ease-out);
+  }
+  .danger-line:hover, .danger-line:focus { background: var(--malicious-tint); }
+  .danger-line .mark::after { background: var(--malicious); }
+  .danger-line bdi { color: var(--malicious); font-weight: 700; }
+
   .stamp {
     display: inline-block; border: 3px solid currentColor; border-radius: 5px; padding: 0.06em 0.22em 0.1em;
     font-family: var(--font-display), sans-serif; font-stretch: 115%; font-weight: 700; letter-spacing: -0.03em;

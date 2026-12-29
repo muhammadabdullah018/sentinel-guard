@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import make_test_mails as tool  # noqa: E402
@@ -54,3 +55,15 @@ def test_no_two_mails_begin_alike_and_english_is_real_mail():
     assert len({t[:24].lower() for t in chosen}) == len(chosen) > 10
     sms = set(data[(data.source == "sms") & (data.lang == "en")].text)
     assert not sms & set(chosen)
+
+
+def test_the_panel_list_only_takes_messages_kept_out_of_training():
+    rows = pd.DataFrame({"text": tool.PANEL, "hash": [h + "0" * 56 for h in tool.PANEL], "label": 0, "lang": "en", "split": "stream"})
+    assert len(tool.picked(rows)) == len(set(tool.PANEL)) == 44
+    with pytest.raises(SystemExit):
+        tool.picked(rows.assign(split=["train"] + ["stream"] * 43))
+
+
+def test_panel_links_are_short_and_name_something_people_know():
+    links = ["http://paypal.a.test/", "http://paypal.b.test/", "http://paypal.c.test/", "http://dhl.test/?a=1", "http://zq-xk.test/", "http://dhl.test/" + "a" * 60]
+    assert tool.readable_links(links) == ["http://paypal.a.test/", "http://paypal.b.test/"]

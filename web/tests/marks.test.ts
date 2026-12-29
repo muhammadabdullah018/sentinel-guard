@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defang, defangLine, glow, linksIn, readable, split } from "../lib/marks.ts";
+import { dangerOf, defang, defangLine, glow, lines, linksIn, readable, split } from "../lib/marks.ts";
 import { scriptOf } from "../lib/format.ts";
 
 const text = (pieces: { text: string }[]) => pieces.map((p) => p.text).join("");
@@ -9,6 +9,28 @@ const marked = (pieces: { text: string; reason?: number }[]) => pieces.filter((p
 test("links are written so they cannot be clicked", () => {
   assert.equal(defang("go to https://a.test/x.html now"), "go to hxxps://a[.]test/x.html now");
   assert.equal(defang("www.a.test"), "www[.]a[.]test");
+});
+
+test("the danger is where the score came from", () => {
+  const scan = (verdict: string | null, nlp_score: number | null, url_score: number | null) => dangerOf({ verdict, nlp_score, url_score });
+  assert.deepEqual(scan("Malicious", 0.9, null), { words: true, links: false });
+  assert.deepEqual(scan("Malicious", 0.9, 0.8), { words: true, links: true });
+  assert.deepEqual(scan("Suspicious", 0.02, 0.97), { words: false, links: true }); // a link added to a harmless mail
+  assert.deepEqual(scan("Malicious", 0.9, 0.05), { words: true, links: false });
+  for (const verdict of ["Safe", null]) assert.deepEqual(scan(verdict, 0.9, 0.9), { words: false, links: false });
+});
+
+test("only the lines that raised the score are underlined, and no text is lost", () => {
+  const message = "Hello Sam. Verify your account now! See you.\nOpen http://a.test/x today. Bye";
+  const pieces = split(message, ["verify your"]);
+  const hot = (words: boolean, links: boolean) => lines(pieces, { words, links }).filter((l) => l.hot).map((l) => text(l.pieces));
+  assert.deepEqual(hot(true, false), ["Verify your account now! "]);
+  assert.deepEqual(hot(false, true), ["Open hxxp://a[.]test/x today. "]);
+  assert.deepEqual(hot(false, false), []);
+  assert.equal(text(lines(pieces, { words: true, links: true }).flatMap((l) => l.pieces)), text(pieces));
+  const urdu = lines(split("\u0633\u0644\u0627\u0645\u06d4 \u0627\u0646\u0639\u0627\u0645 \u062c\u06cc\u062a\u06cc\u06ba\u06d4 \u0634\u06a9\u0631\u06cc\u06c1", ["\u0627\u0646\u0639\u0627\u0645"]), { words: true, links: false });
+  assert.deepEqual(urdu.map((l) => l.hot), [false, true, false]);
+  assert.equal(lines(split("pay now. ".repeat(9), ["pay"]), { words: true, links: false }).filter((l) => l.hot).length, 3);
 });
 
 test("script text stays literal", () => {
