@@ -161,7 +161,7 @@ function UsageCard({ usage }: { usage: Usage }) {
       <div className="mt-6 flex h-28 items-end gap-1.5" role="img" aria-label={`Scans per day for the last 14 days: ${usage.daily.map((d) => `${dayOf(d.day)} ${d.calls}`).join(", ")}`}>
         {usage.daily.map((d) => (
           <div key={d.day} className="group relative flex h-full flex-1 items-end" title={`${dayOf(d.day)}: ${d.calls}`}>
-            <div className={`w-full rounded-t-[3px] transition-colors duration-hover ${d.calls ? "bg-ink group-hover:bg-accent" : "bg-line"}`} style={{ height: d.calls ? `${Math.max(4, (d.calls / most) * 100)}%` : "2px" }} />
+            <div className={`w-full rounded-t-[3px] transition-colors duration-hover ${d.calls ? "bg-accent group-hover:bg-ink" : "bg-line"}`} style={{ height: d.calls ? `${Math.max(4, (d.calls / most) * 100)}%` : "2px" }} />
           </div>
         ))}
       </div>

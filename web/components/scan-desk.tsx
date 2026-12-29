@@ -1,21 +1,17 @@
 "use client";
 import { useLenis } from "lenis/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
-import { LANGUAGES, LINK_REASONS, percent, score, script, scriptOf, tone } from "@/lib/format";
-import { readable } from "@/lib/marks";
-import type { ScanResult } from "@/lib/types";
-import { Exhibit, Links, LowConfidence, Notice, PageHead, ScoreBar } from "./parts";
+import { LANGUAGES, LINK_REASONS, percent, score, script, scriptOf, timeOf, tone } from "@/lib/format";
+import { defang, readable } from "@/lib/marks";
+import type { ScanEvent, ScanResult } from "@/lib/types";
+import { Exhibit, Links, LowConfidence, Notice, PageHead, ScoreBar, VerdictWord } from "./parts";
 
 export type Sample = { language: string; name: string; message: string };
 type Done = { result: ScanResult; message: string; urls: string[] };
 
 const MAX = 50_000;
-const STEPS = [
-  ["Wording", "A neural network scores the words, in four languages.", "M4 6h16M4 11h16M4 16h9"],
-  ["Links", "Every link is judged by its address. It is never opened.", "M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.600l-1.500 1.500M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.600l1.500-1.500"],
-  ["Verdict", "Both scores become one answer, with the reasons beside it.", "M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM8.500 12l2.500 2.500 4.500-5"],
-];
 
 export function ScanDesk({ samples }: { samples: Sample[] }) {
   const [message, setMessage] = useState("");
@@ -109,25 +105,43 @@ export function ScanDesk({ samples }: { samples: Sample[] }) {
         </form>
       </section>
 
-      <section aria-label="Result" ref={verdict} tabIndex={-1} className="min-w-0 outline-none xl:sticky xl:top-8 xl:pt-[100px]" aria-live="polite">
+      <section aria-label="Result" ref={verdict} tabIndex={-1} className="min-w-0 outline-none xl:sticky xl:top-8 xl:pt-[86px]" aria-live="polite">
         {done ? <Findings done={done} lit={lit} onLight={setLit} /> : (
-          <div className="card p-6">
-            <h2 className="text-heading">{busy ? "Examining the message" : "What happens to a message"}</h2>
-            <ol className="mt-5 flex flex-col">
-              {STEPS.map(([name, text, d], i) => (
-                <li key={name} className="group relative flex gap-4 pb-6 last:pb-0">
-                  {i < STEPS.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[21px] top-11 w-px bg-line" />}
-                  <span aria-hidden="true" className={`grid h-11 w-11 shrink-0 place-items-center rounded-control bg-ground text-accent transition-colors duration-hover group-hover:bg-accent group-hover:text-accent-on ${busy ? "animate-pulse" : ""}`}>
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-                  </span>
-                  <div><h3 className="text-body">{name}</h3><p className="text-small text-ink-2">{text}</p></div>
-                </li>
-              ))}
-            </ol>
-          </div>
+          busy ? <p className="card p-5" role="status">Two models are reading the message: one for the wording, one for the links.</p> : <Recent />
         )}
       </section>
       {done?.result.verdict === "Malicious" && <Overlay done={done} onDismiss={reset} />}
+    </div>
+  );
+}
+
+/** The answer to "what came before this?", until there is a result to show. */
+function Recent() {
+  const [events, setEvents] = useState<ScanEvent[] | null>(null);
+  useEffect(() => {
+    const stop = new AbortController();
+    load<ScanEvent[]>("events?limit=5", { signal: stop.signal }).then(setEvents, () => undefined); // the page works without this list
+    return () => stop.abort();
+  }, []);
+  return (
+    <div className="card overflow-hidden">
+      <div className="flex items-baseline justify-between gap-4 px-5 pb-3 pt-4">
+        <h2 className="text-heading">Latest scans</h2>
+        <Link href="/log" className="text-small underline decoration-line underline-offset-4 transition-colors duration-hover hover:decoration-ink">All scans</Link>
+      </div>
+      {!events?.length ? <p className="px-5 pb-5 text-small text-ink-2">{events ? "None yet. Your first scan appears here." : "Loading…"}</p> : (
+        <ul>
+          {events.map((e) => {
+            const { lang, dir } = script(e.language);
+            return (
+              <li key={e.event_id} className="row border-t border-line px-5 py-3">
+                <div className="flex items-center justify-between gap-3"><VerdictWord verdict={e.verdict} /><time dateTime={e.created_at} className="number text-caption text-ink-2">{timeOf(e.created_at)} UTC</time></div>
+                <p lang={lang} dir={dir} className="script-line mt-1.5 text-small">{e.payload_text === null ? "Text removed after 30 days" : defang(e.payload_text.slice(0, 200)).slice(0, 90)}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

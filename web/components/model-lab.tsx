@@ -32,7 +32,7 @@ export function ModelLab({ start }: { start: string }) {
   }, [report]);
   useEffect(() => {
     if (!report) return;
-    const watch = new IntersectionObserver((all) => all.forEach((e) => e.isIntersecting && setHere(e.target.id)), { rootMargin: "-20% 0px -70% 0px" });
+    const watch = new IntersectionObserver((all) => all.forEach((e) => e.isIntersecting && setHere(e.target.id)), { rootMargin: "-20% 0px -60% 0px" });
     CHAPTERS.forEach(([id]) => { const el = document.getElementById(id); if (el) watch.observe(el); });
     return () => watch.disconnect();
   }, [report]);
@@ -47,7 +47,7 @@ export function ModelLab({ start }: { start: string }) {
             <li key={id}>
               <a href={`#${id}`} aria-current={here === id ? "true" : undefined}
                 onClick={(e) => { if (lenis) { e.preventDefault(); lenis.scrollTo(`#${id}`); history.replaceState(null, "", `#${id}`); } }}
-                className={`flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-small transition-colors duration-hover ${here === id ? "bg-sheet font-bold text-accent" : "text-ink-2 hover:text-ink"}`}>{name}</a>
+                className={`flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-small transition-colors duration-hover ${here === id ? "bg-chosen font-bold text-ink" : "text-ink-2 hover:text-ink"}`}>{name}</a>
             </li>
           ))}
         </ul>

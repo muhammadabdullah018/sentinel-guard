@@ -156,9 +156,12 @@ export function MailGuard() {
           )}
         </div>
         {state && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="text-ink-2">{gmail ? <>Gmail: <bdi className="break-all font-bold text-ink">{state.address}</bdi></> : "Practice inbox on this computer. Not a real mailbox."}</p>
-            <button ref={mailbox} className="button button-quiet" disabled={running} aria-disabled={Boolean(busy)} aria-expanded={gmail ? undefined : connecting} aria-describedby={running ? "mailbox-hint" : undefined}
+          <div className="card mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 p-4 lg:px-5">
+            <div className="min-w-0 flex-1 basis-[300px]">
+              <p className="font-bold">{gmail ? <>Gmail: <bdi className="break-all">{state.address}</bdi></> : "Practice inbox"}</p>
+              <p className="text-small text-ink-2">{gmail ? "Connected. The password is kept in memory only." : "Mails stay on this computer. Connect Gmail to see it work in your real mailbox."}</p>
+            </div>
+            <button ref={mailbox} className={`button ${gmail || running ? "button-quiet" : "button-primary"}`} disabled={running} aria-disabled={Boolean(busy)} aria-expanded={gmail ? undefined : connecting} aria-describedby={running ? "mailbox-hint" : undefined}
               onClick={() => { if (gmail) act("disconnect", "mail/disconnect"); else setConnecting(!connecting); }}>
               {!gmail ? "Connect Gmail" : busy === "disconnect" ? "Disconnecting…" : "Disconnect"}
             </button>
@@ -339,7 +342,7 @@ function Reader({ mail: m, waiting, running, busy, act, onClose }: {
         <button className="button button-quiet" onClick={onClose}>Close</button>
       </div>
       <div>
-        <h2 id="subject" className="break-words text-lead"><bdi dir="auto" lang={scriptOf(m.subject).lang} className="script block" style={{ fontStretch: "100%" }}>{oneLine(m.subject, 300) || "(no subject)"}</bdi></h2>
+        <h2 id="subject" className="break-words text-lead"><bdi dir="auto" lang={scriptOf(m.subject).lang} className="script block">{oneLine(m.subject, 300) || "(no subject)"}</bdi></h2>
         <p className="mt-1 break-words text-small text-ink-2">From <bdi dir="auto">{oneLine(m.sender, 300)}</bdi></p>
         <p className="text-small text-ink-2">{kindOf(m)}</p>
       </div>
@@ -408,8 +411,8 @@ function Protect({ gmail, running, on, busy, onChange }: { gmail: boolean; runni
   return (
     <section aria-label="Real mail" className="card p-6">
       <button ref={button} role="switch" aria-checked={on} aria-describedby="protect" disabled={!gmail} aria-disabled={busy}
-        onClick={() => { if (on) onChange(false); else setAsking(true); }} className="flex min-h-11 w-full items-center justify-between gap-4 text-start font-display text-lead font-bold disabled:cursor-not-allowed">
-        <span style={{ fontStretch: "115%" }}>Protect all new mail</span>
+        onClick={() => { if (on) onChange(false); else setAsking(true); }} className="flex min-h-11 w-full items-center justify-between gap-4 text-start text-lead font-bold disabled:cursor-not-allowed">
+        <span>Protect all new mail</span>
         <span aria-hidden="true" className="flex shrink-0 items-center gap-2 font-text text-small">
           {on ? "On" : "Off"}
           <span className={`flex h-7 w-12 items-center rounded-control p-1 transition-colors duration-hover ${on ? "bg-accent" : gmail ? "bg-edge" : "bg-line"}`}>
