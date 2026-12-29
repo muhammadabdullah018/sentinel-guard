@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { merge, untilTomorrow } from "../lib/feed.ts";
+import { dateOf, dayOf, timeOf } from "../lib/format.ts";
 import type { ScanEvent } from "../lib/types.ts";
 
 const e = (id: string, at: string) => ({ event_id: id, created_at: at }) as ScanEvent;
@@ -17,8 +18,12 @@ test("the feed keeps the newest events only", () => {
   assert.deepEqual(merge([], many, 2).map((x) => x.event_id), ["4", "3"]);
 });
 
-test("the day ends at midnight UTC", () => {
-  assert.equal(untilTomorrow(Date.parse("2026-12-28T23:59:59Z")), 1000);
+test("days and times are those of Pakistan", () => {
+  assert.equal(untilTomorrow(Date.parse("2026-12-28T18:59:59Z")), 1000);
+  assert.equal(untilTomorrow(Date.parse("2026-12-28T19:00:00Z")), 86_400_000);
+  assert.equal(timeOf("2026-12-28T19:30:05Z"), "00:30:05");
+  assert.equal(dateOf("2026-12-28T19:30:05Z"), "2026-12-29");
+  assert.match(dayOf("2026-12-28T19:30:05Z"), /^29 Dec 2026$/);
 });
 
 test("the released report has every part Model Lab reads", { skip: !existsSync("../models/report.json") }, () => {

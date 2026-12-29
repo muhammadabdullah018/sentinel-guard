@@ -49,7 +49,7 @@ export function ModelLab({ samples }: { samples: Sample[] }) {
           ))}
         </ul>
       </nav>
-      {here === "try" && <Chapter id="try" title="Scan a message" lead="Paste any message, or press a sample. Both models read it and show what they found."><ScanDesk samples={samples} /></Chapter>}
+      {here === "try" && <Chapter id="try" title="Scan a message" lead="Paste any message, or press a sample: each press gives another real message, some scams and some normal. Both models read it and say why."><ScanDesk samples={samples} /></Chapter>}
       {problem && <div className="mt-8"><Notice problem={problem} retry={refresh} /></div>}
       {!report && !problem && here !== "try" && <div className="mt-8"><Loading rows={8} /></div>}
       {report && <Here.Provider value={here}><Chapters report={report} start={samples[0]?.message ?? ""} /></Here.Provider>}

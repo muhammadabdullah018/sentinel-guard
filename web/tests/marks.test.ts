@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dangerOf, defang, defangLine, glow, lines, linksIn, readable, split } from "../lib/marks.ts";
+import { dangerOf, defang, defangLine, draw, glow, lines, linksIn, readable, split, whyOf } from "../lib/marks.ts";
 import { scriptOf } from "../lib/format.ts";
 
 const text = (pieces: { text: string }[]) => pieces.map((p) => p.text).join("");
@@ -31,6 +31,27 @@ test("only the lines that raised the score are underlined, and no text is lost",
   const urdu = lines(split("\u0633\u0644\u0627\u0645\u06d4 \u0627\u0646\u0639\u0627\u0645 \u062c\u06cc\u062a\u06cc\u06ba\u06d4 \u0634\u06a9\u0631\u06cc\u06c1", ["\u0627\u0646\u0639\u0627\u0645"]), { words: true, links: false });
   assert.deepEqual(urdu.map((l) => l.hot), [false, true, false]);
   assert.equal(lines(split("pay now. ".repeat(9), ["pay"]), { words: true, links: false }).filter((l) => l.hot).length, 3);
+});
+
+test("why: only what the models gave back, and links stay harmless", () => {
+  const scan = { verdict: "Malicious", nlp_score: 0.95, url_score: 0.9, low_confidence: false, indicators: { text: ["verify your"], url: ["entropy"] } };
+  const said = whyOf(scan, "Verify your account at http://a.test/x");
+  assert.match(said, /wording reads like a scam.*Verify your.*raised/);
+  assert.match(said, /the link looks random/);
+  assert.doesNotMatch(whyOf({ ...scan, indicators: { text: ["account at"], url: [] } }, "account at http://a.test"), /http:/);
+  assert.match(whyOf({ ...scan, verdict: "Suspicious", nlp_score: 0.01 }, "Hello", true), /^A link looks.*changed after it was sent/);
+  assert.match(whyOf({ ...scan, verdict: "Safe", nlp_score: 0.01, url_score: null }, "Hello"), /no link/);
+  assert.match(whyOf({ ...scan, verdict: null }, "Hello"), /not called Safe/);
+});
+
+test("samples come in random order, none twice before all were used", () => {
+  const all = ["a", "b", "c", "d"];
+  const bag: string[] = [];
+  let last: string | undefined;
+  for (let round = 0; round < 50; round++) {
+    const seen = all.map(() => { const next = draw(bag, all, last); assert.notEqual(next, last); return (last = next); });
+    assert.deepEqual([...seen].sort(), all);
+  }
 });
 
 test("script text stays literal", () => {

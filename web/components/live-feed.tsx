@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { load, problemOf, type Problem } from "@/lib/client";
-import { dayOf, LANGUAGES, percent, score, script, timeOf } from "@/lib/format";
+import { dateOf, dayOf, LANGUAGES, percent, score, script, timeOf } from "@/lib/format";
 import { merge, untilTomorrow } from "@/lib/feed";
 import { defang } from "@/lib/marks";
 import { WHERE } from "@/lib/mail";
@@ -95,7 +95,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
   }, [url, publishableKey, refresh, count]);
 
   const shown = useMemo(() => (events ?? []).filter((e) =>
-    (!verdict || e.verdict === verdict) && (!from || e.created_at.slice(0, 10) >= from) && (!to || e.created_at.slice(0, 10) <= to),
+    (!verdict || e.verdict === verdict) && (!from || dateOf(e.created_at) >= from) && (!to || dateOf(e.created_at) <= to),
   ), [events, verdict, from, to]);
 
   const mailed = useMemo(() => new Map(mail?.items.map((m) => [m.event_id, m.place])), [mail]);
@@ -110,7 +110,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
       </header>
 
       <dl className="card mt-6 grid grid-cols-2 lg:grid-cols-4">
-        <Figure name="Total scans today" value={today ? String(today.total) : "–"} note="Since midnight, UTC" />
+        <Figure name="Total scans today" value={today ? String(today.total) : "–"} note="Since midnight" />
         <Figure name="Flagged" value={today ? String(today.flagged) : "–"} note="Suspicious or Malicious" />
         <Figure name="Detection rate" value={today?.total ? percent(today.flagged / today.total, 1) : "–"} note="Flagged out of all scans" />
         <Figure name="Composite risk score" value={today?.mean_score != null ? score(today.mean_score) : "–"} note="Average of today, 0 to 1" />
@@ -120,7 +120,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
         <strong>Live test today:</strong>{" "}
         {!stream ? "–" : stream.malicious + stream.safe === 0 ? "not started." : <>called Malicious <span className="number">{stream.caught}</span> of <span className="number">{stream.malicious}</span> known phishing
           items{stream.malicious > 0 && <> (<span className="number">{percent(stream.caught / stream.malicious, 1)}</span>)</>}, and <span className="number">{stream.false_alarms}</span> of{" "}
-          <span className="number">{stream.safe}</span> safe messages wrongly{stream.safe > 0 && <> (<span className="number">{percent(stream.false_alarms / stream.safe, 1)}</span>)</>}.</>}
+          <span className="number">{stream.safe}</span> safe messages wrongly{stream.safe > 0 && <> (<span className="number">{percent(stream.false_alarms / stream.safe, 1)}</span>)</>}. A live count, not a measurement: the tested results are in <Link href="/lab" className="underline underline-offset-4">Model Lab</Link>.</>}
       </p>
 
       {mail && mail.items.length > 0 && (
@@ -140,7 +140,7 @@ export function LiveFeed({ url, publishableKey }: { url: string; publishableKey:
         <label className="flex flex-col gap-1">From<input className="field" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="flex flex-col gap-1">To<input className="field" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
         {(verdict || from || to) && <button className="button button-quiet" onClick={() => { setVerdict(""); setFrom(""); setTo(""); }}>Clear filters</button>}
-        <p className="ms-auto text-ink-2">Times are in UTC</p>
+        <p className="ms-auto text-ink-2">Pakistan time</p>
       </div>
       {problem && <div className="mt-4"><Notice problem={problem} retry={refresh} /></div>}
 

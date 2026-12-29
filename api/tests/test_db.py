@@ -119,6 +119,16 @@ def test_usage_counts_today(store):
     assert usage["stream"] == {"malicious": 2, "caught": 1, "safe": 1, "false_alarms": 0}
 
 
+def test_a_day_begins_at_midnight_in_pakistan(store, database):
+    midnight = datetime.now(timezone(timedelta(hours=5))).replace(hour=0, minute=0, second=0, microsecond=0)
+    for made in (midnight, midnight - timedelta(seconds=1)):
+        store.add_event(ORG_A, event(created_at=made))
+    usage = store.usage(ORG_A)
+    assert usage["today"]["total"] == 1
+    assert [d["calls"] for d in usage["daily"][-2:]] == [1, 1] and usage["daily"][-1]["day"] == midnight.date().isoformat()
+    assert [d["safe"] + d["suspicious"] + d["malicious"] for d in usage["by_day"][-2:]] == [1, 1]
+
+
 def test_old_text_is_wiped_and_scores_stay(store, database):
     store.add_event(ORG_A, event())
     store.add_event(ORG_A, event(payload_text="new"))

@@ -131,7 +131,7 @@ function Timeline({ usage }: { usage: Usage }) {
           ))}
         </div>
       </div>
-      <div aria-hidden="true" className="number ms-9 mt-2 flex justify-between text-caption text-ink-2"><span>{label(slots[0])}</span><span>{label(slots[Math.floor(slots.length / 2)])}</span><span>{span === "recent" ? "Now, UTC" : "Today"}</span></div>
+      <div aria-hidden="true" className="number ms-9 mt-2 flex justify-between text-caption text-ink-2"><span>{label(slots[0])}</span><span>{label(slots[Math.floor(slots.length / 2)])}</span><span>{span === "recent" ? "Now" : "Today"}</span></div>
     </Card>
   );
 }
@@ -176,7 +176,7 @@ function Removed({ mail, onState }: { mail: MailState | null; onState: (s: MailS
             {shown.map((m) => (
               <motion.li key={m.mail_id} layout={still ? false : "position"} initial={still ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                 className="row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-control px-3 py-2.5 md:grid-cols-[minmax(0,1fr)_104px_72px_104px]">
-                <div className="min-w-0"><bdi dir="auto" lang={scriptOf(m.subject).lang} className="script-line block text-left font-bold">{subjectOf(m)}</bdi><span className="number text-caption text-ink-2">{timeOf(m.created_at)} UTC{m.composite_score !== null && `, score ${score(m.composite_score)}`}</span></div>
+                <div className="min-w-0"><bdi dir="auto" lang={scriptOf(m.subject).lang} className="script-line block text-left font-bold">{subjectOf(m)}</bdi><span className="number text-caption text-ink-2">{timeOf(m.created_at)}{m.composite_score !== null && `, score ${score(m.composite_score)}`}</span></div>
                 <span>{m.verdict && <VerdictWord verdict={m.verdict} />}</span>
                 <span className="hidden text-small text-ink-2 md:block">{PLACES[m.place]}</span>
                 <button className="button button-quiet hidden md:inline-flex" disabled={!mail?.running || busy === m.mail_id} title={mail?.running ? undefined : "Start Mail Guard first"} onClick={() => back(m)}>{busy === m.mail_id ? "Moving…" : "Put back"}</button>

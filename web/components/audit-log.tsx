@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { problemOf, request, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, LINK_REASONS, percent, score, script, timeOf } from "@/lib/format";
-import { dangerOf, defang } from "@/lib/marks";
+import { dangerOf, defang, whyOf } from "@/lib/marks";
 import { WHERE } from "@/lib/mail";
 import type { ScanEvent, Verdict } from "@/lib/types";
 import { useMail, useNewScans } from "@/lib/use-live";
-import { Exhibit, Links, Loading, LowConfidence, Notice, PageHead, ScoreBar, VerdictWord } from "./parts";
+import { Exhibit, Links, Loading, LowConfidence, Notice, PageHead, ScoreBar, VerdictWord, Why } from "./parts";
 
 const PAGE = 25;
 
@@ -119,10 +119,10 @@ export function AuditLog({ url, publishableKey }: { url: string; publishableKey:
           {rows && rows.length > 0 && (
             <div className="card">
               <table className="w-full table-fixed border-collapse text-small">
-                <caption className="sr-only">Stored scans, newest first. Times are in UTC.</caption>
+                <caption className="sr-only">Stored scans, newest first. Times are in Pakistan time.</caption>
                 <thead className="text-left text-caption text-ink-2">
                   <tr className="border-b border-line [&>th]:px-4 [&>th]:py-3">
-                    <th scope="col" className="w-[132px]">Time (UTC)</th>
+                    <th scope="col" className="w-[132px]">Time (Pakistan)</th>
                     <th scope="col" className="w-[124px]">Verdict</th>
                     <th scope="col">Message</th>
                     <th scope="col" className="hidden w-[148px] lg:table-cell">Language</th>
@@ -179,12 +179,13 @@ function Detail({ event: e, onClose }: { event: ScanEvent; onClose: () => void }
       <div className="flex items-start justify-between gap-4">
         <div>
           <VerdictWord verdict={e.verdict} className="text-lead" />
-          <p className="number mt-2 text-small text-ink-2">{dayOf(e.created_at)}, {timeOf(e.created_at)} UTC</p>
+          <p className="number mt-2 text-small text-ink-2">{dayOf(e.created_at)}, {timeOf(e.created_at)}, Pakistan time</p>
         </div>
         <button className="button button-quiet" onClick={onClose}>Close</button>
       </div>
       {e.payload_text === null ? <p className="text-ink-2">The text was removed after 30 days. The scores and the hash stay.</p> : (
         <>
+          <Why>{whyOf(e, e.payload_text)}</Why>
           <Exhibit message={e.payload_text} reasons={e.indicators.text} language={e.language} danger={dangerOf(e)} className="text-small" />
           <Links text={e.payload_text} />
         </>
