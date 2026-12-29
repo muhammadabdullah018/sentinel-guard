@@ -9,6 +9,8 @@
 | `web` | The website and dashboard (Next.js) | Everybody |
 | `scoring` | The Python API with the models, from the `Dockerfile` | Only `web`, on Vercel's own network |
 
+**Done on 2026-12-29:** the project `sentinel-guard` exists on Vercel, its public settings are filled in and the website is at https://sentinel-guard-orcin.vercel.app. Every merge into `master` puts a new version online. The steps below are for setting it up again.
+
 1. Do section 1 (Supabase) first.
 2. On vercel.com choose Add New > Project and import the repository. Leave **Root Directory** empty: `vercel.json` is in the top folder.
 3. Add these environment variables for Production and Preview. The values are in the settings file of your laptop.
@@ -18,6 +20,8 @@
    | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | |
    | `DATABASE_URL_API`, `KEY_ENCRYPTION_SECRET`, `IP_HASH_SECRET` | Secret. The database address must contain `pooler.supabase.com` |
    | `PORT` | `8000`, the port the container listens on |
+
+   `tools/send_secrets.py` sends the three secret values from `.env` to Production without showing them. Preview versions get no secrets, so they show the website but cannot scan.
 
    Do **not** add `SENTINEL_API`, `SENTINEL_SERVICE`, `DATABASE_URL_ADMIN` or `MAIL_GUARD`.
 4. Deploy, then add the address in Supabase (step 1.4) and do the checks in section 4.
