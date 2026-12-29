@@ -1,6 +1,6 @@
 """Copy the three secrets of the scoring service from .env to the Vercel project. Safe to run again.
 
-Run it in the folder that holds .env, signed in with `vercel login`. It checks that the database accepts the
+Run it in the folder that holds .env, signed in with `npx vercel login`. It checks that the database accepts the
 address first, sends each value to Vercel's own command through a pipe, and never prints one.
 
 Usage: .venv/Scripts/python <path to>/send_secrets.py
@@ -37,14 +37,17 @@ def main():
     except psycopg.Error as error:  # the message can repeat the address, so only its kind is shown
         raise SystemExit(f"The database refused DATABASE_URL_API ({type(error).__name__}). Nothing was sent.") from None
     print("The database accepts the address.")
-    vercel = shutil.which("vercel")
-    if not vercel:
-        raise SystemExit("The vercel command is not installed.")
+    npx = shutil.which("npx")
+    if not npx:
+        raise SystemExit("Node.js is not installed, or this window was opened before it was. Open a new one.")
+    vercel = [npx, "--yes", "vercel"]
+    if subprocess.run([*vercel, "whoami"], stdin=subprocess.DEVNULL, capture_output=True).returncode:
+        raise SystemExit("You are not signed in to Vercel here. Run: npx --yes vercel login")
     for name in NAMES:
-        done = subprocess.run([vercel, "env", "add", name, "--environment", "production", "--sensitive", "--force", "--yes", *PROJECT],
+        done = subprocess.run([*vercel, "env", "add", name, "--environment", "production", "--sensitive", "--force", "--yes", *PROJECT],
                               input=env[name].encode(), capture_output=True)
         if done.returncode:
-            raise SystemExit(f"Vercel did not accept {name}. Run `vercel login` and try again.")
+            raise SystemExit(f"Vercel did not accept {name}. Nothing after it was sent. Check that this account can open the project sentinel-guard.")
         print(f"{name} sent.")
     print("All three secrets are on Vercel. They work from the next deployment on.")
 
