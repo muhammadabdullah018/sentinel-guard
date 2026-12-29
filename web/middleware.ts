@@ -67,5 +67,6 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Node.js, because Vercel Services does not run Edge code.
 // Files, not pages: they need no session, so they never wait for Supabase. Fonts are inside _next/static.
-export const config = { matcher: ["/((?!_next/static|_next/image|metal/|intro-gate.js|favicon.ico|icon.svg).*)"] };
+export const config = { runtime: "nodejs", matcher: ["/((?!_next/static|_next/image|metal/|intro-gate.js|favicon.ico|icon.svg).*)"] };
