@@ -162,7 +162,26 @@ class Store:
                                "count(*) filter (where not t.is_malicious and e.verdict = 'Malicious') as false_alarms "
                                "from public.stream_truth t join public.scan_events e using (event_id) "
                                "where t.created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'").fetchone()
-        return {"calls_this_month": month, "daily": days, "today": today, "stream": stream}
+            kinds = ", ".join(f"count(e.event_id) filter (where e.verdict = '{v}') as {v.lower()}" for v in ("Safe", "Suspicious", "Malicious"))
+            by_day = c.execute(f"""
+                select d::date::text as at, {kinds}
+                from generate_series((now() at time zone 'utc')::date - 13, (now() at time zone 'utc')::date, interval '1 day') d
+                left join public.scan_events e
+                  on e.created_at >= d at time zone 'utc' and e.created_at < (d + interval '1 day') at time zone 'utc'
+                group by d order by d""").fetchall()
+            recent = c.execute(f"""
+                select b as at, {kinds}
+                from generate_series(date_bin('5 minutes', now(), 'epoch') - interval '115 minutes', date_bin('5 minutes', now(), 'epoch'), interval '5 minutes') b
+                left join public.scan_events e on e.created_at >= b and e.created_at < b + interval '5 minutes'
+                group by b order by b""").fetchall()
+            languages = c.execute("select language, count(*) as total, count(*) filter (where verdict = 'Malicious') as malicious from public.scan_events "
+                                  "where created_at >= now() - interval '14 days' group by language order by total desc, language").fetchall()
+            # A database that does not have the Mail Guard table yet must still answer.
+            mail = c.execute("select to_regclass('public.mail_log') is not null as there").fetchone()["there"] and c.execute(
+                "select count(*) as total, " + ", ".join(f"count(*) filter (where place = '{p}') as {p}" for p in ("inbox", "spam", "bin", "erased"))
+                + " from public.mail_log where created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'").fetchone()
+        return {"calls_this_month": month, "daily": days, "today": today, "stream": stream,
+                "by_day": by_day, "recent": recent, "languages": languages, "mail": mail or None}
 
     def add_truth(self, org, event_id, is_malicious, source):
         with self._transaction(org) as c:

@@ -17,6 +17,8 @@ export default {
       line: color("divider"),
       chosen: color("chosen"),
       signal: color("signal"),
+      calm: color("calm"),
+      watch: color("watch"),
       safe: { DEFAULT: color("safe"), tint: color("safe-tint") },
       suspicious: { DEFAULT: color("suspicious"), tint: color("suspicious-tint") },
       malicious: { DEFAULT: color("malicious"), tint: color("malicious-tint") },

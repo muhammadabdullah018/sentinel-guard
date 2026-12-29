@@ -1,14 +1,16 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { problemOf, request, type Problem } from "@/lib/client";
 import { dayOf, LANGUAGES, LINK_REASONS, percent, score, script, timeOf } from "@/lib/format";
 import { defang } from "@/lib/marks";
+import { WHERE } from "@/lib/mail";
 import type { ScanEvent, Verdict } from "@/lib/types";
+import { useMail, useNewScans } from "@/lib/use-live";
 import { Exhibit, Links, Loading, LowConfidence, Notice, PageHead, ScoreBar, VerdictWord } from "./parts";
 
 const PAGE = 25;
 
-export function AuditLog() {
+export function AuditLog({ url, publishableKey }: { url: string; publishableKey: string }) {
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
   const [verdict, setVerdict] = useState<Verdict | "">("");
@@ -66,6 +68,11 @@ export function AuditLog() {
     return () => stop.abort();
   }, [ready, fetchPage]);
 
+  // New scans join the first page on their own. Later pages stay as they are, or the rows would move while someone reads.
+  const live = useNewScans(url, publishableKey, () => { if (ready && page === 0) fetchPage(); });
+  const mail = useMail();
+  const mailed = useMemo(() => new Map(mail?.items.map((m) => [m.event_id, m.place])), [mail]);
+
   async function download() {
     setSaving(true);
     try {
@@ -88,7 +95,10 @@ export function AuditLog() {
   const last = Math.max(0, Math.ceil(total / PAGE) - 1);
   return (
     <div className="mx-auto max-w-[1500px] p-6 lg:p-8">
-      <PageHead title="Audit Log">Every scan that was made, with its scores and reasons. Open a row to see why.</PageHead>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageHead title="Audit Log">Every scan that was made, with its scores and reasons. Open a row to see why.</PageHead>
+        <span role="status" className="flex items-center gap-2 text-small font-bold"><span aria-hidden="true" className={`h-2 w-2 rounded-full ${live ? "beat bg-signal" : "bg-edge"}`} />{live ? "Live" : "Connecting…"}</span>
+      </div>
       <div className="mb-6 mt-6 flex flex-wrap items-end gap-4 text-small">
         <label className="flex min-w-[240px] flex-1 flex-col gap-1 font-bold sm:max-w-[420px]">Search the messages
           <input type="search" className="field font-normal" value={typed} maxLength={200} dir="auto" onChange={(e) => setTyped(e.target.value)} placeholder="Whole words, in any language" />
@@ -115,7 +125,7 @@ export function AuditLog() {
                     <th scope="col" className="w-[132px]">Time (UTC)</th>
                     <th scope="col" className="w-[124px]">Verdict</th>
                     <th scope="col">Message</th>
-                    <th scope="col" className="hidden w-[118px] lg:table-cell">Language</th>
+                    <th scope="col" className="hidden w-[148px] lg:table-cell">Language</th>
                     <th scope="col" className="hidden w-[112px] text-right md:table-cell">Score</th>
                   </tr>
                 </thead>
@@ -135,7 +145,7 @@ export function AuditLog() {
                             </span>
                           </button>
                         </td>
-                        <td className="hidden text-ink-2 lg:table-cell">{LANGUAGES[e.language] ?? e.language}</td>
+                        <td className="hidden text-ink-2 lg:table-cell">{LANGUAGES[e.language] ?? e.language}{mailed.has(e.event_id) && <span className="block text-caption font-bold text-accent">Mail, {WHERE[mailed.get(e.event_id)!]}</span>}</td>
                         <td className="number hidden whitespace-nowrap text-right md:table-cell">{score(e.composite_score)}<span aria-hidden="true" className="go ps-2">→</span></td>
                       </tr>
                     );

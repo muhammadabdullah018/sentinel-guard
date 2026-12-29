@@ -4,6 +4,7 @@ Run it after every release, so the website never shows scores of an older versio
 
 Usage: .venv/Scripts/python tools/make_exhibits.py
 """
+import csv
 import json
 import sys
 from pathlib import Path
@@ -33,6 +34,10 @@ def main():
            "thresholds": {k: limits[k] for k in ("malicious", "suspicious", "w_nlp", "w_url")},
            "messages": [score(scorer, s) for s in old["messages"]]}
     FILE.write_text(json.dumps(new, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    # What a higher or lower Malicious line would do, on validation data, at the released link weight.
+    with open(ROOT / "ml" / "reports" / "limit_table.csv", encoding="utf-8", newline="") as table:
+        lines = [[float(r[k]) for k in ("malicious", "recall", "fpr")] for r in csv.DictReader(table) if float(r["w_url"]) == limits["w_url"]]
+    (ROOT / "web" / "lib" / "limits.json").write_text(json.dumps({"release": new["release"], "lines": lines}) + "\n", encoding="utf-8", newline="\n")
     for m in new["messages"]:
         print(m["name"], m["verdict"], m["composite_score"])
 

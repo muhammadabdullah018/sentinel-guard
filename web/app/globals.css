@@ -66,6 +66,10 @@
   .figure { position: relative; }
   .figure::after { content: ""; position: absolute; inset-inline: 20px; bottom: 0; height: 3px; background: var(--signal); transform: scaleX(0); transform-origin: left; transition: transform var(--d-panel) var(--ease-out); }
 
+  .grow-bar { transform-origin: bottom; transition: height var(--d-reveal) var(--ease-out); animation: rise var(--d-reveal) var(--ease-out) both; }
+  .beat { animation: beat 2s var(--ease-in-out) infinite; }
+  .go-link:focus-visible .arrow { transform: translateX(4px); }
+
   /* --fill is the value in percent. */
   .slider { appearance: none; background: transparent; cursor: pointer; }
   .slider::-webkit-slider-runnable-track { height: 8px; border-radius: 9999px; background: linear-gradient(to right, var(--accent) var(--fill), var(--chosen) var(--fill)); }
@@ -109,6 +113,7 @@
     .button-primary:not(:disabled):hover::before { transform: translateX(0) skewX(-16deg); }
     .button-quiet:not(:disabled):hover { background: var(--strong); color: var(--on-strong); }
     .nav:hover .nav-icon { transform: scale(1.14) rotate(-4deg); }
+    .go-link:hover .arrow { transform: translateX(4px); }
     .figure:hover::after { transform: scaleX(1); }
     .row:hover { background: var(--ground); }
     .row:hover .go { opacity: 1; transform: none; }
@@ -119,6 +124,8 @@
   .arrow { transition: transform var(--d-hover) var(--ease-out); }
 }
 
+@keyframes rise { from { transform: scaleY(0); } }
+@keyframes beat { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--signal) 22%, transparent); } }
 @keyframes draw { from { transform: scaleX(0); } }
 @keyframes land { from { transform: scale(1.35) rotate(2deg); opacity: 0; } }
 @keyframes sweep { from { transform: translateY(0); } to { transform: translateY(var(--sweep, 260px)); } }
@@ -130,6 +137,7 @@
   *, *::before, *::after { animation-duration: 120ms !important; animation-delay: 0ms !important; transition-duration: 0ms !important; animation-iteration-count: 1 !important; }
   .mark::after, .stamp, .bar, .appear { animation-name: fade; }
   .sweep, .pulse-once { animation: none; opacity: 0; }
+  .grow-bar, .beat { animation: none; }
   .go { transform: none; }
   .button-primary::before { transition: none; }
   .nav:hover .nav-icon { transform: none; }

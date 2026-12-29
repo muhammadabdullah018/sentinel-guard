@@ -13,13 +13,13 @@ const icon = (d: string) => (
 );
 
 const GROUPS = [
-  { name: "Check", screens: [
-    { href: "/", name: "Threat Scan", icon: icon("M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M16.5 16.500l-2.300-2.300") },
-    { href: "/mail", name: "Mail Guard", icon: icon("M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM22 7.500l-9 5.700a2 2 0 0 1-2 0L2 7.500") },
-  ] },
   { name: "Watch", screens: [
+    { href: "/", name: "Overview", icon: icon("M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z") },
     { href: "/live", name: "Live Dashboard", icon: icon("M2 12h4l3-8 5 16 3-8h5") },
     { href: "/log", name: "Audit Log", icon: icon("M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01") },
+  ] },
+  { name: "Protect", screens: [
+    { href: "/mail", name: "Mail Guard", icon: icon("M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM22 7.500l-9 5.700a2 2 0 0 1-2 0L2 7.500") },
   ] },
   { name: "Understand", screens: [
     { href: "/lab", name: "Model Lab", icon: icon("M10 3v6.500L4.700 19a1.400 1.400 0 0 0 1.250 2h12.100a1.400 1.400 0 0 0 1.250-2L14 9.500V3M8 3h8M7.500 15h9") },
@@ -48,7 +48,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-dvh">
       <a href="#main" className="button button-primary fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">Skip to the page</a>
       <aside className={`sticky top-0 z-30 flex h-dvh w-[72px] shrink-0 flex-col px-3 py-5 transition-[width] duration-panel ease-out ${folded ? "" : "lg:w-[232px]"}`}>
-        <Link href="/" className="nav flex min-h-11 items-center gap-3 px-2.5 font-display text-body font-bold" style={{ fontStretch: "110%" }} aria-label="Sentinel-Guard, Threat Scan">
+        <Link href="/" className="nav flex min-h-11 items-center gap-3 px-2.5 font-display text-body font-bold" style={{ fontStretch: "110%" }} aria-label="Sentinel-Guard, Overview">
           <Mark className="nav-icon h-6 w-7 shrink-0" />
           <span className={`whitespace-nowrap ${words}`}>Sentinel-Guard</span>
         </Link>

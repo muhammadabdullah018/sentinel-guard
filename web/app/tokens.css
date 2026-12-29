@@ -40,6 +40,8 @@
   --divider: var(--hairline);
   --chosen: #DEE0E4;
   --signal: #FF4B12;
+  --calm: #C3C8CF;
+  --watch: #E9A21B;
   --strong: var(--ink);
   --strong-hover: #33373D;
   --on-strong: var(--sheet);
@@ -67,6 +69,8 @@
   --divider: rgb(108 114 122 / 0.35);
   --chosen: #2A2D31;
   --signal: #FF6A3A;
+  --calm: #4A4F57;
+  --watch: #FFB84D;
   --strong: var(--night-text);
   --strong-hover: #FFFFFF;
   --on-strong: var(--night);

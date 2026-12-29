@@ -71,3 +71,6 @@ export function newsOf(before: MailState | null, now: MailState): string | null 
   });
   return m ? `${m.verdict ?? unchecked(m)}, now in ${PLACES[m.place]}: ${subjectOf(m)}` : null;
 }
+
+/** Where a mail is, inside a sentence. */
+export const WHERE: Record<MailItem["place"], string> = { inbox: "in the inbox", spam: "in Spam", bin: "in the Bin", erased: "erased" };
