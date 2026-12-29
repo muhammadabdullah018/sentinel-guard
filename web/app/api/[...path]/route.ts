@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { apiBase } from "@/app/auth/rules";
 import { configured, orgOf, serverSupabase } from "@/lib/server";
 
-const API = apiBase(process.env.SENTINEL_API);
+const API = apiBase(process.env.SENTINEL_API, process.env.SENTINEL_SERVICE);
 
 // Vercel stops the function after this many seconds: 20 for the key and 180 for the largest export.
 export const maxDuration = 200;

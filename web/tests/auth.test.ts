@@ -58,6 +58,7 @@ test("session cookies are Secure everywhere but on this laptop", () => {
 test("the scoring API is called over https, except on this laptop", () => {
   assert.equal(apiBase(undefined), "http://127.0.0.1:8000");
   assert.equal(apiBase("https://api.example/"), "https://api.example");
+  assert.equal(apiBase("https://api.example", "http://scoring.internal/"), "http://scoring.internal"); // Vercel's own address wins
   for (const address of ["http://api.example", "http://127.0.0.1:8000@evil.example", "ftp://x", "api.example"]) assert.equal(apiBase(address), null);
 });
 

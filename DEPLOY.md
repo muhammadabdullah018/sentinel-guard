@@ -1,5 +1,31 @@
 # Put Sentinel-Guard online
 
+## The short way: everything on Vercel
+
+`vercel.json` puts the website and the scoring service into **one Vercel project**. Render is then not needed. Vercel calls this "Services". It and running a Dockerfile are both marked Beta (checked on 2026-12-29).
+
+| Service | What it is | Who can reach it |
+|---|---|---|
+| `web` | The website and dashboard (Next.js) | Everybody |
+| `scoring` | The Python API with the models, from the `Dockerfile` | Only `web`, on Vercel's own network |
+
+1. Do section 1 (Supabase) first.
+2. On vercel.com choose Add New > Project and import the repository. Leave **Root Directory** empty: `vercel.json` is in the top folder.
+3. Add these environment variables for Production and Preview. The values are in the settings file of your laptop.
+
+   | Name | Note |
+   |---|---|
+   | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | |
+   | `DATABASE_URL_API`, `KEY_ENCRYPTION_SECRET`, `IP_HASH_SECRET` | Secret. The database address must contain `pooler.supabase.com` |
+   | `PORT` | `8000`, the port the container listens on |
+
+   Do **not** add `SENTINEL_API`, `SENTINEL_SERVICE`, `DATABASE_URL_ADMIN` or `MAIL_GUARD`.
+4. Deploy, then add the address in Supabase (step 1.4) and do the checks in section 4.
+
+What does not work this way: the Chrome extension and other programs with an API key, because the scoring service has no public address. Mail Guard stays on the team's computer in both ways.
+
+The sections 2 and 3 below are the other way, with Render.
+
 Three services, all with a free plan. Do the steps in this order. Values marked "secret" go only into the settings page of the service, never into a chat, a commit or a screenshot.
 
 ```
@@ -39,7 +65,7 @@ The free plan sleeps after 15 minutes without visitors. Waking up can take two m
 ## 3. Vercel
 
 1. On vercel.com choose Add New > Project and import the GitHub repository.
-2. Set **Root Directory** to `web`. Keep "Include source files outside of the Root Directory" on.
+2. Only if you use Render: set **Root Directory** to `web`, so that `vercel.json` in the top folder is not used. Keep "Include source files outside of the Root Directory" on.
 3. Add three environment variables for Production **and** Preview:
 
    | Name | Value |

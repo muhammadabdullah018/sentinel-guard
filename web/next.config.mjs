@@ -13,9 +13,10 @@ const env = {
 };
 
 if (process.env.VERCEL) {
+  // Only for a scoring service on another host. The one in vercel.json is bound when the site runs, not when it is built.
   const api = process.env.SENTINEL_API ?? "";
-  const missing = Object.entries({ ...env, SENTINEL_API: api }).filter(([, value]) => !value).map(([name]) => name);
-  const wrong = missing.length ? `missing ${missing.join(", ")}` : api.startsWith("https://") ? "" : "SENTINEL_API must start with https://";
+  const missing = Object.entries(env).filter(([, value]) => !value).map(([name]) => name);
+  const wrong = missing.length ? `missing ${missing.join(", ")}` : !api || api.startsWith("https://") ? "" : "SENTINEL_API must start with https://";
   if (wrong) throw new Error(`Vercel settings: ${wrong}. Set them under Project Settings, Environment Variables, then deploy again.`);
 }
 
