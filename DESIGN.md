@@ -116,7 +116,7 @@ Scale: 13, 15, 17 (body), 20, 26, 36, 56, and 88 for the verdict stamp. Reading 
 Key moments:
 1. **Scan:** a thin light passes over the sheet while waiting. It loops only as long as the request takes.
 2. **Verdict stamp:** lands from scale 1.35 to 1 with a small rotation, once, 260 ms. The sheet dips 2 px.
-3. **Evidence marks:** underlines draw left to right, or right to left for Urdu and Arabic, 80 ms apart.
+3. **Evidence marks:** only the phrases or links that raised the score are underlined. The underlines draw left to right, or right to left for Urdu and Arabic, 80 ms apart.
 4. **Live feed:** a new row opens its space and slides in. A Malicious row pulses once.
 5. **UV lamp:** light sweeps from the switch, the page turns night, hidden characters glow.
 6. **Model Lab:** bars and curves draw as their chapter arrives, once.

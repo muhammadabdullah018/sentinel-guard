@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Problem } from "@/lib/client";
 import { script, score, tone } from "@/lib/format";
-import { defangLine, lines, linksIn, split, type Danger, type Piece } from "@/lib/marks";
+import { defangLine, linksIn, suspicious, type Danger } from "@/lib/marks";
 import type { Verdict } from "@/lib/types";
 
 export function PageHead({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
@@ -59,31 +59,30 @@ export function ScoreBar({ title, value }: { title: "NLP Threat Score" | "URL Ri
   );
 }
 
-/** The message as evidence. React escapes every piece, so submitted markup stays text (FR-47). Lines that raised the score are underlined. */
+/** The message as evidence. React escapes every piece, so submitted markup stays text (FR-47). Only what raised the score is underlined. */
 export function Exhibit({ message, reasons, language, danger, lit, onLight, className = "" }: {
   message: string; reasons: string[]; language: string; danger: Danger; lit?: number | null; onLight?: (reason: number | null) => void; className?: string;
 }) {
   const { lang, dir } = script(language);
+  const pieces = suspicious(message, reasons, danger);
   let count = 0;
-  const piece = (p: Piece, i: number) =>
-        p.reason === undefined ? (
-          p.link ? <bdi key={i} dir="ltr" className="number text-small">{p.text}</bdi> : <span key={i}>{p.text}</span>
-        ) : (
-          <span key={i} className={`mark ${p.link ? "number text-small" : ""}`} style={{ "--i": count++ } as React.CSSProperties} data-lit={lit === p.reason}
-            tabIndex={onLight ? 0 : undefined} title={`Reason ${p.reason + 1}`}
-            onMouseEnter={() => onLight?.(p.reason!)} onMouseLeave={() => onLight?.(null)} onFocus={() => onLight?.(p.reason!)} onBlur={() => onLight?.(null)}>
-            {p.text}
-          </span>
-        );
-  const all = lines(split(message, danger.words ? reasons : []), danger); // words are marked only where they are the cause
   return (
     <div className="min-w-0">
       <div lang={lang} dir={dir} data-lenis-prevent className={`script ${className}`}>
-        {all.map((line, i) => line.hot
-          ? <mark key={i} className="danger-line" tabIndex={0} title="This line raised the score">{line.pieces.map(piece)}</mark>
-          : <span key={i}>{line.pieces.map(piece)}</span>)}
+        {pieces.map((p, i) => {
+          const look = `${p.hot ? "danger" : ""} ${p.link ? "number text-small" : ""}`;
+          const order = { "--i": p.hot ? count++ : 0 } as React.CSSProperties;
+          if (p.link) return <bdi key={i} dir="ltr" className={look} style={order} title={p.hot ? "A link raised the score" : undefined}>{p.text}</bdi>;
+          if (p.reason === undefined) return <span key={i}>{p.text}</span>;
+          return (
+            <span key={i} className={`mark ${look}`} style={order} data-lit={lit === p.reason} tabIndex={onLight && p.hot ? 0 : undefined} title={p.hot ? "These words raised the score" : undefined}
+              onMouseEnter={() => onLight?.(p.reason!)} onMouseLeave={() => onLight?.(null)} onFocus={() => onLight?.(p.reason!)} onBlur={() => onLight?.(null)}>
+              {p.text}
+            </span>
+          );
+        })}
       </div>
-      {all.some((line) => line.hot) && <p className="mt-3 text-caption text-ink-2"><span aria-hidden="true" className="danger-line">Red line</span>: this part raised the score most.</p>}
+      {count > 0 && <p className="mt-3 text-caption text-ink-2"><span className="danger">Red underline</span>: what raised the score most.</p>}
     </div>
   );
 }
